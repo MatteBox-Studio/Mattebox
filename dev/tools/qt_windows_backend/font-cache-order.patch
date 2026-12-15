@@ -1,0 +1,49 @@
+diff --git a/src/gui/text/qfont.cpp b/src/gui/text/qfont.cpp
+index b7f35b0d..e7ab2aef 100644
+--- a/src/gui/text/qfont.cpp
++++ b/src/gui/text/qfont.cpp
+@@ -3656,6 +3656,19 @@ void QFontCache::timerEvent(QTimerEvent *)
+ 
+ void QFontCache::decreaseCache()
+ {
++    // Release unused request data before measuring engine usage. Otherwise its
++    // cache-only references make idle engines appear live for another cycle.
++    EngineDataCache::Iterator data = engineDataCache.begin();
++    while (data != engineDataCache.end()) {
++        if (data.value()->ref.loadRelaxed() == 1) {
++            decreaseCost(sizeof(QFontEngineData));
++            data.value()->ref.deref();
++            delete data.value();
++            data = engineDataCache.erase(data);
++        } else {
++            ++data;
++        }
++    }
+     // go through the cache and count up everything in use
+     uint in_use_cost = 0;
+ 
+@@ -3735,24 +3748,6 @@ void QFontCache::decreaseCache()
+ 
+     max_cost = new_max_cost;
+ 
+-    {
+-        FC_DEBUG("  CLEAN engine data:");
+-
+-        // clean out all unused engine data
+-        EngineDataCache::Iterator it = engineDataCache.begin();
+-        while (it != engineDataCache.end()) {
+-            if (it.value()->ref.loadRelaxed() == 1) {
+-                FC_DEBUG("    %p", it.value());
+-                decreaseCost(sizeof(QFontEngineData));
+-                it.value()->ref.deref();
+-                delete it.value();
+-                it = engineDataCache.erase(it);
+-            } else {
+-                ++it;
+-            }
+-        }
+-    }
+-
+     FC_DEBUG("  CLEAN engine:");
+ 
+     // clean out the engine cache just enough to get below our new max cost

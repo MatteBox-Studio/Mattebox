@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "source_root": "C:\\project\\SP-main",
+  "files": {
+    "ui_runtime/qml/pages/update/OfflinePackageExportPage.qml": "ee1a257070787392778ff1ce2e2046290a70648f738ac8af100a5467aca78d36",
+    "ui_runtime/qml/pages/update/OfflinePackageImportPage.qml": "9a4334fc724f8f0e17cdd15990070339cf8bdf6251c8a3059c183dabae6695fc",
+    "dev/tests/test_offline_package_export.py": "4934400deb6498d69cdf38c1217f743ff47a5ac05e3dfdeb3f13d78b21e41288",
+    "dev/tests/test_offline_package_import.py": "c804bae7812b42a7686c8f3c9ef1712d08d1f5646cbdc9dd60b1befa0b9c6e91",
+    "dev/docs/online_update_release_runbook.md": "ef1ffdbb6451e07569f9204999c8f100fba21d1ca6fd9b04647e691cbfffd74d"
+  },
+  "purpose": "Read-only upstream workflow parity evidence; product-specific services are not migrated"
+}

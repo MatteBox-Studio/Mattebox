@@ -1,0 +1,262 @@
+{
+    "canvas": 192,
+    "entries": [
+        {
+            "codepoint": 59181,
+            "id": "share",
+            "sha256": "7986e2b5a3e14597e9815a468425ce77b19a9e4445085fcef36dd4fbbcbbc8a8",
+            "variant": "light"
+        },
+        {
+            "codepoint": 59163,
+            "id": "link",
+            "sha256": "7ac4363ed034e30949f8f228e80f389058f49a3953483331326981ab0f1f9945",
+            "variant": "light"
+        },
+        {
+            "codepoint": 59542,
+            "id": "download",
+            "sha256": "cdd853b003c50fc229ffc2b624cfff0cd639b58c36399f9b1215e89ce557d08f",
+            "variant": "light"
+        },
+        {
+            "codepoint": 62957,
+            "id": "duplicate",
+            "sha256": "24448f6e1c204e577cb906c198034244a33b642b72c19b8f50c39c943a001adc",
+            "variant": "light"
+        },
+        {
+            "codepoint": 59614,
+            "id": "folder",
+            "sha256": "c0a4221e9b71e5f4dc7877cb00274b2d08cdde6d2140883de6bdb8f223a6322e",
+            "variant": "light"
+        },
+        {
+            "codepoint": 59592,
+            "id": "copy",
+            "sha256": "8ba66fe0f754938529991567bc3d1ba7450d2bfba083b81c753e20a518b5ed0e",
+            "variant": "light"
+        },
+        {
+            "codepoint": 59154,
+            "id": "more",
+            "sha256": "ae85b37001a6c48a5f8e2fdd2d2d6ae06380c013b5064eba28b38600497a55f0",
+            "variant": "light"
+        },
+        {
+            "codepoint": 59153,
+            "id": "close-action",
+            "sha256": "28f1e68853ebcac35e407c0b6fb9ee0237e455a339b87fb6d10144fef17db106",
+            "variant": "light"
+        },
+        {
+            "codepoint": 59658,
+            "id": "details",
+            "sha256": "e32aeb3d0fd413d8412e070209d1ae02e2ef5846310441227bcae13e2b193c46",
+            "variant": "light"
+        },
+        {
+            "codepoint": 59557,
+            "id": "file",
+            "sha256": "210a5ad1d24f478c78dfb826c17605aa55e3ed486eafb3b55325ef3cb3087b2a",
+            "variant": "light"
+        },
+        {
+            "codepoint": 59158,
+            "id": "people",
+            "sha256": "629f5b1fa68dd9d0c7495837546a163e4da9ef9cafa1cd6718d4f495e3808e5b",
+            "variant": "light"
+        },
+        {
+            "codepoint": 59152,
+            "id": "plus",
+            "sha256": "7b6d32c90d4baebcb5fdac358a6d1439ad379c1b7e1fa38d9d974c86107e2391",
+            "variant": "light"
+        },
+        {
+            "codepoint": 59650,
+            "id": "devices",
+            "sha256": "ff5fe7299d721a58619cdc7c0f6c2a501ebdd093097ea242275295ad1c79bc27",
+            "variant": "light"
+        },
+        {
+            "codepoint": 59543,
+            "id": "help",
+            "sha256": "7d85123e55cf88b486125f5368c50b555cceda0b19f776e23db71aad2877d9b2",
+            "variant": "light"
+        },
+        {
+            "codepoint": 59181,
+            "id": "share",
+            "sha256": "cc4d084ffcc13d6b80f2a76260720264d31b6aaa161fbe73f27b881ec12a63cb",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 59163,
+            "id": "link",
+            "sha256": "a25ac0de99176050ef25063c24a608eb77dea9bddf093eddf5c3484d699ad77d",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 59542,
+            "id": "download",
+            "sha256": "e894a60165c1527ab277972fbeacd0b7d999c6b38d1c9e892011061a31fd8cc7",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 62957,
+            "id": "duplicate",
+            "sha256": "c6326f3003852076bf9a57683360e1a38f03aa9e6b861d523e2f0e3bf363bb4f",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 59614,
+            "id": "folder",
+            "sha256": "3fdefe8c3168b831a5a795fc815969523a13c8f6931b51618daf846b5ce5d2b8",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 59592,
+            "id": "copy",
+            "sha256": "319a9903bceecb351b9b4ded3a869a6c2a4af7efd3113188b05c114ac6f1f979",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 59154,
+            "id": "more",
+            "sha256": "675f93ea87dddf8242d6b20647f7be3233c61344b4c4037e71827860a99ea7c0",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 59153,
+            "id": "close-action",
+            "sha256": "28bb92df5006592c9ee988ba2436c9475486711dc3c1a45a32ff8a8ee32d90a3",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 59658,
+            "id": "details",
+            "sha256": "c29b0524ef79f4d7b294e995de2ca0200137aebd4e2cdb223f41ad835acb1187",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 59557,
+            "id": "file",
+            "sha256": "cdd6680912a78488084c3fb51588a13ac63e8917d8b713f4e21d5c607f237697",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 59158,
+            "id": "people",
+            "sha256": "03b620ba31380ea67640246bc36c4a632b0b86bc23a63a98792d09783d4f1bee",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 59152,
+            "id": "plus",
+            "sha256": "e87009df889d482b74d28c3549c3ee4c452cfa9cf05ae64033e0bd57c284836f",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 59650,
+            "id": "devices",
+            "sha256": "ba3a09d2508e387dd4ec7233a9a1cac31d0f8c215f7b00a5a6cf49d9bf2e6139",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 59543,
+            "id": "help",
+            "sha256": "6d075ee8ef55e00cffa95bf9962a2d685e6a639aa89fd5537e82357847cca306",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 0,
+            "id": "apps",
+            "sha256": "5a68e457e6c543a75f6a9cca83f050197aeca66cb2ea0e3d3c6ac1967c849957",
+            "variant": "light"
+        },
+        {
+            "codepoint": 0,
+            "id": "apps",
+            "sha256": "a1b0d9c5f113055cc607b2d06efb8840ce54512097bccab781d48c0cfd83221b",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 59536,
+            "id": "eye",
+            "sha256": "8b10003c19cb0e896fa11815f1829740d87660dc7eefde67ed2b83ba2df7b1ea",
+            "variant": "light"
+        },
+        {
+            "codepoint": 59536,
+            "id": "eye",
+            "sha256": "56ff45479a25aec1c94d818f5278c833ffde44507781506626a61f228245b591",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 0,
+            "id": "eye-off",
+            "sha256": "a52815dda15ddbe8e5b8698099042c769d67953f913c57b8541ec5f03be42aa8",
+            "variant": "light"
+        },
+        {
+            "codepoint": 0,
+            "id": "eye-off",
+            "sha256": "e50edf2322735b5e4a8d7a8732634fa11d73264b1d41fd78fa3797ad85cda3eb",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 59188,
+            "id": "star",
+            "sha256": "8fa8cb088f8432c961321f0858b367ce6c18518f4434e46c104bdb2a770be87c",
+            "variant": "light"
+        },
+        {
+            "codepoint": 59188,
+            "id": "star",
+            "sha256": "d580e4d9eefb0734fd03a89dbac2b5a883aa3008d41f63452793c4f06c7c4cba",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 0,
+            "id": "settings",
+            "sha256": "e1d904061e6a2fc4d8d3f30a7615a533b6f4c17e5474e6d0eb2dce1278ea89ef",
+            "variant": "light"
+        },
+        {
+            "codepoint": 0,
+            "id": "settings",
+            "sha256": "10a9affca21f2597f21aac28cc5af79b11e8b3e86d33dad9585351e9963d2dad",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 0,
+            "id": "console",
+            "sha256": "112c1a4f9705e695d2bb77942835a1d3814a2fbd7ceebce793ba3d47a34b20e9",
+            "variant": "light"
+        },
+        {
+            "codepoint": 0,
+            "id": "console",
+            "sha256": "d3bda4631ea14f59571c34c6f791b031f921762bf11f7c23bea43976cb313387",
+            "variant": "dark"
+        },
+        {
+            "codepoint": 59213,
+            "id": "trash",
+            "sha256": "dcc97a71596d3918706a96f9e6d9226f9c2fa892111d396cb52beb19394bf119",
+            "variant": "light"
+        },
+        {
+            "codepoint": 59213,
+            "id": "trash",
+            "sha256": "b12575ab1b0f6157db677c5b92b339e856e43a82f8aa5c818bc9b234d1306dc4",
+            "variant": "dark"
+        }
+    ],
+    "source": "Segoe MDL2 Assets and authored artwork; development export; font not distributed",
+    "source_sha256": {
+        "dev/tools/icon_assets.cpp": "f3963871bf82232fc3946d0eb1bf123c6202696dfbd4c0bb17ae660969222f19",
+        "ui_runtime/cpp/ui/theme/symbol_definitions.h": "3ecb8c28a3324d7fadd9a951c4de1995a30f1b39bc2950163cd105043fde9461"
+    }
+}

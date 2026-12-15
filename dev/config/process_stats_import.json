@@ -1,0 +1,14 @@
+{
+  "sources": {
+    "dev/third_party/process_stats/process_stats_reference.cpp": "e7c257a8c82bd6dfc0880a27be87ce7221ce50ab5fd3478c84d6e946056de366"
+  },
+  "provenance": "Audited CPU/memory extraction preserved from CRF main cae87e79ef4729bb253b0ba4b69ef28217978c4d; historical SP source identities are retained in the snapshot provenance file",
+  "outputs": {
+    "ui_runtime/cpp/runtime/imported/process_stats_backend.cpp": "c4961fea6e06649c64221050cb1f1aaede7d631aa728395bd1c74af7d770fc13"
+  },
+  "adaptations": [
+    "Preserve audited CPU and memory implementation unchanged",
+    "Delegate GPU capability, demand and retirement to process_stats_gpu.cpp",
+    "Aggregate registered same-product helper private working sets, including supervised Linux workers validated before and after sampling, while retaining the main-process metric"
+  ]
+}

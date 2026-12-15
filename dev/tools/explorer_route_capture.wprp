@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WindowsPerformanceRecorder Version="1.0" Author="CRoundedFrame">
+  <Profiles>
+    <SystemCollector Id="ExplorerProcessCollector" Name="CRF Explorer Process">
+      <BufferSize Value="128" />
+      <Buffers Value="64" />
+    </SystemCollector>
+    <EventCollector Id="ExplorerRouteCollector" Name="CRF Explorer Route">
+      <BufferSize Value="128" />
+      <Buffers Value="64" />
+    </EventCollector>
+    <SystemProvider Id="ProcessLifecycle">
+      <Keywords><Keyword Value="ProcessThread" /></Keywords>
+    </SystemProvider>
+    <EventProvider Id="ShellRoute" Name="30336ED4-E327-447C-9DE0-51B652C86108" Level="5">
+      <Keywords><Keyword Value="0x1110000" /></Keywords>
+    </EventProvider>
+    <Profile Id="ExplorerRoute.Light.Memory" Name="ExplorerRoute" Description="Short capture of Shell routing and process creation" LoggingMode="Memory" DetailLevel="Light">
+      <Collectors>
+        <SystemCollectorId Value="ExplorerProcessCollector">
+          <SystemProviderId Value="ProcessLifecycle" />
+        </SystemCollectorId>
+        <EventCollectorId Value="ExplorerRouteCollector">
+          <EventProviders>
+            <EventProviderId Value="ShellRoute" />
+          </EventProviders>
+        </EventCollectorId>
+      </Collectors>
+    </Profile>
+  </Profiles>
+</WindowsPerformanceRecorder>

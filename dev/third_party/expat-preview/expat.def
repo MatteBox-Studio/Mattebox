@@ -1,0 +1,11 @@
+LIBRARY libexpat-1.dll
+EXPORTS
+XML_ParserCreateNS
+XML_ParserFree
+XML_SetUserData
+XML_SetElementHandler
+XML_SetCharacterDataHandler
+XML_SetStartDoctypeDeclHandler
+XML_Parse
+XML_StopParser
+XML_ExpatVersion

@@ -1,0 +1,41 @@
+{
+  "fixtures": {
+    "2by2.exr": {
+      "url": "https://raw.githubusercontent.com/syoyo/tinyexr/6f470c9ab24bf3992bc512ce07e8ecb00d9bf105/test/unit/regression/2by2.exr",
+      "sha256": "4154ad9df1d4af4aec7f0ad55a91267679469e2aab6d3c705a8a0cee62ff669b"
+    },
+    "2by2_htj2k32.exr": {
+      "url": "https://raw.githubusercontent.com/syoyo/tinyexr/6f470c9ab24bf3992bc512ce07e8ecb00d9bf105/test/unit/regression/2by2_htj2k32.exr",
+      "sha256": "d5e4d1e76b40d67b5391e23851e3953facd73355195d711d92f0b3465d5d5e12"
+    },
+    "tiled_half_1x1_alpha.exr": {
+      "url": "https://raw.githubusercontent.com/syoyo/tinyexr/6f470c9ab24bf3992bc512ce07e8ecb00d9bf105/test/unit/regression/tiled_half_1x1_alpha.exr",
+      "sha256": "d409b9442e41f6f37604379293c3893e4f5fd818db149c12ae169ecb5e4d3ce6"
+    },
+    "tiled_htj2k256.exr": {
+      "url": "https://raw.githubusercontent.com/syoyo/tinyexr/6f470c9ab24bf3992bc512ce07e8ecb00d9bf105/test/unit/regression/tiled_htj2k256.exr",
+      "sha256": "a328d7d5901fe138cbbb27718dfa94671e00017473a05779e5e4aecaebd4e1ed"
+    },
+    "comp_dwaa_v1.exr": {
+      "url": "https://raw.githubusercontent.com/AcademySoftwareFoundation/openexr/v3.5.2/src/test/OpenEXRTest/comp_dwaa_v1.exr",
+      "sha256": "2625da5943c9ed15f8ea7af992ee65021a09f4f50f8ba1c5c6d7bc433c87c66d",
+      "license": "OpenEXR-LICENSE"
+    },
+    "comp_dwaa_v2.exr": {
+      "url": "https://raw.githubusercontent.com/AcademySoftwareFoundation/openexr/v3.5.2/src/test/OpenEXRTest/comp_dwaa_v2.exr",
+      "sha256": "a2b2dfabc95698f35d1924149a9799ed3c5a6cee3e547a9116250917bd5e9aa3",
+      "license": "OpenEXR-LICENSE"
+    },
+    "comp_dwab_v1.exr": {
+      "url": "https://raw.githubusercontent.com/AcademySoftwareFoundation/openexr/v3.5.2/src/test/OpenEXRTest/comp_dwab_v1.exr",
+      "sha256": "0dd4c31f1e0f7136f87173590f83b36ba6da9b0f54c8d2d560e442ec9fe67b22",
+      "license": "OpenEXR-LICENSE"
+    },
+    "comp_dwab_v2.exr": {
+      "url": "https://raw.githubusercontent.com/AcademySoftwareFoundation/openexr/v3.5.2/src/test/OpenEXRTest/comp_dwab_v2.exr",
+      "sha256": "20cb8cea5c7c3520eafa3be3bd8c6e55b0bce0e7ac1586bc943f61189d481bfa",
+      "license": "OpenEXR-LICENSE"
+    }
+  },
+  "license": "TinyEXR-LICENSE"
+}

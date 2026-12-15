@@ -1,0 +1,9 @@
+# CorridorKey 本体依赖（官方 v1 口径：torch 2.8 + CUDA 12.8，
+# RTX 50 系需要 CUDA 12.8 以上；timm 固定 1.0.26，版本不对
+# hiera 结构/权重键名可能对不上，runner 会严格校验并报错）。
+torch==2.8.0
+torchvision
+timm==1.0.26
+safetensors
+numpy
+Pillow

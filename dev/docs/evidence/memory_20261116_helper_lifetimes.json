@@ -1,0 +1,40 @@
+{
+  "sourcePid": 16516,
+  "executableSha256": "141ff7629aa7bd2cca68093a0f47fb5c8f97545a6837c7b4ae5c770288d29acd",
+  "sampleIntervalSeconds": 0.25,
+  "children": {
+    "23172": {
+      "flags": [
+        "--file-shell-artwork-host"
+      ],
+      "firstSeconds": 0.016,
+      "lastSeconds": 0.844,
+      "peakPrivateResident": 2080768
+    },
+    "20072": {
+      "flags": [
+        "--file-shell-host"
+      ],
+      "firstSeconds": 0.016,
+      "lastSeconds": 0.547,
+      "peakPrivateResident": 6873088
+    },
+    "19080": {
+      "flags": [
+        "--file-shell-artwork-host"
+      ],
+      "firstSeconds": 0.016,
+      "lastSeconds": 1.391,
+      "peakPrivateResident": 3780608
+    },
+    "32740": {
+      "flags": [
+        "--file-shell-artwork-host"
+      ],
+      "firstSeconds": 0.282,
+      "lastSeconds": 1.11,
+      "peakPrivateResident": 2072576
+    }
+  },
+  "limitations": "Artwork host executable handles both artwork and directory/search requests; flags do not identify the individual operation. Sequential 250ms snapshots may miss short lifetimes or peaks."
+}

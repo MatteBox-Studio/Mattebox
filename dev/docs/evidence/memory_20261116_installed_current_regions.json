@@ -1,0 +1,137 @@
+{
+  "supported": true,
+  "committed_bytes": {
+    "private": 42881024,
+    "mapped": 524484608,
+    "image": 156499968
+  },
+  "private_allocation_bytes": {
+    "under_64k": 671744,
+    "64k_to_1m": 4382720,
+    "1m_to_8m": 23310336,
+    "8m_plus": 14516224
+  },
+  "private_allocation_counts": {
+    "under_64k": 34,
+    "64k_to_1m": 14,
+    "1m_to_8m": 7,
+    "8m_plus": 1
+  },
+  "private_allocation_count": 56,
+  "largest_private_allocations": [
+    14516224,
+    8376320,
+    4452352,
+    4190208,
+    2101248,
+    2088960,
+    1052672,
+    1048576,
+    1044480,
+    1044480,
+    585728,
+    311296
+  ],
+  "private_resident": {
+    "bytes": 29327360,
+    "by_kind": {
+      "private": 28241920,
+      "image": 1085440
+    },
+    "allocation_count": 121,
+    "largest_allocations": [
+      {
+        "allocation_base": 2904411734016,
+        "bytes": 10006528,
+        "kind": "private"
+      },
+      {
+        "allocation_base": 2904403345408,
+        "bytes": 6135808,
+        "kind": "private"
+      },
+      {
+        "allocation_base": 2904378638336,
+        "bytes": 4452352,
+        "kind": "private"
+      },
+      {
+        "allocation_base": 2904366055424,
+        "bytes": 2637824,
+        "kind": "private"
+      },
+      {
+        "allocation_base": 2904363892736,
+        "bytes": 1290240,
+        "kind": "private"
+      },
+      {
+        "allocation_base": 2903811948544,
+        "bytes": 851968,
+        "kind": "private"
+      },
+      {
+        "allocation_base": 2904398888960,
+        "bytes": 741376,
+        "kind": "private"
+      },
+      {
+        "allocation_base": 2903855792128,
+        "bytes": 659456,
+        "kind": "private"
+      },
+      {
+        "allocation_base": 2903862542336,
+        "bytes": 573440,
+        "kind": "private"
+      },
+      {
+        "allocation_base": 2903859265536,
+        "bytes": 266240,
+        "kind": "private"
+      },
+      {
+        "allocation_base": 2903813062656,
+        "bytes": 135168,
+        "kind": "private"
+      },
+      {
+        "allocation_base": 140716519718912,
+        "bytes": 110592,
+        "kind": "image"
+      },
+      {
+        "allocation_base": 966006931456,
+        "bytes": 106496,
+        "kind": "private"
+      },
+      {
+        "allocation_base": 966004834304,
+        "bytes": 102400,
+        "kind": "private"
+      },
+      {
+        "allocation_base": 140699386249216,
+        "bytes": 61440,
+        "kind": "image"
+      },
+      {
+        "allocation_base": 140716478431232,
+        "bytes": 53248,
+        "kind": "image"
+      }
+    ]
+  },
+  "identity": {
+    "pid": 33340,
+    "executable": "C:\\software\\CRoundedFrame-win-x64\\runtime\\CRoundedFrame.exe",
+    "creation_ticks": 134392174352470260,
+    "created_at": 1794743835.2470264
+  },
+  "reads_target_contents": false,
+  "changes_target": false,
+  "limits": [
+    "Committed regions are not live heap ownership or private residency",
+    "Allocation stacks and GPU resources are not captured"
+  ]
+}

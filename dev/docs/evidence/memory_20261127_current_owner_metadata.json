@@ -1,0 +1,144 @@
+{
+  "pid": 6936,
+  "counts": {
+    "FileBrowser": 2,
+    "LocalFiles": 2,
+    "WindowFolderTabs": 2,
+    "LocalFileSnapshot": 7
+  },
+  "tabs": [
+    {
+      "decodedBudgetBytes": 1163712,
+      "tabCount": 6
+    },
+    {
+      "decodedBudgetBytes": 0,
+      "tabCount": 1
+    }
+  ],
+  "models": [
+    {
+      "nodes": 43,
+      "retired": false
+    },
+    {
+      "nodes": 107,
+      "retired": false
+    }
+  ],
+  "uniqueSnapshotRowCounts": [
+    23,
+    13,
+    13,
+    102,
+    86,
+    39,
+    23
+  ],
+  "fontEngines": [
+    {
+      "kind": 1,
+      "pixelSize": 20.0,
+      "nominalCostBytes": 200000,
+      "kerningPairs": 0
+    },
+    {
+      "kind": 1,
+      "pixelSize": 13.0,
+      "nominalCostBytes": 98000,
+      "kerningPairs": 0
+    },
+    {
+      "kind": 1,
+      "pixelSize": 16.0,
+      "nominalCostBytes": 128000,
+      "kerningPairs": 0
+    },
+    {
+      "kind": 1,
+      "pixelSize": 16.0,
+      "nominalCostBytes": 128000,
+      "kerningPairs": 0
+    },
+    {
+      "kind": 1,
+      "pixelSize": 13.0,
+      "nominalCostBytes": 98000,
+      "kerningPairs": 0
+    },
+    {
+      "kind": 1,
+      "pixelSize": 15.0,
+      "nominalCostBytes": 128000,
+      "kerningPairs": 0
+    },
+    {
+      "kind": 1,
+      "pixelSize": 15.0,
+      "nominalCostBytes": 128000,
+      "kerningPairs": 0
+    },
+    {
+      "kind": 8,
+      "pixelSize": 16.0,
+      "nominalCostBytes": 128000,
+      "kerningPairs": 8292
+    },
+    {
+      "kind": 8,
+      "pixelSize": 16.0,
+      "nominalCostBytes": 162000,
+      "kerningPairs": 583
+    },
+    {
+      "kind": 8,
+      "pixelSize": 13.0,
+      "nominalCostBytes": 98000,
+      "kerningPairs": 8292
+    },
+    {
+      "kind": 8,
+      "pixelSize": 15.0,
+      "nominalCostBytes": 128000,
+      "kerningPairs": 583
+    },
+    {
+      "kind": 1,
+      "pixelSize": 20.0,
+      "nominalCostBytes": 200000,
+      "kerningPairs": 0
+    },
+    {
+      "kind": 8,
+      "pixelSize": 13.0,
+      "nominalCostBytes": 98000,
+      "kerningPairs": 583
+    },
+    {
+      "kind": 8,
+      "pixelSize": 15.0,
+      "nominalCostBytes": 128000,
+      "kerningPairs": 8292
+    },
+    {
+      "kind": 8,
+      "pixelSize": 20.0,
+      "nominalCostBytes": 242000,
+      "kerningPairs": 583
+    },
+    {
+      "kind": 8,
+      "pixelSize": 20.0,
+      "nominalCostBytes": 200000,
+      "kerningPairs": 8292
+    }
+  ],
+  "fontFailures": 4,
+  "visited": 587,
+  "metadataOnly": true,
+  "limits": "QObject-owned graph and widget-reachable fonts only; sizes are budget estimates, not measured resident bytes.",
+  "birth": 1795769379.4379647,
+  "collectedUtc": "2026-11-27T09:18:07.335050+00:00",
+  "executableSha256": "98ed8b51c3b37c9aa2e701913834c7e49b557925f6eb2098cd1c968b756e1233",
+  "fontLimitations": "Only widget-reachable engines; failed layout checks omitted; never sum Multi wrapper costs with their primary engine costs."
+}

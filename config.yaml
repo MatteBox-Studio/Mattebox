@@ -1,0 +1,49 @@
+# MatteBox 默认参数（5060 Ti 推荐值，用户不改也能跑出能用的结果）
+# 界面里的每个参数都有中文提示，改了会自动保存，下次打开还是上次的值。
+gpu: "RTX 5060 Ti"
+# 16GB 版用下面这组；8GB 版把 max_size 改成 1024，sam 模型改成 small
+sam:
+  model: "sam2.1_hiera_base_plus"
+  threshold: 0.0        # mask 阈值（SAM2 logits > 0 即前景）
+  fill_hole: true       # 填洞
+  non_overlap_masks: true  # 多目标不重叠
+  track_direction: "both"  # 跟踪方向：forward / backward / both
+
+matanyone2:
+  model: "matanyone2"
+  max_size: 1080        # 1080p 用 1080，4K 代理用 1280，-1 不限
+  warmup: 10            # 预热帧数
+  erode: 10             # 腐蚀
+  dilate: 10            # 膨胀
+  memory_frames: 8      # 短期记忆帧数
+  long_term_memory: true
+  anchor_every_n_frames: 48  # 长镜头每 48-96 帧加一个锚点帧
+  temporal_smooth: true
+  temporal_smooth_strength: 0.55
+  deflicker_radius: 1   # 去闪烁半径 0/1/2
+
+corridorkey:
+  model: "corridorkey_green"  # 绿幕选绿、蓝幕选 corridorkey_blue
+  despill_strength: 0.5       # 去溢色强度 0-1
+  auto_despeckle: true        # 自动去小岛
+  despeckle_size: 400         # 去小岛面积（像素）
+  image_size: 2048            # 推理尺寸 512/1024/2048，显存不够降 1024
+  input_is_linear: false      # 输入是线性光才开
+
+vitmatte:
+  model: "vitmatte_base"  # 只在有问题的关键帧用，不要全片跑
+  threshold: 0.5
+  core_erode: 10
+  outer_dilate: 10
+  despill: false
+  despill_strength: 50
+  feather: 0
+  blur_radius: 0
+  shrink_expand: 0
+
+export:
+  fps: 25
+  format: "png_sequence"  # png_sequence / exr_sequence / prores4444
+  exr_bit_depth: "16f"    # 16f / 32f
+  exr_compression: "ZIP"  # ZIP/ZIPS/PIZ/RLE/PXR24/DWAA/DWAB/B44/B44A/None
+  dwa_quality: 45         # DWAA/DWAB 质量，0-100，默认 45

@@ -1,0 +1,34 @@
+{
+  "pid": 33340,
+  "executableSha256": "e69d07ee497566a49c9a925e440a66eb5bfe4b4de91ba284301750a6ad0fc442",
+  "releaseTextAndDataIdentical": true,
+  "readOnly": true,
+  "stringsOrPixelContentsRead": false,
+  "lockingTarget": false,
+  "counters": {
+    "activeBudgetBytes": 0,
+    "cacheEntries": 0,
+    "maxCostKiB": 640,
+    "totalCostKiB": 0,
+    "pending": 0,
+    "preparedOwners": 0,
+    "presentationOwners": 0,
+    "pixelIndex": 0
+  },
+  "otherOwnerCounters": {
+    "mappedThumbnailSourceBytes": 0,
+    "mappedPageRevealBytes": 0,
+    "mappedImagePreviewBytes": 0,
+    "shadowCpuBytes": 0,
+    "iconRasterCache": {
+      "entries": 61,
+      "maxCostKiB": 512,
+      "totalCostKiB": 254
+    },
+    "materialRasterCache": {
+      "entries": 0,
+      "maxCostKiB": 0,
+      "totalCostKiB": 0
+    }
+  }
+}

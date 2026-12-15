@@ -1,0 +1,15 @@
+{
+  "pid": 33340,
+  "executableSha256": "e69d07ee497566a49c9a925e440a66eb5bfe4b4de91ba284301750a6ad0fc442",
+  "readOnly": true,
+  "queryCacheKiB": {
+    "entries": 0,
+    "maximumCost": 0,
+    "totalCost": 0
+  },
+  "shellInventoryNominalBytes": {
+    "entries": 8,
+    "maximumCost": 1048576,
+    "totalCost": 33916
+  }
+}

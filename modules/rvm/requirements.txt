@@ -1,0 +1,5 @@
+torch>=2.7
+torchvision
+opencv-python
+numpy
+# git clone https://github.com/PeterL1n/RobustVideoMatting

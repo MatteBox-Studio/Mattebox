@@ -1,0 +1,35 @@
+# The project owns patches; dependency HEADs are not application release IDs.
+function(frame_verify_frozen_source directory baseline patched_file)
+    execute_process(COMMAND git -C "${directory}" rev-parse --show-toplevel
+        RESULT_VARIABLE status OUTPUT_VARIABLE repository OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET)
+    if(NOT status EQUAL 0)
+        message(FATAL_ERROR "Missing offline dependency source: ${directory}. Copy the pinned source cache; no download is performed.")
+    endif()
+    file(REAL_PATH "${directory}" expected_repository)
+    file(REAL_PATH "${repository}" actual_repository)
+    if(NOT actual_repository STREQUAL expected_repository)
+        message(FATAL_ERROR "Dependency source must have its own upstream metadata: ${directory}")
+    endif()
+    execute_process(COMMAND git -C "${directory}" cat-file -e "${baseline}^{commit}"
+        RESULT_VARIABLE status ERROR_QUIET)
+    if(NOT status EQUAL 0)
+        message(FATAL_ERROR "Pinned upstream baseline is missing: ${baseline}")
+    endif()
+    set(paths .)
+    foreach(project_patch IN LISTS patched_file)
+        if(NOT project_patch STREQUAL "")
+            list(APPEND paths ":(exclude)${project_patch}")
+        endif()
+    endforeach()
+    execute_process(COMMAND git -C "${directory}" diff --no-ext-diff --quiet "${baseline}" -- ${paths}
+        RESULT_VARIABLE status)
+    if(NOT status EQUAL 0)
+        message(FATAL_ERROR "Dependency source differs outside the project-owned patch: ${directory}")
+    endif()
+    execute_process(COMMAND git -C "${directory}" ls-files --others --exclude-standard
+        RESULT_VARIABLE status OUTPUT_VARIABLE additional OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(NOT status EQUAL 0 OR NOT additional STREQUAL "")
+        message(FATAL_ERROR "Untracked dependency inputs require review: ${directory}")
+    endif()
+endfunction()

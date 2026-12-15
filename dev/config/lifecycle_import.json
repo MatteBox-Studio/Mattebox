@@ -1,0 +1,20 @@
+{
+  "sources": {
+    "runtime_performance.cpp": "7b6c73bd00e2cb69aa236d35ce848a2627a8c57be84b85f737fd76a88f2c954e",
+    "runtime_app_lifecycle.cpp": "98358be527892b863ff5f94e7098297c442c3a1350b7203bea4bb2655a7a6024",
+    "runtime_app.cpp": "08198dc8afb146766e83962d4468f52fee1bf9a1ec572b2126ab487110da4b87",
+    "runtime_hot_memory_trim_policy.h": "71ce2186818606d6e6770a01cc6abe4c86384c53e9a5a9a08b423cb3f3a7cbfa"
+  },
+  "outputs": {
+    "ui_runtime/cpp/runtime/imported/native_lifecycle_backend.cpp": "f2f9c0930dec6ff9314f7be7a1a821e8987ace035fe268f308ee156d6eb16cea",
+    "ui_runtime/cpp/runtime/imported/hot_memory_trim_policy.h": "aca75dc90ba8f08e85aedafb946eb18f294514b9296eac99e6895694fc655164"
+  },
+  "adaptations": [
+    "Extract native authorization, pressure, allocator and safe PAGEOUT helpers only",
+    "Separate application proof domains and diagnostic override name",
+    "Retain complete upstream policy; application thresholds are 30/50 MB",
+    "No QML engine, proxy runtime, subprocess or runtime generator",
+    "Report operation completion separately from allocator release and PAGEOUT failures",
+    "Stream procfs smaps lines to bound reclamation scan allocations"
+  ]
+}

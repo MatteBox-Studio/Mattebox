@@ -1,0 +1,44 @@
+{
+  "pid": 26952,
+  "birth": 1794770495.3766403,
+  "executable": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe",
+  "sha256": "141ff7629aa7bd2cca68093a0f47fb5c8f97545a6837c7b4ae5c770288d29acd",
+  "command": [
+    "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+  ],
+  "acceptanceFlags": false,
+  "forcedCacheClearing": false,
+  "processLeftRunning": true,
+  "samplesCount": 131,
+  "first": {
+    "seconds": 0.0,
+    "privateResident": 10162176,
+    "privateCommit": 14458880,
+    "workingSet": 43479040,
+    "threads": 15,
+    "children": [
+      {
+        "pid": 32488,
+        "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+      },
+      {
+        "pid": 32576,
+        "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+      },
+      {
+        "pid": 25832,
+        "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+      }
+    ]
+  },
+  "last": {
+    "seconds": 34.828,
+    "privateResident": 16199680,
+    "privateCommit": 20414464,
+    "workingSet": 60219392,
+    "threads": 12,
+    "children": []
+  },
+  "peakPrivateResident": 22544384,
+  "notes": "Main-process sample only; early helper memory excluded. This owned test process was terminated after sampling. No workflow churn was performed."
+}

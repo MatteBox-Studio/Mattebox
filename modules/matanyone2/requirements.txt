@@ -1,0 +1,11 @@
+torch>=2.7
+opencv-python
+numpy
+Pillow
+av>=14.2
+imageio[ffmpeg]
+hydra-core>=1.3.2
+torchvision
+einops
+kornia
+# git clone https://github.com/pq-yang/MatAnyone2 && pip install -e .

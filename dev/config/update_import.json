@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "reference_commit": "90e6833863aed436fb1e4a3f97e3d5d5eef30338",
+  "sources": {
+    "ui_runtime/cpp/ui_runtime/src/runtime_app_metadata.cpp": "73e7874825f5a2552c48aa8ac428ba3be6c58d58c9da69d098867aa99338f1fc",
+    "ui_runtime/cpp/common/update_signature.cpp": "6f1a5b90c04a8e66ce5c9b718dfd340b92e93b7a99f78d0e35f52087503292bd",
+    "ui_runtime/cpp/common/update_signature.h": "f8afba73082a61a8a078405d83c350658f665d0dc383513b7e4efcea9739519c",
+    "ui_runtime/cpp/ui_runtime/src/runtime_update_manager.cpp": "4c2a1f3a26649f26e96e3145798a55042e4b5a59219a0e0ac98f28167cf348d6",
+    "ui_runtime/cpp/ui_runtime/src/launcher_update.cpp": "9c0aa92f18a785f6012b54673ad9d5319ae5c881902b066ddfc178e9e2fd4653",
+    "ui_runtime/cpp/ui_runtime/src/launcher_update.h": "82e2f148dac45fe6b5c02f1af623f509520cf9fa9bed5fe3e2d3e1bfba1fa7eb",
+    "ui_runtime/cpp/ui_runtime/src/launcher_desktop_integration.cpp": "a1344027f6ada4efd982db3fab60d159161c789d748851a5909de85e5ae8ba3f",
+    "ui_runtime/cpp/ui_runtime/src/launcher_desktop_integration.h": "3d38ca8988ef399670eabac5d778a6492ae8bc51f0dfe88a65c743182a1d83f2",
+    "ui_runtime/cpp/ui_runtime/src/launcher_version_store.cpp": "800eeac835d340bdc7bd005e06fd289fd19d465a7141759bd2cf39a62b6ad9d7",
+    "ui_runtime/cpp/ui_runtime/src/launcher_version_store.h": "507f986b67692979ac7453afbb907246feb0863c1cb74b03ccfbd3acb9813d6a",
+    "ui_runtime/cpp/ui_runtime/src/launcher_version_delta.cpp": "d25aa886942db91ad5835545ecfbea958c93ee79d9bf594bd07aee84c5a5480f",
+    "ui_runtime/cpp/ui_runtime/src/launcher_version_delta.h": "a93871f8bfa04aa86fcf4540c51eecaf89b0d1fa68698b208a81373fa80b357e"
+  },
+  "outputs": {
+    "ui_runtime/cpp/runtime/update/imported/versions.cpp": "d8470ba1ffa29d76851cea70902772f89a4fac451883bc2de4d0ac08f1b680e7",
+    "ui_runtime/cpp/runtime/update/imported/signature.cpp": "d8f689e56da19821d07f628d729000f2396505a279dba8d06dfc5a380cfc4822",
+    "ui_runtime/cpp/runtime/update/signature.h": "f4a70179340fc407ff5acbb50e920c4bed8cc327c77207c5b023fe7a3ea843e0",
+    "ui_runtime/cpp/runtime/update/imported/asset_selector.cpp": "af80d32d41bb7ebed90fb02038374aa7ae43bab48475d8f54264d8baeb0c5c6a",
+    "ui_runtime/cpp/runtime/update/launcher_progress.h": "0fe90ce53efd8ca2ce90ff926347e2174e4546c99fa5cc1c01bf8a7e6e7660c8",
+    "ui_runtime/cpp/runtime/update/imported/launcher_progress.cpp": "0886a078f90693b18baa7f5456215242f82a91b4a75f61498d99fca795a1bf4b",
+    "ui_runtime/cpp/runtime/update/desktop_integration.h": "d8ab4ecc4b6a9e9aeaef04a7553588c2a332c2264923946b44073c65727a2b65",
+    "ui_runtime/cpp/runtime/update/imported/desktop_integration.cpp": "0e2658afd89065c581511cb0e82939e36446654f2b42308630d256372b3f0a9a",
+    "ui_runtime/cpp/runtime/update/imported/history_store_internal.cpp": "f85862cb48292195c9fcaf9d01b3a91449e9927967deb10ab2f0357a69eca290",
+    "ui_runtime/cpp/runtime/update/imported/history_store_internal.h": "1b4609bff95d5a7cdce90256259e4d071439147517deed5393c717f09a7924bc",
+    "ui_runtime/cpp/runtime/update/imported/history_delta_internal.cpp": "19a6d6e5b4c316f75dbbf388c7a84207f18b563750122063738765f254173142",
+    "ui_runtime/cpp/runtime/update/imported/history_delta_internal.h": "84e650c7e429b7e42f38f3b182d5173d7cd41422ce6794dd2d0f5e622e70c351"
+  },
+  "output_sha256": {
+    "ui_runtime/cpp/runtime/update/imported/versions.cpp": "d8470ba1ffa29d76851cea70902772f89a4fac451883bc2de4d0ac08f1b680e7",
+    "ui_runtime/cpp/runtime/update/imported/signature.cpp": "d8f689e56da19821d07f628d729000f2396505a279dba8d06dfc5a380cfc4822",
+    "ui_runtime/cpp/runtime/update/signature.h": "f4a70179340fc407ff5acbb50e920c4bed8cc327c77207c5b023fe7a3ea843e0",
+    "ui_runtime/cpp/runtime/update/imported/asset_selector.cpp": "af80d32d41bb7ebed90fb02038374aa7ae43bab48475d8f54264d8baeb0c5c6a",
+    "ui_runtime/cpp/runtime/update/launcher_progress.h": "0fe90ce53efd8ca2ce90ff926347e2174e4546c99fa5cc1c01bf8a7e6e7660c8",
+    "ui_runtime/cpp/runtime/update/imported/launcher_progress.cpp": "0886a078f90693b18baa7f5456215242f82a91b4a75f61498d99fca795a1bf4b",
+    "ui_runtime/cpp/runtime/update/desktop_integration.h": "d8ab4ecc4b6a9e9aeaef04a7553588c2a332c2264923946b44073c65727a2b65",
+    "ui_runtime/cpp/runtime/update/imported/desktop_integration.cpp": "0e2658afd89065c581511cb0e82939e36446654f2b42308630d256372b3f0a9a",
+    "ui_runtime/cpp/runtime/update/imported/history_store_internal.cpp": "f85862cb48292195c9fcaf9d01b3a91449e9927967deb10ab2f0357a69eca290",
+    "ui_runtime/cpp/runtime/update/imported/history_store_internal.h": "1b4609bff95d5a7cdce90256259e4d071439147517deed5393c717f09a7924bc",
+    "ui_runtime/cpp/runtime/update/imported/history_delta_internal.cpp": "19a6d6e5b4c316f75dbbf388c7a84207f18b563750122063738765f254173142",
+    "ui_runtime/cpp/runtime/update/imported/history_delta_internal.h": "84e650c7e429b7e42f38f3b182d5173d7cd41422ce6794dd2d0f5e622e70c351"
+  },
+  "adaptations": [
+    "Version, RSA/SHA256 and package-selection algorithms extracted without QML or proxy business",
+    "Public API namespaces and parameterized platform/profile context replace upstream product globals",
+    "No upstream public trust anchor, full-package credential or publisher secret copied",
+    "Product-neutral local archive fallback name; selection precedence and compatibility branches preserved",
+    "Front-end adds bounded strict envelope/base64/duplicate-field/version/URL/digest validation",
+    "Optional per-block cancellation for streaming hash/copy; EOF and native digest validation retained",
+    "Bounded heap-backed hash buffer supports small-stack background workers",
+    "Qt-free native Windows/X11 launcher progress and choice UI; no legacy startup migration or first-run prompts",
+    "Launcher identity and committed palette/font come from this product, not upstream constants",
+    "Existing Linux desktop-entry icon repair retained with product-owned launch targets; upstream legacy installation paths excluded",
+    "Version history/delta storage retained as one private imported owner; authenticated native package metadata replaces upstream JSON/regex metadata and hardcoded version eligibility",
+    "History program ownership is runtime only; user data and upstream components are excluded, atomic writes use the shared native I/O owner"
+  ]
+}

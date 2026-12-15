@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.21)
+project(QtStreamScaleProbe LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+find_package(Qt6 REQUIRED COMPONENTS Gui)
+find_package(Qt6BundledLibpng REQUIRED)
+qt_add_executable(QtStreamScaleProbe main.cpp ../../../ui_runtime/cpp/runtime/file_stream_scale.cpp ../../../ui_runtime/cpp/runtime/file_png_stream.cpp ../../../ui_runtime/cpp/runtime/file_bmp_stream.cpp)
+target_include_directories(QtStreamScaleProbe PRIVATE ../../../ui_runtime/cpp/runtime)
+target_link_libraries(QtStreamScaleProbe PRIVATE Qt6::Gui Qt6::BundledLibpng)

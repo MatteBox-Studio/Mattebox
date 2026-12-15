@@ -1,0 +1,22 @@
+--- a/src/plugins/platforms/windows/qwindowsbackingstore.cpp
++++ b/src/plugins/platforms/windows/qwindowsbackingstore.cpp
+@@ -121,6 +121,19 @@
+             const DWORD lastError = GetLastError(); // QTBUG-35926, QTBUG-29716: may fail after lock screen.
+             if (lastError != ERROR_SUCCESS && lastError != ERROR_INVALID_HANDLE)
+                 qErrnoWarning(int(lastError), "%s: BitBlt failed", __FUNCTION__);
++        } else if (const QRect expected = window->property("_frameGrowthClient").toRect(); expected.isValid()) {
++            RECT client{};
++            POINT origin{};
++            if (GetClientRect(rw->handle(), &client) && ClientToScreen(rw->handle(), &origin)
++                && QRect(origin.x, origin.y, client.right, client.bottom) == expected) {
++                const auto pending = window->property("_frameGrowthRegion").value<QRegion>();
++                const auto remaining = pending.subtracted(br);
++                if (!pending.isEmpty() && remaining != pending) {
++                    if (remaining.isEmpty())
++                        GdiFlush();
++                    window->setProperty("_frameGrowthRegion", QVariant::fromValue(remaining));
++                }
++            }
+         }
+         rw->releaseDC();
+     }

@@ -1,0 +1,14 @@
+{
+  "ui_runtime/resources/color_wheel.png": {
+    "source": "ui_runtime/resources/images/color_wheel.png",
+    "sha256": "96c06bf234970a0cb2bdd508d822e44c222b8c2f6894a1cefd6a5af39b11512f"
+  },
+  "ui_runtime/resources/icons/ui/light/palette.png": {
+    "source": "ui_runtime/resources/icons/ui/light/palette.png",
+    "sha256": "3ae9e474b313970a0d7cfbab45ec9809d62ddbb66a79a6c1b8bd7e24cd2524ef"
+  },
+  "ui_runtime/resources/icons/ui/dark/palette.png": {
+    "source": "ui_runtime/resources/icons/ui/dark/palette.png",
+    "sha256": "1fea16d15bdc84744e19574d681d2eb4e90e185d9b4eb25c5bf71942fd7f6794"
+  }
+}

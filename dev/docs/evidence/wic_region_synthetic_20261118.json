@@ -1,0 +1,83 @@
+{
+  "tiff": {
+    "diagnosticOnly": true,
+    "sourceSha256": "9e67210eaba08d18877d40d84cd4a4a8e68139f7e0852585cc78e6cd407cb064",
+    "probeSha256": "3ecd8e31ba27a1df5eb9d8796f3282efae5d7be897b5491bf612862f8da66396",
+    "rect": [
+      500,
+      500,
+      512,
+      512
+    ],
+    "exitCode": 0,
+    "elapsedNs": 3194623300,
+    "samples": 50,
+    "missingSamples": 0,
+    "sampleIntervalMs": 5,
+    "sampledPrivateResidentPeakBytes": 1089536,
+    "outputBytes": 1048576,
+    "outputSha256": "337534def1d6b80ac3866cd576f0817fd2a6cc91656da9ea0c33ae8d01463ac0",
+    "referenceSha256": "337534def1d6b80ac3866cd576f0817fd2a6cc91656da9ea0c33ae8d01463ac0",
+    "pixelsMatch": true,
+    "limitations": [
+      "sampled process peak is a lower bound",
+      "frame zero only",
+      "no automatic orientation or ICC transform",
+      "not production acceptance"
+    ]
+  },
+  "gif": {
+    "diagnosticOnly": true,
+    "sourceSha256": "956e695b4380d171db5f298428674420f4ab728b4c1010568dca1ac9411fca48",
+    "probeSha256": "3ecd8e31ba27a1df5eb9d8796f3282efae5d7be897b5491bf612862f8da66396",
+    "rect": [
+      500,
+      500,
+      512,
+      512
+    ],
+    "exitCode": 0,
+    "elapsedNs": 1196348500,
+    "samples": 47,
+    "missingSamples": 0,
+    "sampleIntervalMs": 5,
+    "sampledPrivateResidentPeakBytes": 13631488,
+    "outputBytes": 1048576,
+    "outputSha256": "337534def1d6b80ac3866cd576f0817fd2a6cc91656da9ea0c33ae8d01463ac0",
+    "referenceSha256": "337534def1d6b80ac3866cd576f0817fd2a6cc91656da9ea0c33ae8d01463ac0",
+    "pixelsMatch": true,
+    "limitations": [
+      "sampled process peak is a lower bound",
+      "frame zero only",
+      "no automatic orientation or ICC transform",
+      "not production acceptance"
+    ]
+  },
+  "webp": {
+    "diagnosticOnly": true,
+    "sourceSha256": "07fc5ab11fa2ca001f01b4b5c44bcd217f76f8b425cbf91cc427ecb6f91bd0c8",
+    "probeSha256": "3ecd8e31ba27a1df5eb9d8796f3282efae5d7be897b5491bf612862f8da66396",
+    "rect": [
+      500,
+      500,
+      512,
+      512
+    ],
+    "exitCode": 4,
+    "elapsedNs": 1013141300,
+    "samples": 56,
+    "missingSamples": 0,
+    "sampleIntervalMs": 5,
+    "sampledPrivateResidentPeakBytes": 1323008,
+    "outputBytes": null,
+    "outputSha256": null,
+    "referenceSha256": "337534def1d6b80ac3866cd576f0817fd2a6cc91656da9ea0c33ae8d01463ac0",
+    "pixelsMatch": null,
+    "limitations": [
+      "sampled process peak is a lower bound",
+      "frame zero only",
+      "no automatic orientation or ICC transform",
+      "not production acceptance"
+    ]
+  }
+}

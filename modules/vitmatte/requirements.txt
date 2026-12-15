@@ -1,0 +1,4 @@
+torch>=2.7
+transformers
+Pillow
+numpy

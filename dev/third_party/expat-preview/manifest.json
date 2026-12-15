@@ -1,0 +1,13 @@
+{
+  "runtime": "expat_2.7.5",
+  "provenance": "Local Git for Windows MIT runtime; Debian12 Expat2.5 public API headers; no network retrieval",
+  "files": {
+    "libexpat-1.dll": "8437cb29ca7f8f67619b53eef8c1c897e950484a04127cf6d300e6102dcd4615",
+    "LICENSE": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87",
+    "expat.h": "3dadcae5f8021c52f9c52ac0e0e42865213338029f4a8ac88655eebf73a87eec",
+    "expat_external.h": "7ca9ed28dd5e08eac425931894fabd4c876db8f4be26f9b9a33c2e4f70a0d6c3",
+    "expat.def": "1821808c1edbcb42c8016ec13eb0c1d48241e6545fc41acc66cf2e1dffe288d5",
+    "NOTICE.md": "f7fd7ff86ee8850357f3f39f376f448617d837514a684661669030200e7a1880",
+    "LICENSE-linux": "60919fe1a156395ff14511bb6ff79756c50ade2fff59ac60c9bae1d8a7fe6292"
+  }
+}

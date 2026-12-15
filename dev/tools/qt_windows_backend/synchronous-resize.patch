@@ -1,0 +1,30 @@
+diff --git a/src/plugins/platforms/windows/qwindowswindow.cpp b/src/plugins/platforms/windows/qwindowswindow.cpp
+index 1d86c40e..c0197c4d 100644
+--- a/src/plugins/platforms/windows/qwindowswindow.cpp
++++ b/src/plugins/platforms/windows/qwindowswindow.cpp
+@@ -45,6 +45,7 @@
+ #include <QtCore/qdebug.h>
+ #include <QtCore/qlibraryinfo.h>
+ #include <QtCore/qoperatingsystemversion.h>
++#include <QtCore/qscopedvaluerollback.h>
+ 
+ #include <dwmapi.h>
+ 
+@@ -2407,7 +2408,16 @@ void QWindowsWindow::handleGeometryChange()
+     const QRect previousGeometry = m_data.geometry;
+     updateFullFrameMargins();
+     m_data.geometry = geometry_sys();
+-    QWindowSystemInterface::handleGeometryChange(window(), m_data.geometry);
++    static thread_local bool frameSynchronousResize = false;
++    const bool synchronizeResize = !frameSynchronousResize && testFlag(ResizeMoveActive)
++        && window()->property("_frameSynchronizeSystemResize").toBool()
++        && m_data.geometry.size() != previousGeometry.size();
++    if (synchronizeResize) {
++        QScopedValueRollback<bool> guard(frameSynchronousResize, true);
++        QWindowSystemInterface::handleGeometryChange<QWindowSystemInterface::SynchronousDelivery>(window(), m_data.geometry);
++    } else {
++        QWindowSystemInterface::handleGeometryChange(window(), m_data.geometry);
++    }
+     // QTBUG-32121: OpenGL/normal windows (with exception of ANGLE
+     // which we no longer support in Qt 6) do not receive expose
+     // events when shrinking, synthesize.

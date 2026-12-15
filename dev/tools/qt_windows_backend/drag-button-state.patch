@@ -1,0 +1,123 @@
+diff --git a/src/plugins/platforms/windows/qwindowsdrag.cpp b/src/plugins/platforms/windows/qwindowsdrag.cpp
+index a0f73449..c5289dd5 100644
+--- a/src/plugins/platforms/windows/qwindowsdrag.cpp
++++ b/src/plugins/platforms/windows/qwindowsdrag.cpp
+@@ -4,6 +4,7 @@
+ 
+ #include <QtCore/qt_windows.h>
+ #include "qwindowsdrag.h"
++#include "drag_button_state.h"
+ #include "qwindowscontext.h"
+ #include "qwindowsscreen.h"
+ #if QT_CONFIG(clipboard)
+@@ -188,6 +189,7 @@ public:
+     STDMETHOD(GiveFeedback)(DWORD dwEffect) noexcept override;
+ 
+ private:
++    bool foregroundHasHigherIntegrity();
+     struct CursorEntry {
+         CursorEntry() : cacheKey(0) {}
+         CursorEntry(const QPixmap &p, qint64 cK, const CursorHandlePtr &c, const QPoint &h) :
+@@ -205,6 +207,10 @@ private:
+     QWindowsDrag *m_drag;
+     QPointer<QWindow> m_windowUnderMouse;
+     Qt::MouseButtons m_currentButtons;
++    DragButtonState m_buttonSource;
++    DWORD m_integrityForegroundPid = 0;
++    bool m_foregroundHigherIntegrity = false;
++    HANDLE m_integrityForegroundProcess = nullptr;
+     ActionCursorMap m_cursors;
+     QWindowsDragCursorWindow *m_touchDragWindow;
+ 
+@@ -213,6 +219,57 @@ private:
+ #endif
+ };
+ 
++static DWORD dragProcessIntegrity(HANDLE process)
++{
++    HANDLE token = nullptr;
++    if (!OpenProcessToken(process, TOKEN_QUERY, &token))
++        return 0;
++    alignas(TOKEN_MANDATORY_LABEL) unsigned char buffer[512];
++    DWORD size = 0;
++    const BOOL ok = GetTokenInformation(token, TokenIntegrityLevel, buffer, sizeof(buffer), &size);
++    CloseHandle(token);
++    if (!ok)
++        return 0;
++    const auto label = reinterpret_cast<TOKEN_MANDATORY_LABEL *>(buffer);
++    const auto count = GetSidSubAuthorityCount(label->Label.Sid);
++    return count && *count ? *GetSidSubAuthority(label->Label.Sid, *count - 1) : 0;
++}
++
++bool QWindowsOleDropSource::foregroundHasHigherIntegrity()
++{
++    DWORD pid = 0;
++    if (const HWND foreground = GetForegroundWindow())
++        GetWindowThreadProcessId(foreground, &pid);
++    if (!pid || pid == GetCurrentProcessId())
++        return false;
++    if (m_integrityForegroundPid == pid && m_integrityForegroundProcess) {
++        DWORD status = 0;
++        if (GetExitCodeProcess(m_integrityForegroundProcess, &status) && status == STILL_ACTIVE)
++            return m_foregroundHigherIntegrity;
++    }
++    if (m_integrityForegroundProcess) {
++        CloseHandle(m_integrityForegroundProcess);
++        m_integrityForegroundProcess = nullptr;
++    }
++    m_integrityForegroundPid = 0;
++    m_foregroundHigherIntegrity = false;
++    const DWORD own = dragProcessIntegrity(GetCurrentProcess());
++    if (!own)
++        return false;
++    const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
++    if (!process)
++        return false;
++    const DWORD other = dragProcessIntegrity(process);
++    if (!other) {
++        CloseHandle(process);
++        return false;
++    }
++    m_integrityForegroundPid = pid;
++    m_integrityForegroundProcess = process;
++    m_foregroundHigherIntegrity = other && other > own;
++    return m_foregroundHigherIntegrity;
++}
++
+ QWindowsOleDropSource::QWindowsOleDropSource(QWindowsDrag *drag)
+     : m_mode(QWindowsCursor::cursorState() != QWindowsCursor::State::Suppressed ? MouseDrag : TouchDrag)
+     , m_drag(drag)
+@@ -225,6 +282,8 @@ QWindowsOleDropSource::QWindowsOleDropSource(QWindowsDrag *drag)
+ 
+ QWindowsOleDropSource::~QWindowsOleDropSource()
+ {
++    if (m_integrityForegroundProcess)
++        CloseHandle(m_integrityForegroundProcess);
+     m_cursors.clear();
+     delete m_touchDragWindow;
+     qCDebug(lcQpaMime) << __FUNCTION__;
+@@ -344,6 +403,15 @@ QWindowsOleDropSource::QueryContinueDrag(BOOL fEscapePressed, DWORD grfKeyState)
+     // grfKeyState will not be updated with these released buttons until the mouse
+     // is moved. So we use the async key state given by queryMouseButtons() instead.
+     Qt::MouseButtons buttons = QWindowsPointerHandler::queryMouseButtons();
++    // GetAsyncKeyState can be unavailable when the input desktop belongs to
++    // another integrity level.  Decide once, from an OLE button-down receipt;
++    // preserve upstream's async path (including its static-release workaround)
++    // whenever async state was actually observed at the start of this drag.
++    const DWORD oleButtonMask = MK_LBUTTON | MK_RBUTTON | MK_MBUTTON | MK_XBUTTON1 | MK_XBUTTON2;
++    const bool blockedAsync = m_mode == MouseDrag && !buttons && (grfKeyState & oleButtonMask)
++        && foregroundHasHigherIntegrity();
++    buttons = Qt::MouseButtons::fromInt(m_buttonSource.choose(m_mode == TouchDrag,
++        GetSystemMetrics(SM_SWAPBUTTON), buttons.toInt(), grfKeyState, blockedAsync));
+ 
+     SCODE result = S_OK;
+     if (fEscapePressed || QWindowsDrag::isCanceled()) {
+@@ -368,7 +436,7 @@ QWindowsOleDropSource::QueryContinueDrag(BOOL fEscapePressed, DWORD grfKeyState)
+                 const QPoint localPos = m_windowUnderMouse->handle()->mapFromGlobal(globalPos);
+                 QWindowSystemInterface::handleMouseEvent(m_windowUnderMouse.data(),
+                                                          QPointF(localPos), QPointF(globalPos),
+-                                                         QWindowsPointerHandler::queryMouseButtons(),
++                                                         buttons,
+                                                          Qt::LeftButton, QEvent::MouseButtonRelease);
+             }
+             m_currentButtons = Qt::NoButton;

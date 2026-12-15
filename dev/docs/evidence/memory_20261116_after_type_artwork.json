@@ -1,0 +1,60 @@
+{
+  "pid": 18896,
+  "birth": 1794772014.9455142,
+  "executable": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe",
+  "sha256": "2199b47f8cbcce87470f5d27cf27016dc866c565b47cef77a4950e407a771018",
+  "command": [
+    "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+  ],
+  "acceptanceFlags": false,
+  "forcedCacheClearing": false,
+  "processLeftRunning": true,
+  "sampleCount": 30,
+  "last": {
+    "seconds": 7.781,
+    "privateResident": 16707584,
+    "privateCommit": 20758528,
+    "workingSet": 60653568,
+    "threads": 20,
+    "children": []
+  },
+  "peakTreeSample": {
+    "seconds": 0.547,
+    "privateResident": 16883712,
+    "privateCommit": 21336064,
+    "workingSet": 65269760,
+    "threads": 31,
+    "children": [
+      {
+        "pid": 25956,
+        "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe",
+        "flags": [
+          "--file-shell-artwork-host"
+        ],
+        "privateResident": 2084864,
+        "privateCommit": 12410880
+      },
+      {
+        "pid": 26608,
+        "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe",
+        "flags": [
+          "--file-shell-host"
+        ],
+        "privateResident": 8613888,
+        "privateCommit": 15478784
+      },
+      {
+        "pid": 26984,
+        "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe",
+        "flags": [
+          "--file-shell-artwork-host"
+        ],
+        "privateResident": 2052096,
+        "privateCommit": 12427264
+      }
+    ]
+  },
+  "peakTreePrivateResident": 29634560,
+  "limitations": "One cold run, sequential 250ms sampling, no controlled workload or image-cache reset; not evidence of causal memory savings.",
+  "ownedProcessClosedAfterMeasurement": true
+}

@@ -1,0 +1,6 @@
+torch>=2.7
+opencv-python
+numpy
+Pillow
+OpenEXR
+PyYAML

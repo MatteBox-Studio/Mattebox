@@ -1,0 +1,198 @@
+{
+  "source": "owned WorkspaceMemoryTests warmPageViewAndChildChurnWithoutHotMemoryTrimming",
+  "autoHotMemoryTrim": false,
+  "scenarios": "12 child open/close cycles; also three concurrent children, 32s idle and image reentry",
+  "units": "MiB for ws_private/private",
+  "samples": [
+    {
+      "stage": "first_files",
+      "cycle": -1,
+      "ws_private": 15.64453125,
+      "private": 20.33984375,
+      "widgetCount": 112
+    },
+    {
+      "stage": "child_open",
+      "cycle": 0,
+      "ws_private": 23.86328125,
+      "private": 28.6328125,
+      "widgetCount": 200
+    },
+    {
+      "stage": "child_closed",
+      "cycle": 0,
+      "ws_private": 16.5078125,
+      "private": 21.25390625,
+      "widgetCount": 112
+    },
+    {
+      "stage": "child_open",
+      "cycle": 1,
+      "ws_private": 23.96875,
+      "private": 28.75,
+      "widgetCount": 200
+    },
+    {
+      "stage": "child_closed",
+      "cycle": 1,
+      "ws_private": 16.63671875,
+      "private": 21.78125,
+      "widgetCount": 112
+    },
+    {
+      "stage": "child_open",
+      "cycle": 2,
+      "ws_private": 24.0703125,
+      "private": 28.8828125,
+      "widgetCount": 200
+    },
+    {
+      "stage": "child_closed",
+      "cycle": 2,
+      "ws_private": 16.68359375,
+      "private": 21.5078125,
+      "widgetCount": 112
+    },
+    {
+      "stage": "child_open",
+      "cycle": 3,
+      "ws_private": 24.15234375,
+      "private": 28.8984375,
+      "widgetCount": 200
+    },
+    {
+      "stage": "child_closed",
+      "cycle": 3,
+      "ws_private": 16.74609375,
+      "private": 21.6875,
+      "widgetCount": 112
+    },
+    {
+      "stage": "child_open",
+      "cycle": 4,
+      "ws_private": 24.15625,
+      "private": 28.85546875,
+      "widgetCount": 200
+    },
+    {
+      "stage": "child_closed",
+      "cycle": 4,
+      "ws_private": 16.734375,
+      "private": 21.48828125,
+      "widgetCount": 112
+    },
+    {
+      "stage": "child_open",
+      "cycle": 5,
+      "ws_private": 24.17578125,
+      "private": 28.83984375,
+      "widgetCount": 200
+    },
+    {
+      "stage": "child_closed",
+      "cycle": 5,
+      "ws_private": 16.85546875,
+      "private": 21.58203125,
+      "widgetCount": 112
+    },
+    {
+      "stage": "child_open",
+      "cycle": 6,
+      "ws_private": 24.234375,
+      "private": 28.91796875,
+      "widgetCount": 200
+    },
+    {
+      "stage": "child_closed",
+      "cycle": 6,
+      "ws_private": 16.80859375,
+      "private": 21.625,
+      "widgetCount": 112
+    },
+    {
+      "stage": "child_open",
+      "cycle": 7,
+      "ws_private": 24.19140625,
+      "private": 28.82421875,
+      "widgetCount": 200
+    },
+    {
+      "stage": "child_closed",
+      "cycle": 7,
+      "ws_private": 16.9140625,
+      "private": 21.67578125,
+      "widgetCount": 112
+    },
+    {
+      "stage": "child_open",
+      "cycle": 8,
+      "ws_private": 24.21875,
+      "private": 28.8203125,
+      "widgetCount": 200
+    },
+    {
+      "stage": "child_closed",
+      "cycle": 8,
+      "ws_private": 16.80859375,
+      "private": 21.56640625,
+      "widgetCount": 112
+    },
+    {
+      "stage": "child_open",
+      "cycle": 9,
+      "ws_private": 24.29296875,
+      "private": 29.02734375,
+      "widgetCount": 200
+    },
+    {
+      "stage": "child_closed",
+      "cycle": 9,
+      "ws_private": 16.93359375,
+      "private": 21.5078125,
+      "widgetCount": 112
+    },
+    {
+      "stage": "child_open",
+      "cycle": 10,
+      "ws_private": 24.26171875,
+      "private": 28.921875,
+      "widgetCount": 200
+    },
+    {
+      "stage": "child_closed",
+      "cycle": 10,
+      "ws_private": 17.2109375,
+      "private": 22.078125,
+      "widgetCount": 112
+    },
+    {
+      "stage": "child_open",
+      "cycle": 11,
+      "ws_private": 24.375,
+      "private": 28.99609375,
+      "widgetCount": 200
+    },
+    {
+      "stage": "child_closed",
+      "cycle": 11,
+      "ws_private": 17.03125,
+      "private": 21.65234375,
+      "widgetCount": 112
+    },
+    {
+      "stage": "idle_workers_expired",
+      "cycle": -1,
+      "ws_private": 17.8203125,
+      "private": 22.40234375,
+      "widgetCount": 114
+    },
+    {
+      "stage": "after_window_destroyed",
+      "cycle": -1,
+      "ws_private": 15.3359375,
+      "private": 20.09375,
+      "widgetCount": 0
+    }
+  ],
+  "limits": "Synthetic directory and isolated test entry, not installed session; samples are checkpoints, not continuous peaks. Cache clears disabled."
+}

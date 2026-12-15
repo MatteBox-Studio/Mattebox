@@ -1,0 +1,5389 @@
+{
+  "normal-entry.json": {
+    "pid": 32840,
+    "birth": 1794743720.194936,
+    "executable": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe",
+    "sha256": "166474967bb0ad61eb978b1476fd3f747d9d04b672fa805950a1be45c1063937",
+    "command": [
+      "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+    ],
+    "acceptanceFlags": false,
+    "forcedCacheClearing": false,
+    "processLeftRunning": true,
+    "samples": [
+      {
+        "seconds": 0.0,
+        "privateResident": 9359360,
+        "privateCommit": 13422592,
+        "workingSet": 42635264,
+        "threads": 14,
+        "children": [
+          {
+            "pid": 27416,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 30668,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 32364,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          }
+        ]
+      },
+      {
+        "seconds": 0.266,
+        "privateResident": 22564864,
+        "privateCommit": 27258880,
+        "workingSet": 70934528,
+        "threads": 35,
+        "children": [
+          {
+            "pid": 27416,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 30668,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 32364,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 27216,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 31428,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 32104,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 31760,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          }
+        ]
+      },
+      {
+        "seconds": 0.547,
+        "privateResident": 18419712,
+        "privateCommit": 23093248,
+        "workingSet": 66957312,
+        "threads": 35,
+        "children": [
+          {
+            "pid": 27416,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 30668,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 32364,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 27216,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 31428,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 32104,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          }
+        ]
+      },
+      {
+        "seconds": 0.813,
+        "privateResident": 18419712,
+        "privateCommit": 23093248,
+        "workingSet": 66969600,
+        "threads": 35,
+        "children": [
+          {
+            "pid": 27416,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 30668,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 32364,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 27216,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 31428,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 32104,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          }
+        ]
+      },
+      {
+        "seconds": 1.094,
+        "privateResident": 18509824,
+        "privateCommit": 23158784,
+        "workingSet": 62980096,
+        "threads": 32,
+        "children": [
+          {
+            "pid": 27416,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 30668,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 32364,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 27216,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 31428,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 32104,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          }
+        ]
+      },
+      {
+        "seconds": 1.375,
+        "privateResident": 18358272,
+        "privateCommit": 22659072,
+        "workingSet": 62832640,
+        "threads": 26,
+        "children": [
+          {
+            "pid": 32364,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          },
+          {
+            "pid": 32104,
+            "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe"
+          }
+        ]
+      },
+      {
+        "seconds": 1.641,
+        "privateResident": 18239488,
+        "privateCommit": 22503424,
+        "workingSet": 62717952,
+        "threads": 23,
+        "children": []
+      },
+      {
+        "seconds": 1.907,
+        "privateResident": 18239488,
+        "privateCommit": 22503424,
+        "workingSet": 62717952,
+        "threads": 23,
+        "children": []
+      },
+      {
+        "seconds": 2.188,
+        "privateResident": 17584128,
+        "privateCommit": 21794816,
+        "workingSet": 62062592,
+        "threads": 23,
+        "children": []
+      },
+      {
+        "seconds": 2.454,
+        "privateResident": 17563648,
+        "privateCommit": 21757952,
+        "workingSet": 62042112,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 2.735,
+        "privateResident": 17465344,
+        "privateCommit": 21676032,
+        "workingSet": 61640704,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 3.0,
+        "privateResident": 17485824,
+        "privateCommit": 21716992,
+        "workingSet": 61681664,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 3.266,
+        "privateResident": 17485824,
+        "privateCommit": 21716992,
+        "workingSet": 65236992,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 3.547,
+        "privateResident": 17485824,
+        "privateCommit": 21716992,
+        "workingSet": 65236992,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 3.813,
+        "privateResident": 17485824,
+        "privateCommit": 21716992,
+        "workingSet": 65236992,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 4.094,
+        "privateResident": 17580032,
+        "privateCommit": 22216704,
+        "workingSet": 66248704,
+        "threads": 23,
+        "children": []
+      },
+      {
+        "seconds": 4.36,
+        "privateResident": 17580032,
+        "privateCommit": 22216704,
+        "workingSet": 66248704,
+        "threads": 23,
+        "children": []
+      },
+      {
+        "seconds": 4.625,
+        "privateResident": 17580032,
+        "privateCommit": 22216704,
+        "workingSet": 66248704,
+        "threads": 23,
+        "children": []
+      },
+      {
+        "seconds": 4.907,
+        "privateResident": 17580032,
+        "privateCommit": 22216704,
+        "workingSet": 66248704,
+        "threads": 23,
+        "children": []
+      },
+      {
+        "seconds": 5.172,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 5.454,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 5.719,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 5.985,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 6.266,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 6.532,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 6.797,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 7.063,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 7.329,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 7.594,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 7.875,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 8.157,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 8.422,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 8.704,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 8.969,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 9.235,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 9.516,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 9.782,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 10.047,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 10.329,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 10.594,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 10.875,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 11.157,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 11.422,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 11.704,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 11.969,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 12.235,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 12.516,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 12.782,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 13.063,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 13.344,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 13.625,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 13.907,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 14.188,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 14.454,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 14.719,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 14.985,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 15.266,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 15.547,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 15.813,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 16.079,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 16.344,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 16.61,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 16.875,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 17.141,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 17.407,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 17.672,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 17.938,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 18.204,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 18.469,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 18.735,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 19.016,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 19.282,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 19.547,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 19.829,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 20.094,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 20.36,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 20.625,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 20.891,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 21.172,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 21.438,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 21.719,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 21.985,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 22.266,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 22.532,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 22.813,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 23.079,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 23.344,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 23.625,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 23.891,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 24.157,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 24.422,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 24.704,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 24.985,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 25.25,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 25.516,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 25.782,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 26.063,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 26.329,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 26.61,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 26.891,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 27.157,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 27.438,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 27.719,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 27.985,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 28.25,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 28.516,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 28.797,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 29.063,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 29.329,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 29.594,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66232320,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 29.86,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66236416,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 30.125,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66236416,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 30.391,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66236416,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 30.657,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66236416,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 30.922,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66236416,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 31.188,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66236416,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 31.454,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66236416,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 31.735,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66236416,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 32.016,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66236416,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 32.297,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66236416,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 32.563,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66236416,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 32.829,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66236416,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 33.079,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66236416,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 33.36,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66236416,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 33.625,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66236416,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 33.891,
+        "privateResident": 17563648,
+        "privateCommit": 21934080,
+        "workingSet": 66236416,
+        "threads": 22,
+        "children": []
+      },
+      {
+        "seconds": 34.172,
+        "privateResident": 16941056,
+        "privateCommit": 21200896,
+        "workingSet": 65613824,
+        "threads": 14,
+        "children": []
+      },
+      {
+        "seconds": 34.454,
+        "privateResident": 16941056,
+        "privateCommit": 21200896,
+        "workingSet": 65613824,
+        "threads": 14,
+        "children": []
+      },
+      {
+        "seconds": 34.719,
+        "privateResident": 16941056,
+        "privateCommit": 21200896,
+        "workingSet": 65613824,
+        "threads": 14,
+        "children": []
+      },
+      {
+        "seconds": 34.985,
+        "privateResident": 16941056,
+        "privateCommit": 21200896,
+        "workingSet": 65613824,
+        "threads": 14,
+        "children": []
+      }
+    ]
+  },
+  "installed-entry.json": {
+    "pid": 33340,
+    "birth": 1794743835.247026,
+    "executable": "C:\\software\\CRoundedFrame-win-x64\\runtime\\CRoundedFrame.exe",
+    "sha256": "e69d07ee497566a49c9a925e440a66eb5bfe4b4de91ba284301750a6ad0fc442",
+    "windows": [
+      {
+        "hwnd": 135660474,
+        "visible": false,
+        "className": "Qt6111TrayIconMessageWindowClass",
+        "rect": [
+          154,
+          154,
+          1306,
+          824
+        ]
+      },
+      {
+        "hwnd": 656500,
+        "visible": false,
+        "className": "_q_titlebar",
+        "rect": [
+          0,
+          0,
+          640,
+          30
+        ]
+      },
+      {
+        "hwnd": 1180762,
+        "visible": false,
+        "className": "Qt6111ThemeChangeObserverWindow",
+        "rect": [
+          128,
+          128,
+          1280,
+          798
+        ]
+      },
+      {
+        "hwnd": 103549820,
+        "visible": false,
+        "className": "Qt6111ScreenChangeObserverWindow",
+        "rect": [
+          102,
+          102,
+          1254,
+          772
+        ]
+      },
+      {
+        "hwnd": 106431952,
+        "visible": true,
+        "className": "Qt6111QWindowIcon",
+        "rect": [
+          -25600,
+          -25600,
+          -25441,
+          -25573
+        ]
+      },
+      {
+        "hwnd": 81201880,
+        "visible": false,
+        "className": "MSCTFIME UI",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "hwnd": 7274628,
+        "visible": false,
+        "className": "IME",
+        "rect": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "samples": [
+      {
+        "seconds": 0.0,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 0.266,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 0.532,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 0.797,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 1.063,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 1.328,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 1.594,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 1.844,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 2.125,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 2.375,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 2.641,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 2.907,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 3.172,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 3.438,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 3.719,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 3.985,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 4.25,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 4.516,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 4.782,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 5.047,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 5.313,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 5.563,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 5.844,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 6.11,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 6.36,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 6.641,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 6.907,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 7.172,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 7.438,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 7.703,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 7.969,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 8.25,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 8.516,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 8.782,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 9.047,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 9.313,
+        "privateResident": 24170496,
+        "privateCommit": 30502912,
+        "threads": 11,
+        "children": []
+      },
+      {
+        "seconds": 9.578,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 9.844,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 10.125,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 10.391,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 10.672,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 10.938,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 11.219,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 11.485,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 11.75,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 12.016,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 12.282,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 12.563,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 12.828,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 13.094,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 13.36,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 13.625,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 13.891,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 14.157,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 14.407,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 14.672,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 14.938,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 15.203,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 15.469,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 15.735,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 16.0,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 16.266,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 16.532,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 16.797,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 17.063,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 17.328,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 17.594,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 17.86,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 18.125,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 18.391,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 18.657,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 18.922,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 19.188,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 19.453,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 19.719,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 20.0,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 20.266,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 20.532,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 20.797,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 21.078,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 21.344,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 21.61,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 21.875,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 22.141,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 22.407,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 22.672,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 22.953,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 23.219,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 23.485,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 23.75,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 24.016,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 24.282,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 24.563,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 24.828,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 25.094,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 25.36,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 25.625,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 25.907,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 26.172,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 26.438,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 26.703,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 26.969,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 27.235,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 27.5,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 27.782,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 28.047,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 28.313,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 28.578,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 28.844,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 29.125,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 29.391,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 29.657,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      },
+      {
+        "seconds": 29.938,
+        "privateResident": 24125440,
+        "privateCommit": 30412800,
+        "threads": 8,
+        "children": []
+      }
+    ],
+    "readOnly": true
+  },
+  "installed-33mb-regions.json": {
+    "supported": true,
+    "committed_bytes": {
+      "private": 39624704,
+      "mapped": 524484608,
+      "image": 156499968
+    },
+    "private_allocation_bytes": {
+      "under_64k": 598016,
+      "64k_to_1m": 4370432,
+      "1m_to_8m": 23322624,
+      "8m_plus": 11333632
+    },
+    "private_allocation_counts": {
+      "under_64k": 30,
+      "64k_to_1m": 14,
+      "1m_to_8m": 7,
+      "8m_plus": 1
+    },
+    "private_allocation_count": 52,
+    "largest_private_allocations": [
+      11333632,
+      8384512,
+      4452352,
+      4190208,
+      2101248,
+      2093056,
+      1052672,
+      1048576,
+      1044480,
+      1044480,
+      634880,
+      311296
+    ],
+    "identity": {
+      "pid": 33340,
+      "executable": "C:\\software\\CRoundedFrame-win-x64\\runtime\\CRoundedFrame.exe",
+      "creation_ticks": 134392174352470260,
+      "created_at": 1794743835.2470264
+    },
+    "reads_target_contents": false,
+    "changes_target": false,
+    "limits": [
+      "Committed regions are not live heap ownership or private residency",
+      "Allocation stacks and GPU resources are not captured"
+    ]
+  },
+  "installed-resident-regions.json": {
+    "pid": 33340,
+    "readsTargetContents": false,
+    "changesTarget": false,
+    "allocations": [
+      {
+        "base": "0x2a43c6e0000",
+        "kind": "0x20000",
+        "committed": 11333632,
+        "privateResident": 10080256,
+        "sharedResident": 86016,
+        "path": ""
+      },
+      {
+        "base": "0x2a43bee0000",
+        "kind": "0x20000",
+        "committed": 8384512,
+        "privateResident": 7090176,
+        "sharedResident": 28672,
+        "path": ""
+      },
+      {
+        "base": "0x2a43a750000",
+        "kind": "0x20000",
+        "committed": 4452352,
+        "privateResident": 4448256,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a439b50000",
+        "kind": "0x20000",
+        "committed": 4190208,
+        "privateResident": 3272704,
+        "sharedResident": 20480,
+        "path": ""
+      },
+      {
+        "base": "0x2a439940000",
+        "kind": "0x20000",
+        "committed": 2093056,
+        "privateResident": 1343488,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a43baa0000",
+        "kind": "0x20000",
+        "committed": 2101248,
+        "privateResident": 1114112,
+        "sharedResident": 987136,
+        "path": ""
+      },
+      {
+        "base": "0x2a418ae0000",
+        "kind": "0x20000",
+        "committed": 1044480,
+        "privateResident": 892928,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41b4b0000",
+        "kind": "0x20000",
+        "committed": 1044480,
+        "privateResident": 696320,
+        "sharedResident": 28672,
+        "path": ""
+      },
+      {
+        "base": "0x2a41bb20000",
+        "kind": "0x20000",
+        "committed": 1052672,
+        "privateResident": 520192,
+        "sharedResident": 45056,
+        "path": ""
+      },
+      {
+        "base": "0x2a41b800000",
+        "kind": "0x20000",
+        "committed": 634880,
+        "privateResident": 389120,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0xe0ea800000",
+        "kind": "0x20000",
+        "committed": 311296,
+        "privateResident": 126976,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a418bf0000",
+        "kind": "0x20000",
+        "committed": 118784,
+        "privateResident": 118784,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x7ffb1e2c0000",
+        "kind": "0x1000000",
+        "committed": 9674752,
+        "privateResident": 110592,
+        "sharedResident": 5263360,
+        "path": "\\Device\\HarddiskVolume3\\software\\CRoundedFrame-win-x64\\runtime\\Qt6Gui.dll"
+      },
+      {
+        "base": "0xe0ea600000",
+        "kind": "0x20000",
+        "committed": 77824,
+        "privateResident": 77824,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x7ff720f00000",
+        "kind": "0x1000000",
+        "committed": 8155136,
+        "privateResident": 65536,
+        "sharedResident": 4685824,
+        "path": "\\Device\\HarddiskVolume3\\software\\CRoundedFrame-win-x64\\runtime\\CRoundedFrame.exe"
+      },
+      {
+        "base": "0x7ffb1bb60000",
+        "kind": "0x1000000",
+        "committed": 10510336,
+        "privateResident": 53248,
+        "sharedResident": 4685824,
+        "path": "\\Device\\HarddiskVolume3\\software\\CRoundedFrame-win-x64\\runtime\\Qt6Core.dll"
+      },
+      {
+        "base": "0x7ffb20930000",
+        "kind": "0x1000000",
+        "committed": 6606848,
+        "privateResident": 49152,
+        "sharedResident": 3284992,
+        "path": "\\Device\\HarddiskVolume3\\software\\CRoundedFrame-win-x64\\runtime\\Qt6Widgets.dll"
+      },
+      {
+        "base": "0x2a418cb0000",
+        "kind": "0x20000",
+        "committed": 61440,
+        "privateResident": 45056,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a419100000",
+        "kind": "0x20000",
+        "committed": 61440,
+        "privateResident": 45056,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x7ffb72f50000",
+        "kind": "0x1000000",
+        "committed": 7802880,
+        "privateResident": 45056,
+        "sharedResident": 1347584,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\shell32.dll"
+      },
+      {
+        "base": "0xe0ec300000",
+        "kind": "0x20000",
+        "committed": 53248,
+        "privateResident": 40960,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x7ffb31a80000",
+        "kind": "0x1000000",
+        "committed": 1781760,
+        "privateResident": 40960,
+        "sharedResident": 1167360,
+        "path": "\\Device\\HarddiskVolume3\\software\\CRoundedFrame-win-x64\\runtime\\Qt6Network.dll"
+      },
+      {
+        "base": "0x7ffb6fc90000",
+        "kind": "0x1000000",
+        "committed": 8019968,
+        "privateResident": 40960,
+        "sharedResident": 2191360,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\windows.storage.dll"
+      },
+      {
+        "base": "0x7ffb745d0000",
+        "kind": "0x1000000",
+        "committed": 2064384,
+        "privateResident": 36864,
+        "sharedResident": 1499136,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\ntdll.dll"
+      },
+      {
+        "base": "0x2a4190d0000",
+        "kind": "0x20000",
+        "committed": 65536,
+        "privateResident": 32768,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x7ffb2e540000",
+        "kind": "0x1000000",
+        "committed": 962560,
+        "privateResident": 32768,
+        "sharedResident": 753664,
+        "path": "\\Device\\HarddiskVolume3\\software\\CRoundedFrame-win-x64\\runtime\\platforms\\qwindows.dll"
+      },
+      {
+        "base": "0xe0eb800000",
+        "kind": "0x20000",
+        "committed": 163840,
+        "privateResident": 28672,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x7ffb63aa0000",
+        "kind": "0x1000000",
+        "committed": 2039808,
+        "privateResident": 28672,
+        "sharedResident": 368640,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\urlmon.dll"
+      },
+      {
+        "base": "0x7ffb72b90000",
+        "kind": "0x1000000",
+        "committed": 3485696,
+        "privateResident": 28672,
+        "sharedResident": 1699840,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\combase.dll"
+      },
+      {
+        "base": "0x2a43abb0000",
+        "kind": "0x20000",
+        "committed": 151552,
+        "privateResident": 24576,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x7ffb50930000",
+        "kind": "0x1000000",
+        "committed": 1785856,
+        "privateResident": 24576,
+        "sharedResident": 978944,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\dui70.dll"
+      },
+      {
+        "base": "0x7ffb720d0000",
+        "kind": "0x1000000",
+        "committed": 3108864,
+        "privateResident": 24576,
+        "sharedResident": 991232,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\KernelBase.dll"
+      },
+      {
+        "base": "0x7ffb53c70000",
+        "kind": "0x1000000",
+        "committed": 3096576,
+        "privateResident": 20480,
+        "sharedResident": 1064960,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\UIAutomationCore.dll"
+      },
+      {
+        "base": "0x7ffb63270000",
+        "kind": "0x1000000",
+        "committed": 2879488,
+        "privateResident": 20480,
+        "sharedResident": 667648,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\iertutil.dll"
+      },
+      {
+        "base": "0x7ffb68940000",
+        "kind": "0x1000000",
+        "committed": 2617344,
+        "privateResident": 20480,
+        "sharedResident": 819200,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\DWrite.dll"
+      },
+      {
+        "base": "0x7ffb71e70000",
+        "kind": "0x1000000",
+        "committed": 1429504,
+        "privateResident": 20480,
+        "sharedResident": 647168,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\crypt32.dll"
+      },
+      {
+        "base": "0xe0ec800000",
+        "kind": "0x20000",
+        "committed": 86016,
+        "privateResident": 16384,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x7ffb21970000",
+        "kind": "0x1000000",
+        "committed": 151552,
+        "privateResident": 16384,
+        "sharedResident": 102400,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\chartv.dll"
+      },
+      {
+        "base": "0x7ffb325a0000",
+        "kind": "0x1000000",
+        "committed": 561152,
+        "privateResident": 16384,
+        "sharedResident": 303104,
+        "path": "\\Device\\HarddiskVolume3\\software\\CRoundedFrame-win-x64\\runtime\\msvcp140.dll"
+      },
+      {
+        "base": "0x7ffb4b120000",
+        "kind": "0x1000000",
+        "committed": 1904640,
+        "privateResident": 16384,
+        "sharedResident": 286720,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\d3d9.dll"
+      },
+      {
+        "base": "0x7ffb554f0000",
+        "kind": "0x1000000",
+        "committed": 610304,
+        "privateResident": 16384,
+        "sharedResident": 155648,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\duser.dll"
+      },
+      {
+        "base": "0x7ffb57340000",
+        "kind": "0x1000000",
+        "committed": 2457600,
+        "privateResident": 16384,
+        "sharedResident": 225280,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\ExplorerFrame.dll"
+      },
+      {
+        "base": "0x7ffb5c860000",
+        "kind": "0x1000000",
+        "committed": 2732032,
+        "privateResident": 16384,
+        "sharedResident": 315392,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\WinSxS\\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.19041.6926_none_60b5a53971f8f7e6\\comctl32.dll"
+      },
+      {
+        "base": "0x7ffb68bc0000",
+        "kind": "0x1000000",
+        "committed": 1277952,
+        "privateResident": 16384,
+        "sharedResident": 196608,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\Windows.UI.Immersive.dll"
+      },
+      {
+        "base": "0x7ffb68f50000",
+        "kind": "0x1000000",
+        "committed": 1019904,
+        "privateResident": 16384,
+        "sharedResident": 688128,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\TextInputFramework.dll"
+      },
+      {
+        "base": "0x7ffb6a440000",
+        "kind": "0x1000000",
+        "committed": 1314816,
+        "privateResident": 16384,
+        "sharedResident": 241664,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\Windows.UI.dll"
+      },
+      {
+        "base": "0x7ffb31e10000",
+        "kind": "0x1000000",
+        "committed": 270336,
+        "privateResident": 12288,
+        "sharedResident": 208896,
+        "path": "\\Device\\HarddiskVolume3\\software\\CRoundedFrame-win-x64\\runtime\\tls\\qschannelbackend.dll"
+      },
+      {
+        "base": "0x7ffb32fe0000",
+        "kind": "0x1000000",
+        "committed": 1740800,
+        "privateResident": 12288,
+        "sharedResident": 348160,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\WinSxS\\amd64_microsoft.windows.gdiplus_6595b64144ccf1df_1.1.19041.7058_none_91a36e96cc88eb49\\GdiPlus.dll"
+      },
+      {
+        "base": "0x7ffb4ba30000",
+        "kind": "0x1000000",
+        "committed": 409600,
+        "privateResident": 12288,
+        "sharedResident": 163840,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\Windows.FileExplorer.Common.dll"
+      },
+      {
+        "base": "0x7ffb50100000",
+        "kind": "0x1000000",
+        "committed": 245760,
+        "privateResident": 12288,
+        "sharedResident": 45056,
+        "path": "\\Device\\HarddiskVolume3\\software\\CRoundedFrame-win-x64\\runtime\\libexpat-1.dll"
+      },
+      {
+        "base": "0x7ffb600f0000",
+        "kind": "0x1000000",
+        "committed": 86016,
+        "privateResident": 12288,
+        "sharedResident": 65536,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\vmhgfs.dll"
+      },
+      {
+        "base": "0x7ffb60790000",
+        "kind": "0x1000000",
+        "committed": 53248,
+        "privateResident": 12288,
+        "sharedResident": 16384,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\atlthunk.dll"
+      },
+      {
+        "base": "0x7ffb626c0000",
+        "kind": "0x1000000",
+        "committed": 163840,
+        "privateResident": 12288,
+        "sharedResident": 53248,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\srvcli.dll"
+      },
+      {
+        "base": "0x7ffb6a710000",
+        "kind": "0x1000000",
+        "committed": 2109440,
+        "privateResident": 12288,
+        "sharedResident": 294912,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\twinapi.appcore.dll"
+      },
+      {
+        "base": "0x7ffb6edb0000",
+        "kind": "0x1000000",
+        "committed": 991232,
+        "privateResident": 12288,
+        "sharedResident": 557056,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\CoreMessaging.dll"
+      },
+      {
+        "base": "0x7ffb6f0d0000",
+        "kind": "0x1000000",
+        "committed": 606208,
+        "privateResident": 12288,
+        "sharedResident": 94208,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\apphelp.dll"
+      },
+      {
+        "base": "0x7ffb6f5a0000",
+        "kind": "0x1000000",
+        "committed": 647168,
+        "privateResident": 12288,
+        "sharedResident": 335872,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\uxtheme.dll"
+      },
+      {
+        "base": "0x7ffb70ab0000",
+        "kind": "0x1000000",
+        "committed": 622592,
+        "privateResident": 12288,
+        "sharedResident": 135168,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\schannel.dll"
+      },
+      {
+        "base": "0x7ffb71260000",
+        "kind": "0x1000000",
+        "committed": 434176,
+        "privateResident": 12288,
+        "sharedResident": 131072,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\mswsock.dll"
+      },
+      {
+        "base": "0x7ffb71720000",
+        "kind": "0x1000000",
+        "committed": 372736,
+        "privateResident": 12288,
+        "sharedResident": 118784,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\winsta.dll"
+      },
+      {
+        "base": "0x7ffb71c40000",
+        "kind": "0x1000000",
+        "committed": 1155072,
+        "privateResident": 12288,
+        "sharedResident": 368640,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\gdi32full.dll"
+      },
+      {
+        "base": "0x7ffb71fd0000",
+        "kind": "0x1000000",
+        "committed": 1048576,
+        "privateResident": 12288,
+        "sharedResident": 532480,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\ucrtbase.dll"
+      },
+      {
+        "base": "0x7ffb72a50000",
+        "kind": "0x1000000",
+        "committed": 876544,
+        "privateResident": 12288,
+        "sharedResident": 270336,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\oleaut32.dll"
+      },
+      {
+        "base": "0x7ffb73870000",
+        "kind": "0x1000000",
+        "committed": 647168,
+        "privateResident": 12288,
+        "sharedResident": 360448,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\msvcrt.dll"
+      },
+      {
+        "base": "0x7ffb739f0000",
+        "kind": "0x1000000",
+        "committed": 1134592,
+        "privateResident": 12288,
+        "sharedResident": 548864,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\msctf.dll"
+      },
+      {
+        "base": "0x7ffb73bd0000",
+        "kind": "0x1000000",
+        "committed": 651264,
+        "privateResident": 12288,
+        "sharedResident": 159744,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\sechost.dll"
+      },
+      {
+        "base": "0x7ffb73da0000",
+        "kind": "0x1000000",
+        "committed": 892928,
+        "privateResident": 12288,
+        "sharedResident": 81920,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\comdlg32.dll"
+      },
+      {
+        "base": "0x7ffb74490000",
+        "kind": "0x1000000",
+        "committed": 708608,
+        "privateResident": 12288,
+        "sharedResident": 356352,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\SHCore.dll"
+      },
+      {
+        "base": "0xe0eaf00000",
+        "kind": "0x20000",
+        "committed": 274432,
+        "privateResident": 8192,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a4189f0000",
+        "kind": "0x20000",
+        "committed": 8192,
+        "privateResident": 8192,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a418cc0000",
+        "kind": "0x20000",
+        "committed": 8192,
+        "privateResident": 8192,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a419510000",
+        "kind": "0x20000",
+        "committed": 8192,
+        "privateResident": 8192,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a439f50000",
+        "kind": "0x20000",
+        "committed": 8192,
+        "privateResident": 8192,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x7ffb571b0000",
+        "kind": "0x1000000",
+        "committed": 512000,
+        "privateResident": 8192,
+        "sharedResident": 20480,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\ntshrui.dll"
+      },
+      {
+        "base": "0x7ffb58ce0000",
+        "kind": "0x1000000",
+        "committed": 122880,
+        "privateResident": 8192,
+        "sharedResident": 65536,
+        "path": "\\Device\\HarddiskVolume3\\software\\CRoundedFrame-win-x64\\runtime\\vcruntime140.dll"
+      },
+      {
+        "base": "0x7ffb5a5e0000",
+        "kind": "0x1000000",
+        "committed": 49152,
+        "privateResident": 8192,
+        "sharedResident": 36864,
+        "path": "\\Device\\HarddiskVolume3\\software\\CRoundedFrame-win-x64\\runtime\\vcruntime140_1.dll"
+      },
+      {
+        "base": "0x7ffb5e210000",
+        "kind": "0x1000000",
+        "committed": 155648,
+        "privateResident": 8192,
+        "sharedResident": 61440,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\ncryptsslp.dll"
+      },
+      {
+        "base": "0x7ffb5e2a0000",
+        "kind": "0x1000000",
+        "committed": 147456,
+        "privateResident": 8192,
+        "sharedResident": 32768,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\edputil.dll"
+      },
+      {
+        "base": "0x7ffb5edf0000",
+        "kind": "0x1000000",
+        "committed": 520192,
+        "privateResident": 8192,
+        "sharedResident": 307200,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\OneCoreCommonProxyStub.dll"
+      },
+      {
+        "base": "0x7ffb5fe80000",
+        "kind": "0x1000000",
+        "committed": 151552,
+        "privateResident": 8192,
+        "sharedResident": 94208,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\D3D12.dll"
+      },
+      {
+        "base": "0x7ffb63170000",
+        "kind": "0x1000000",
+        "committed": 36864,
+        "privateResident": 8192,
+        "sharedResident": 24576,
+        "path": "\\Device\\HarddiskVolume3\\software\\CRoundedFrame-win-x64\\runtime\\msvcp140_1.dll"
+      },
+      {
+        "base": "0x7ffb67c90000",
+        "kind": "0x1000000",
+        "committed": 159744,
+        "privateResident": 8192,
+        "sharedResident": 65536,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\winmm.dll"
+      },
+      {
+        "base": "0x7ffb68d00000",
+        "kind": "0x1000000",
+        "committed": 1384448,
+        "privateResident": 8192,
+        "sharedResident": 110592,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\InputHost.dll"
+      },
+      {
+        "base": "0x7ffb691a0000",
+        "kind": "0x1000000",
+        "committed": 200704,
+        "privateResident": 8192,
+        "sharedResident": 122880,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\cryptnet.dll"
+      },
+      {
+        "base": "0x7ffb6a040000",
+        "kind": "0x1000000",
+        "committed": 53248,
+        "privateResident": 8192,
+        "sharedResident": 28672,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\linkinfo.dll"
+      },
+      {
+        "base": "0x7ffb6a650000",
+        "kind": "0x1000000",
+        "committed": 704512,
+        "privateResident": 8192,
+        "sharedResident": 151552,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\TextShaping.dll"
+      },
+      {
+        "base": "0x7ffb6b3c0000",
+        "kind": "0x1000000",
+        "committed": 659456,
+        "privateResident": 8192,
+        "sharedResident": 77824,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\WindowManagementAPI.dll"
+      },
+      {
+        "base": "0x7ffb6ce10000",
+        "kind": "0x1000000",
+        "committed": 999424,
+        "privateResident": 8192,
+        "sharedResident": 401408,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\propsys.dll"
+      },
+      {
+        "base": "0x7ffb6df20000",
+        "kind": "0x1000000",
+        "committed": 6029312,
+        "privateResident": 8192,
+        "sharedResident": 118784,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\d2d1.dll"
+      },
+      {
+        "base": "0x7ffb6ea50000",
+        "kind": "0x1000000",
+        "committed": 3518464,
+        "privateResident": 8192,
+        "sharedResident": 782336,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\CoreUIComponents.dll"
+      },
+      {
+        "base": "0x7ffb6f8b0000",
+        "kind": "0x1000000",
+        "committed": 192512,
+        "privateResident": 8192,
+        "sharedResident": 126976,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\dwmapi.dll"
+      },
+      {
+        "base": "0x7ffb71950000",
+        "kind": "0x1000000",
+        "committed": 208896,
+        "privateResident": 8192,
+        "sharedResident": 86016,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\devobj.dll"
+      },
+      {
+        "base": "0x7ffb71a30000",
+        "kind": "0x1000000",
+        "committed": 663552,
+        "privateResident": 8192,
+        "sharedResident": 90112,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\sxs.dll"
+      },
+      {
+        "base": "0x7ffb71df0000",
+        "kind": "0x1000000",
+        "committed": 471040,
+        "privateResident": 8192,
+        "sharedResident": 155648,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\wintrust.dll"
+      },
+      {
+        "base": "0x7ffb724b0000",
+        "kind": "0x1000000",
+        "committed": 643072,
+        "privateResident": 8192,
+        "sharedResident": 172032,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\msvcp_win.dll"
+      },
+      {
+        "base": "0x7ffb72580000",
+        "kind": "0x1000000",
+        "committed": 319488,
+        "privateResident": 8192,
+        "sharedResident": 122880,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\cfgmgr32.dll"
+      },
+      {
+        "base": "0x7ffb725e0000",
+        "kind": "0x1000000",
+        "committed": 4653056,
+        "privateResident": 8192,
+        "sharedResident": 176128,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\setupapi.dll"
+      },
+      {
+        "base": "0x7ffb736d0000",
+        "kind": "0x1000000",
+        "committed": 1224704,
+        "privateResident": 8192,
+        "sharedResident": 339968,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\ole32.dll"
+      },
+      {
+        "base": "0x7ffb73800000",
+        "kind": "0x1000000",
+        "committed": 438272,
+        "privateResident": 8192,
+        "sharedResident": 118784,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\ws2_32.dll"
+      },
+      {
+        "base": "0x7ffb73910000",
+        "kind": "0x1000000",
+        "committed": 176128,
+        "privateResident": 8192,
+        "sharedResident": 139264,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\gdi32.dll"
+      },
+      {
+        "base": "0x7ffb73940000",
+        "kind": "0x1000000",
+        "committed": 692224,
+        "privateResident": 8192,
+        "sharedResident": 192512,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\clbcatq.dll"
+      },
+      {
+        "base": "0x7ffb73e80000",
+        "kind": "0x1000000",
+        "committed": 495616,
+        "privateResident": 8192,
+        "sharedResident": 180224,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\coml2.dll"
+      },
+      {
+        "base": "0x7ffb73f10000",
+        "kind": "0x1000000",
+        "committed": 1691648,
+        "privateResident": 8192,
+        "sharedResident": 425984,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\user32.dll"
+      },
+      {
+        "base": "0x7ffb740b0000",
+        "kind": "0x1000000",
+        "committed": 372736,
+        "privateResident": 8192,
+        "sharedResident": 151552,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\shlwapi.dll"
+      },
+      {
+        "base": "0x7ffb741b0000",
+        "kind": "0x1000000",
+        "committed": 1204224,
+        "privateResident": 8192,
+        "sharedResident": 692224,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\rpcrt4.dll"
+      },
+      {
+        "base": "0xe0ea900000",
+        "kind": "0x20000",
+        "committed": 20480,
+        "privateResident": 4096,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0xe0eae00000",
+        "kind": "0x20000",
+        "committed": 20480,
+        "privateResident": 4096,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0xe0ec400000",
+        "kind": "0x20000",
+        "committed": 24576,
+        "privateResident": 4096,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0xe0ec500000",
+        "kind": "0x20000",
+        "committed": 20480,
+        "privateResident": 4096,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a4194c0000",
+        "kind": "0x20000",
+        "committed": 4096,
+        "privateResident": 4096,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41b6e0000",
+        "kind": "0x20000",
+        "committed": 4096,
+        "privateResident": 4096,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41b700000",
+        "kind": "0x20000",
+        "committed": 4096,
+        "privateResident": 4096,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41b930000",
+        "kind": "0x20000",
+        "committed": 4096,
+        "privateResident": 4096,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41b970000",
+        "kind": "0x20000",
+        "committed": 4096,
+        "privateResident": 4096,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x7ffb49c70000",
+        "kind": "0x1000000",
+        "committed": 237568,
+        "privateResident": 4096,
+        "sharedResident": 98304,
+        "path": "\\Device\\HarddiskVolume3\\software\\CRoundedFrame-win-x64\\runtime\\styles\\qmodernwindowsstyle.dll"
+      },
+      {
+        "base": "0x7ffb5c770000",
+        "kind": "0x1000000",
+        "committed": 253952,
+        "privateResident": 4096,
+        "sharedResident": 110592,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\DataExchange.dll"
+      },
+      {
+        "base": "0x7ffb5d2c0000",
+        "kind": "0x1000000",
+        "committed": 417792,
+        "privateResident": 4096,
+        "sharedResident": 135168,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\oleacc.dll"
+      },
+      {
+        "base": "0x7ffb60110000",
+        "kind": "0x1000000",
+        "committed": 167936,
+        "privateResident": 4096,
+        "sharedResident": 73728,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\p9np.dll"
+      },
+      {
+        "base": "0x7ffb60670000",
+        "kind": "0x1000000",
+        "committed": 73728,
+        "privateResident": 4096,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\cscapi.dll"
+      },
+      {
+        "base": "0x7ffb64920000",
+        "kind": "0x1000000",
+        "committed": 118784,
+        "privateResident": 4096,
+        "sharedResident": 61440,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\mpr.dll"
+      },
+      {
+        "base": "0x7ffb656b0000",
+        "kind": "0x1000000",
+        "committed": 2101248,
+        "privateResident": 4096,
+        "sharedResident": 167936,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\dbghelp.dll"
+      },
+      {
+        "base": "0x7ffb67c80000",
+        "kind": "0x1000000",
+        "committed": 40960,
+        "privateResident": 4096,
+        "sharedResident": 20480,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\version.dll"
+      },
+      {
+        "base": "0x7ffb6b210000",
+        "kind": "0x1000000",
+        "committed": 1089536,
+        "privateResident": 4096,
+        "sharedResident": 81920,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\winhttp.dll"
+      },
+      {
+        "base": "0x7ffb6c200000",
+        "kind": "0x1000000",
+        "committed": 1785856,
+        "privateResident": 4096,
+        "sharedResident": 454656,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\WindowsCodecs.dll"
+      },
+      {
+        "base": "0x7ffb6d240000",
+        "kind": "0x1000000",
+        "committed": 81920,
+        "privateResident": 4096,
+        "sharedResident": 36864,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\wtsapi32.dll"
+      },
+      {
+        "base": "0x7ffb6e4e0000",
+        "kind": "0x1000000",
+        "committed": 1982464,
+        "privateResident": 4096,
+        "sharedResident": 135168,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\dcomp.dll"
+      },
+      {
+        "base": "0x7ffb70df0000",
+        "kind": "0x1000000",
+        "committed": 208896,
+        "privateResident": 4096,
+        "sharedResident": 57344,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\ntmarta.dll"
+      },
+      {
+        "base": "0x7ffb70f60000",
+        "kind": "0x1000000",
+        "committed": 241664,
+        "privateResident": 4096,
+        "sharedResident": 73728,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\IPHLPAPI.DLL"
+      },
+      {
+        "base": "0x7ffb71780000",
+        "kind": "0x1000000",
+        "committed": 73728,
+        "privateResident": 4096,
+        "sharedResident": 45056,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\msasn1.dll"
+      },
+      {
+        "base": "0x7ffb71ae0000",
+        "kind": "0x1000000",
+        "committed": 204800,
+        "privateResident": 4096,
+        "sharedResident": 114688,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\sspicli.dll"
+      },
+      {
+        "base": "0x7ffb71b60000",
+        "kind": "0x1000000",
+        "committed": 147456,
+        "privateResident": 4096,
+        "sharedResident": 86016,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\profapi.dll"
+      },
+      {
+        "base": "0x7ffb71d60000",
+        "kind": "0x1000000",
+        "committed": 532480,
+        "privateResident": 4096,
+        "sharedResident": 274432,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\bcryptprimitives.dll"
+      },
+      {
+        "base": "0x7ffb72480000",
+        "kind": "0x1000000",
+        "committed": 159744,
+        "privateResident": 4096,
+        "sharedResident": 65536,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\bcrypt.dll"
+      },
+      {
+        "base": "0x7ffb725d0000",
+        "kind": "0x1000000",
+        "committed": 32768,
+        "privateResident": 4096,
+        "sharedResident": 20480,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\nsi.dll"
+      },
+      {
+        "base": "0x7ffb73b10000",
+        "kind": "0x1000000",
+        "committed": 724992,
+        "privateResident": 4096,
+        "sharedResident": 143360,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\advapi32.dll"
+      },
+      {
+        "base": "0x7ffb73c70000",
+        "kind": "0x1000000",
+        "committed": 794624,
+        "privateResident": 4096,
+        "sharedResident": 344064,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\kernel32.dll"
+      },
+      {
+        "base": "0x7ffb74540000",
+        "kind": "0x1000000",
+        "committed": 192512,
+        "privateResident": 4096,
+        "sharedResident": 94208,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\imm32.dll"
+      },
+      {
+        "base": "0x7ffe0000",
+        "kind": "0x20000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x7ffeb000",
+        "kind": "0x20000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a418990000",
+        "kind": "0x40000",
+        "committed": 65536,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a4189a0000",
+        "kind": "0x40000",
+        "committed": 8192,
+        "privateResident": 0,
+        "sharedResident": 8192,
+        "path": ""
+      },
+      {
+        "base": "0x2a4189b0000",
+        "kind": "0x40000",
+        "committed": 118784,
+        "privateResident": 0,
+        "sharedResident": 118784,
+        "path": ""
+      },
+      {
+        "base": "0x2a4189d0000",
+        "kind": "0x40000",
+        "committed": 16384,
+        "privateResident": 0,
+        "sharedResident": 12288,
+        "path": ""
+      },
+      {
+        "base": "0x2a4189e0000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a418a00000",
+        "kind": "0x40000",
+        "committed": 823296,
+        "privateResident": 0,
+        "sharedResident": 94208,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\locale.nls"
+      },
+      {
+        "base": "0x2a418ad0000",
+        "kind": "0x40000",
+        "committed": 8192,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a418be0000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a418c60000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a418c70000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a418c80000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a418c90000",
+        "kind": "0x1000000",
+        "committed": 36864,
+        "privateResident": 0,
+        "sharedResident": 20480,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\icuuc.dll"
+      },
+      {
+        "base": "0x2a418ca0000",
+        "kind": "0x40000",
+        "committed": 16384,
+        "privateResident": 0,
+        "sharedResident": 12288,
+        "path": ""
+      },
+      {
+        "base": "0x2a418d30000",
+        "kind": "0x40000",
+        "committed": 106496,
+        "privateResident": 0,
+        "sharedResident": 106496,
+        "path": ""
+      },
+      {
+        "base": "0x2a418f30000",
+        "kind": "0x40000",
+        "committed": 1576960,
+        "privateResident": 0,
+        "sharedResident": 204800,
+        "path": ""
+      },
+      {
+        "base": "0x2a4190c0000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a4190e0000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a4190f0000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a419110000",
+        "kind": "0x40000",
+        "committed": 3375104,
+        "privateResident": 0,
+        "sharedResident": 180224,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Globalization\\Sorting\\SortDefault.nls"
+      },
+      {
+        "base": "0x2a419450000",
+        "kind": "0x20000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a4194d0000",
+        "kind": "0x40000",
+        "committed": 20480,
+        "privateResident": 0,
+        "sharedResident": 8192,
+        "path": ""
+      },
+      {
+        "base": "0x2a4194e0000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a4194f0000",
+        "kind": "0x40000",
+        "committed": 12288,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a419500000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a419580000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a419590000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a4195a0000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a4195b0000",
+        "kind": "0x20000",
+        "committed": 28672,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a4195c0000",
+        "kind": "0x40000",
+        "committed": 675840,
+        "privateResident": 0,
+        "sharedResident": 32768,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\zh-CN\\KernelBase.dll.mui"
+      },
+      {
+        "base": "0x2a419670000",
+        "kind": "0x40000",
+        "committed": 28672,
+        "privateResident": 0,
+        "sharedResident": 24576,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Registration\\R000000000006.clb"
+      },
+      {
+        "base": "0x2a419680000",
+        "kind": "0x20000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a419690000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a4196a0000",
+        "kind": "0x40000",
+        "committed": 880640,
+        "privateResident": 0,
+        "sharedResident": 458752,
+        "path": ""
+      },
+      {
+        "base": "0x2a41aab0000",
+        "kind": "0x40000",
+        "committed": 1028096,
+        "privateResident": 0,
+        "sharedResident": 155648,
+        "path": ""
+      },
+      {
+        "base": "0x2a41b5b0000",
+        "kind": "0x40000",
+        "committed": 16384,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\ProgramData\\Microsoft\\Windows\\Caches\\cversions.2.db"
+      },
+      {
+        "base": "0x2a41b5c0000",
+        "kind": "0x40000",
+        "committed": 299008,
+        "privateResident": 0,
+        "sharedResident": 45056,
+        "path": "\\Device\\HarddiskVolume3\\ProgramData\\Microsoft\\Windows\\Caches\\{6AF0698E-D558-4F6E-9B3C-3716689AF493}.2.ver0x0000000000000002.db"
+      },
+      {
+        "base": "0x2a41b610000",
+        "kind": "0x40000",
+        "committed": 16384,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\ProgramData\\Microsoft\\Windows\\Caches\\cversions.2.db"
+      },
+      {
+        "base": "0x2a41b620000",
+        "kind": "0x40000",
+        "committed": 638976,
+        "privateResident": 0,
+        "sharedResident": 163840,
+        "path": "\\Device\\HarddiskVolume3\\ProgramData\\Microsoft\\Windows\\Caches\\{DDF571F2-BE98-426D-8288-1A9A39C3FDA2}.2.ver0x0000000000000002.db"
+      },
+      {
+        "base": "0x2a41b6c0000",
+        "kind": "0x40000",
+        "committed": 49152,
+        "privateResident": 0,
+        "sharedResident": 24576,
+        "path": "\\Device\\HarddiskVolume3\\Program Files\\WindowsApps\\Microsoft.LanguageExperiencePackzh-CN_19041.81.277.0_neutral__8wekyb3d8bbwe\\Windows\\System32\\zh-CN\\propsys.dll.mui"
+      },
+      {
+        "base": "0x2a41b6d0000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a41b6f0000",
+        "kind": "0x40000",
+        "committed": 24576,
+        "privateResident": 0,
+        "sharedResident": 8192,
+        "path": "\\Device\\HarddiskVolume3\\Program Files\\WindowsApps\\Microsoft.LanguageExperiencePackzh-CN_19041.81.277.0_neutral__8wekyb3d8bbwe\\Windows\\System32\\zh-CN\\user32.dll.mui"
+      },
+      {
+        "base": "0x2a41b900000",
+        "kind": "0x40000",
+        "committed": 65536,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41b910000",
+        "kind": "0x40000",
+        "committed": 65536,
+        "privateResident": 0,
+        "sharedResident": 65536,
+        "path": ""
+      },
+      {
+        "base": "0x2a41b920000",
+        "kind": "0x40000",
+        "committed": 65536,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41b940000",
+        "kind": "0x40000",
+        "committed": 12288,
+        "privateResident": 0,
+        "sharedResident": 8192,
+        "path": ""
+      },
+      {
+        "base": "0x2a41b950000",
+        "kind": "0x40000",
+        "committed": 122880,
+        "privateResident": 0,
+        "sharedResident": 122880,
+        "path": ""
+      },
+      {
+        "base": "0x2a41b980000",
+        "kind": "0x40000",
+        "committed": 8192,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a41b990000",
+        "kind": "0x20000",
+        "committed": 155648,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41b9c0000",
+        "kind": "0x20000",
+        "committed": 61440,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41b9d0000",
+        "kind": "0x20000",
+        "committed": 176128,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41ba00000",
+        "kind": "0x20000",
+        "committed": 61440,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41ba10000",
+        "kind": "0x20000",
+        "committed": 1048576,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41bb10000",
+        "kind": "0x20000",
+        "committed": 32768,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41bc30000",
+        "kind": "0x20000",
+        "committed": 8192,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41bc60000",
+        "kind": "0x40000",
+        "committed": 16384,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Program Files\\WindowsApps\\Microsoft.LanguageExperiencePackzh-CN_19041.81.277.0_neutral__8wekyb3d8bbwe\\Windows\\System32\\zh-CN\\mpr.dll.mui"
+      },
+      {
+        "base": "0x2a41bc70000",
+        "kind": "0x40000",
+        "committed": 98304,
+        "privateResident": 0,
+        "sharedResident": 8192,
+        "path": "\\Device\\HarddiskVolume3\\Users\\YQ\\AppData\\Local\\Microsoft\\Windows\\Caches\\{AFBF9F1A-8EE8-4C77-AF34-C647E37CA0D9}.1.ver0x0000000000000029.db"
+      },
+      {
+        "base": "0x2a41bc90000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a41bca0000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a41bcb0000",
+        "kind": "0x40000",
+        "committed": 12288,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a41bcc0000",
+        "kind": "0x40000",
+        "committed": 8192,
+        "privateResident": 0,
+        "sharedResident": 8192,
+        "path": ""
+      },
+      {
+        "base": "0x2a41bcd0000",
+        "kind": "0x40000",
+        "committed": 258048,
+        "privateResident": 0,
+        "sharedResident": 32768,
+        "path": "\\Device\\HarddiskVolume3\\Program Files\\WindowsApps\\Microsoft.LanguageExperiencePackzh-CN_19041.81.277.0_neutral__8wekyb3d8bbwe\\Windows\\System32\\zh-CN\\shell32.dll.mui"
+      },
+      {
+        "base": "0x2a41bd10000",
+        "kind": "0x40000",
+        "committed": 24576,
+        "privateResident": 0,
+        "sharedResident": 8192,
+        "path": "\\Device\\HarddiskVolume3\\Program Files\\WindowsApps\\Microsoft.LanguageExperiencePackzh-CN_19041.81.277.0_neutral__8wekyb3d8bbwe\\Windows\\System32\\zh-CN\\oleaccrc.dll.mui"
+      },
+      {
+        "base": "0x2a41bd20000",
+        "kind": "0x40000",
+        "committed": 12288,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41be80000",
+        "kind": "0x40000",
+        "committed": 16384,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\ProgramData\\Microsoft\\Windows\\Caches\\cversions.2.db"
+      },
+      {
+        "base": "0x2a41beb0000",
+        "kind": "0x40000",
+        "committed": 65536,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a41c000000",
+        "kind": "0x20000",
+        "committed": 73728,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41c200000",
+        "kind": "0x40000",
+        "committed": 19267584,
+        "privateResident": 0,
+        "sharedResident": 299008,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\StaticCache.dat"
+      },
+      {
+        "base": "0x2a41d460000",
+        "kind": "0x40000",
+        "committed": 65536,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41d470000",
+        "kind": "0x20000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41d480000",
+        "kind": "0x20000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a41d490000",
+        "kind": "0x40000",
+        "committed": 348160,
+        "privateResident": 0,
+        "sharedResident": 200704,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\ServiceProfiles\\LocalService\\AppData\\Local\\FontCache\\~FontCache-System.dat"
+      },
+      {
+        "base": "0x2a41d4f0000",
+        "kind": "0x40000",
+        "committed": 16777216,
+        "privateResident": 0,
+        "sharedResident": 3035136,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\ServiceProfiles\\LocalService\\AppData\\Local\\FontCache\\~FontCache-FontFace.dat"
+      },
+      {
+        "base": "0x2a41e4f0000",
+        "kind": "0x40000",
+        "committed": 958464,
+        "privateResident": 0,
+        "sharedResident": 208896,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\segoeui.ttf"
+      },
+      {
+        "base": "0x2a41e5e0000",
+        "kind": "0x40000",
+        "committed": 856064,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\segoeuisl.ttf"
+      },
+      {
+        "base": "0x2a41e6c0000",
+        "kind": "0x40000",
+        "committed": 917504,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\segoeuil.ttf"
+      },
+      {
+        "base": "0x2a41e7a0000",
+        "kind": "0x40000",
+        "committed": 974848,
+        "privateResident": 0,
+        "sharedResident": 221184,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\seguisb.ttf"
+      },
+      {
+        "base": "0x2a41e890000",
+        "kind": "0x40000",
+        "committed": 532480,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\segoeuii.ttf"
+      },
+      {
+        "base": "0x2a41e920000",
+        "kind": "0x40000",
+        "committed": 471040,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\seguisli.ttf"
+      },
+      {
+        "base": "0x2a41e9a0000",
+        "kind": "0x40000",
+        "committed": 462848,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\seguili.ttf"
+      },
+      {
+        "base": "0x2a41ea20000",
+        "kind": "0x40000",
+        "committed": 954368,
+        "privateResident": 0,
+        "sharedResident": 57344,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\segoeuib.ttf"
+      },
+      {
+        "base": "0x2a41eb10000",
+        "kind": "0x40000",
+        "committed": 458752,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\seguisbi.ttf"
+      },
+      {
+        "base": "0x2a41eb80000",
+        "kind": "0x40000",
+        "committed": 544768,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\segoeuiz.ttf"
+      },
+      {
+        "base": "0x2a41ec10000",
+        "kind": "0x40000",
+        "committed": 327680,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\seguibl.ttf"
+      },
+      {
+        "base": "0x2a41ec60000",
+        "kind": "0x40000",
+        "committed": 356352,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\seguibli.ttf"
+      },
+      {
+        "base": "0x2a41ecc0000",
+        "kind": "0x40000",
+        "committed": 8388608,
+        "privateResident": 0,
+        "sharedResident": 917504,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\ServiceProfiles\\LocalService\\AppData\\Local\\FontCache\\~FontCache-S-1-5-21-509855445-2704442058-1284652007-1001.dat"
+      },
+      {
+        "base": "0x2a41f4c0000",
+        "kind": "0x40000",
+        "committed": 1040384,
+        "privateResident": 0,
+        "sharedResident": 16384,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\arial.ttf"
+      },
+      {
+        "base": "0x2a41f5c0000",
+        "kind": "0x40000",
+        "committed": 720896,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\ariali.ttf"
+      },
+      {
+        "base": "0x2a41f670000",
+        "kind": "0x40000",
+        "committed": 983040,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\arialbd.ttf"
+      },
+      {
+        "base": "0x2a41f760000",
+        "kind": "0x40000",
+        "committed": 724992,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\arialbi.ttf"
+      },
+      {
+        "base": "0x2a41f820000",
+        "kind": "0x40000",
+        "committed": 167936,
+        "privateResident": 0,
+        "sharedResident": 12288,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\ariblk.ttf"
+      },
+      {
+        "base": "0x2a41f850000",
+        "kind": "0x40000",
+        "committed": 372736,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\bahnschrift.ttf"
+      },
+      {
+        "base": "0x2a41f8b0000",
+        "kind": "0x40000",
+        "committed": 1650688,
+        "privateResident": 0,
+        "sharedResident": 167936,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\calibri.ttf"
+      },
+      {
+        "base": "0x2a41fa50000",
+        "kind": "0x40000",
+        "committed": 1441792,
+        "privateResident": 0,
+        "sharedResident": 20480,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\calibril.ttf"
+      },
+      {
+        "base": "0x2a41fbb0000",
+        "kind": "0x40000",
+        "committed": 1200128,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\calibrii.ttf"
+      },
+      {
+        "base": "0x2a41fce0000",
+        "kind": "0x40000",
+        "committed": 1064960,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\calibrili.ttf"
+      },
+      {
+        "base": "0x2a41fdf0000",
+        "kind": "0x40000",
+        "committed": 1613824,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\calibrib.ttf"
+      },
+      {
+        "base": "0x2a41ff80000",
+        "kind": "0x40000",
+        "committed": 1159168,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\calibriz.ttf"
+      },
+      {
+        "base": "0x2a4200a0000",
+        "kind": "0x40000",
+        "committed": 1794048,
+        "privateResident": 0,
+        "sharedResident": 200704,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\cambria.ttc"
+      },
+      {
+        "base": "0x2a420260000",
+        "kind": "0x40000",
+        "committed": 892928,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\cambriai.ttf"
+      },
+      {
+        "base": "0x2a420340000",
+        "kind": "0x40000",
+        "committed": 843776,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\cambriab.ttf"
+      },
+      {
+        "base": "0x2a420410000",
+        "kind": "0x40000",
+        "committed": 860160,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\cambriaz.ttf"
+      },
+      {
+        "base": "0x2a4204f0000",
+        "kind": "0x40000",
+        "committed": 221184,
+        "privateResident": 0,
+        "sharedResident": 57344,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\Candara.ttf"
+      },
+      {
+        "base": "0x2a420530000",
+        "kind": "0x40000",
+        "committed": 122880,
+        "privateResident": 0,
+        "sharedResident": 28672,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\Candaral.ttf"
+      },
+      {
+        "base": "0x2a420550000",
+        "kind": "0x40000",
+        "committed": 229376,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\Candarai.ttf"
+      },
+      {
+        "base": "0x2a420590000",
+        "kind": "0x40000",
+        "committed": 122880,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\Candarali.ttf"
+      },
+      {
+        "base": "0x2a4205b0000",
+        "kind": "0x40000",
+        "committed": 229376,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\Candarab.ttf"
+      },
+      {
+        "base": "0x2a4205f0000",
+        "kind": "0x40000",
+        "committed": 229376,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\Candaraz.ttf"
+      },
+      {
+        "base": "0x2a420630000",
+        "kind": "0x40000",
+        "committed": 389120,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\CascadiaCode.ttf"
+      },
+      {
+        "base": "0x2a420690000",
+        "kind": "0x40000",
+        "committed": 372736,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\CascadiaMono.ttf"
+      },
+      {
+        "base": "0x2a4206f0000",
+        "kind": "0x40000",
+        "committed": 245760,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\comic.ttf"
+      },
+      {
+        "base": "0x2a420730000",
+        "kind": "0x40000",
+        "committed": 229376,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\comici.ttf"
+      },
+      {
+        "base": "0x2a420770000",
+        "kind": "0x40000",
+        "committed": 233472,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\comicbd.ttf"
+      },
+      {
+        "base": "0x2a4207b0000",
+        "kind": "0x40000",
+        "committed": 225280,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\comicz.ttf"
+      },
+      {
+        "base": "0x2a4207f0000",
+        "kind": "0x40000",
+        "committed": 462848,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\consola.ttf"
+      },
+      {
+        "base": "0x2a420870000",
+        "kind": "0x40000",
+        "committed": 471040,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\consolai.ttf"
+      },
+      {
+        "base": "0x2a4208f0000",
+        "kind": "0x40000",
+        "committed": 401408,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\consolab.ttf"
+      },
+      {
+        "base": "0x2a420960000",
+        "kind": "0x40000",
+        "committed": 409600,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\consolaz.ttf"
+      },
+      {
+        "base": "0x2a4209d0000",
+        "kind": "0x40000",
+        "committed": 450560,
+        "privateResident": 0,
+        "sharedResident": 229376,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\constan.ttf"
+      },
+      {
+        "base": "0x2a420a40000",
+        "kind": "0x40000",
+        "committed": 450560,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\constani.ttf"
+      },
+      {
+        "base": "0x2a420ab0000",
+        "kind": "0x40000",
+        "committed": 454656,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\constanb.ttf"
+      },
+      {
+        "base": "0x2a420b20000",
+        "kind": "0x40000",
+        "committed": 458752,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\constanz.ttf"
+      },
+      {
+        "base": "0x2a420b90000",
+        "kind": "0x40000",
+        "committed": 278528,
+        "privateResident": 0,
+        "sharedResident": 90112,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\corbel.ttf"
+      },
+      {
+        "base": "0x2a420be0000",
+        "kind": "0x40000",
+        "committed": 176128,
+        "privateResident": 0,
+        "sharedResident": 49152,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\corbell.ttf"
+      },
+      {
+        "base": "0x2a420c10000",
+        "kind": "0x40000",
+        "committed": 286720,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\corbeli.ttf"
+      },
+      {
+        "base": "0x2a420c60000",
+        "kind": "0x40000",
+        "committed": 172032,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\corbelli.ttf"
+      },
+      {
+        "base": "0x2a420c90000",
+        "kind": "0x40000",
+        "committed": 294912,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\corbelb.ttf"
+      },
+      {
+        "base": "0x2a420ce0000",
+        "kind": "0x40000",
+        "committed": 294912,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\corbelz.ttf"
+      },
+      {
+        "base": "0x2a420d30000",
+        "kind": "0x40000",
+        "committed": 806912,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\cour.ttf"
+      },
+      {
+        "base": "0x2a420e00000",
+        "kind": "0x40000",
+        "committed": 667648,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\couri.ttf"
+      },
+      {
+        "base": "0x2a420eb0000",
+        "kind": "0x40000",
+        "committed": 806912,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\courbd.ttf"
+      },
+      {
+        "base": "0x2a420f80000",
+        "kind": "0x40000",
+        "committed": 577536,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\courbi.ttf"
+      },
+      {
+        "base": "0x2a421010000",
+        "kind": "0x40000",
+        "committed": 16326656,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\Deng.ttf"
+      },
+      {
+        "base": "0x2a421fb0000",
+        "kind": "0x40000",
+        "committed": 15437824,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\Dengl.ttf"
+      },
+      {
+        "base": "0x2a422e70000",
+        "kind": "0x40000",
+        "committed": 16453632,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\Dengb.ttf"
+      },
+      {
+        "base": "0x2a423e30000",
+        "kind": "0x40000",
+        "committed": 909312,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\ebrima.ttf"
+      },
+      {
+        "base": "0x2a423f10000",
+        "kind": "0x40000",
+        "committed": 917504,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\ebrimabd.ttf"
+      },
+      {
+        "base": "0x2a423ff0000",
+        "kind": "0x40000",
+        "committed": 10571776,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\simfang.ttf"
+      },
+      {
+        "base": "0x2a424a10000",
+        "kind": "0x40000",
+        "committed": 135168,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\framd.ttf"
+      },
+      {
+        "base": "0x2a424a40000",
+        "kind": "0x40000",
+        "committed": 151552,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\framdit.ttf"
+      },
+      {
+        "base": "0x2a424a70000",
+        "kind": "0x40000",
+        "committed": 1806336,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\Gabriola.ttf"
+      },
+      {
+        "base": "0x2a424c30000",
+        "kind": "0x40000",
+        "committed": 249856,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\gadugi.ttf"
+      },
+      {
+        "base": "0x2a424c70000",
+        "kind": "0x40000",
+        "committed": 245760,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\gadugib.ttf"
+      },
+      {
+        "base": "0x2a424cb0000",
+        "kind": "0x40000",
+        "committed": 221184,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\georgia.ttf"
+      },
+      {
+        "base": "0x2a424cf0000",
+        "kind": "0x40000",
+        "committed": 208896,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\georgiai.ttf"
+      },
+      {
+        "base": "0x2a424d30000",
+        "kind": "0x40000",
+        "committed": 208896,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\georgiab.ttf"
+      },
+      {
+        "base": "0x2a424d70000",
+        "kind": "0x40000",
+        "committed": 212992,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\georgiaz.ttf"
+      },
+      {
+        "base": "0x2a424db0000",
+        "kind": "0x40000",
+        "committed": 208896,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\impact.ttf"
+      },
+      {
+        "base": "0x2a424df0000",
+        "kind": "0x40000",
+        "committed": 57344,
+        "privateResident": 0,
+        "sharedResident": 8192,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\Inkfree.ttf"
+      },
+      {
+        "base": "0x2a424e00000",
+        "kind": "0x40000",
+        "committed": 307200,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\javatext.ttf"
+      },
+      {
+        "base": "0x2a424e50000",
+        "kind": "0x40000",
+        "committed": 11780096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\simkai.ttf"
+      },
+      {
+        "base": "0x2a425990000",
+        "kind": "0x40000",
+        "committed": 397312,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\LeelawUI.ttf"
+      },
+      {
+        "base": "0x2a425a00000",
+        "kind": "0x40000",
+        "committed": 389120,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\LeelUIsl.ttf"
+      },
+      {
+        "base": "0x2a425a60000",
+        "kind": "0x40000",
+        "committed": 327680,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\LeelaUIb.ttf"
+      },
+      {
+        "base": "0x2a425ab0000",
+        "kind": "0x40000",
+        "committed": 114688,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\lucon.ttf"
+      },
+      {
+        "base": "0x2a425ad0000",
+        "kind": "0x40000",
+        "committed": 311296,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\l_10646.ttf"
+      },
+      {
+        "base": "0x2a425b20000",
+        "kind": "0x40000",
+        "committed": 13459456,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\malgun.ttf"
+      },
+      {
+        "base": "0x2a426800000",
+        "kind": "0x40000",
+        "committed": 5087232,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\malgunsl.ttf"
+      },
+      {
+        "base": "0x2a426ce0000",
+        "kind": "0x40000",
+        "committed": 12599296,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\malgunbd.ttf"
+      },
+      {
+        "base": "0x2a4278f0000",
+        "kind": "0x40000",
+        "committed": 28672,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\marlett.ttf"
+      },
+      {
+        "base": "0x2a427900000",
+        "kind": "0x40000",
+        "committed": 573440,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\himalaya.ttf"
+      },
+      {
+        "base": "0x2a427990000",
+        "kind": "0x40000",
+        "committed": 21405696,
+        "privateResident": 0,
+        "sharedResident": 12288,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\msjh.ttc"
+      },
+      {
+        "base": "0x2a428e00000",
+        "kind": "0x40000",
+        "committed": 12877824,
+        "privateResident": 0,
+        "sharedResident": 12288,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\msjhl.ttc"
+      },
+      {
+        "base": "0x2a429a50000",
+        "kind": "0x40000",
+        "committed": 14442496,
+        "privateResident": 0,
+        "sharedResident": 12288,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\msjhbd.ttc"
+      },
+      {
+        "base": "0x2a42a820000",
+        "kind": "0x40000",
+        "committed": 77824,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\ntailu.ttf"
+      },
+      {
+        "base": "0x2a42a840000",
+        "kind": "0x40000",
+        "committed": 69632,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\ntailub.ttf"
+      },
+      {
+        "base": "0x2a42a860000",
+        "kind": "0x40000",
+        "committed": 94208,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\phagspa.ttf"
+      },
+      {
+        "base": "0x2a42a880000",
+        "kind": "0x40000",
+        "committed": 98304,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\phagspab.ttf"
+      },
+      {
+        "base": "0x2a42a8a0000",
+        "kind": "0x40000",
+        "committed": 876544,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\micross.ttf"
+      },
+      {
+        "base": "0x2a42a980000",
+        "kind": "0x40000",
+        "committed": 69632,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\taile.ttf"
+      },
+      {
+        "base": "0x2a42a9a0000",
+        "kind": "0x40000",
+        "committed": 61440,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\taileb.ttf"
+      },
+      {
+        "base": "0x2a42a9b0000",
+        "kind": "0x40000",
+        "committed": 19705856,
+        "privateResident": 0,
+        "sharedResident": 77824,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\msyh.ttc"
+      },
+      {
+        "base": "0x2a42bc80000",
+        "kind": "0x40000",
+        "committed": 12189696,
+        "privateResident": 0,
+        "sharedResident": 57344,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\msyhl.ttc"
+      },
+      {
+        "base": "0x2a42c820000",
+        "kind": "0x40000",
+        "committed": 16883712,
+        "privateResident": 0,
+        "sharedResident": 81920,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\msyhbd.ttc"
+      },
+      {
+        "base": "0x2a42d840000",
+        "kind": "0x40000",
+        "committed": 303104,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\msyi.ttf"
+      },
+      {
+        "base": "0x2a42d890000",
+        "kind": "0x40000",
+        "committed": 36790272,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\mingliub.ttc"
+      },
+      {
+        "base": "0x2a42fbb0000",
+        "kind": "0x40000",
+        "committed": 290816,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\monbaiti.ttf"
+      },
+      {
+        "base": "0x2a42fc00000",
+        "kind": "0x40000",
+        "committed": 8990720,
+        "privateResident": 0,
+        "sharedResident": 12288,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\msgothic.ttc"
+      },
+      {
+        "base": "0x2a4304a0000",
+        "kind": "0x40000",
+        "committed": 81920,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\mvboli.ttf"
+      },
+      {
+        "base": "0x2a4304c0000",
+        "kind": "0x40000",
+        "committed": 356352,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\mmrtext.ttf"
+      },
+      {
+        "base": "0x2a430520000",
+        "kind": "0x40000",
+        "committed": 335872,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\mmrtextb.ttf"
+      },
+      {
+        "base": "0x2a430580000",
+        "kind": "0x40000",
+        "committed": 1519616,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\Nirmala.ttf"
+      },
+      {
+        "base": "0x2a430700000",
+        "kind": "0x40000",
+        "committed": 1556480,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\NirmalaS.ttf"
+      },
+      {
+        "base": "0x2a430880000",
+        "kind": "0x40000",
+        "committed": 1474560,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\NirmalaB.ttf"
+      },
+      {
+        "base": "0x2a4309f0000",
+        "kind": "0x40000",
+        "committed": 17776640,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\NotoSansSC-VF.ttf"
+      },
+      {
+        "base": "0x2a431af0000",
+        "kind": "0x40000",
+        "committed": 18317312,
+        "privateResident": 0,
+        "sharedResident": 16384,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\simsun.ttc"
+      },
+      {
+        "base": "0x2a432c70000",
+        "kind": "0x40000",
+        "committed": 475136,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\pala.ttf"
+      },
+      {
+        "base": "0x2a432cf0000",
+        "kind": "0x40000",
+        "committed": 417792,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\palai.ttf"
+      },
+      {
+        "base": "0x2a432d60000",
+        "kind": "0x40000",
+        "committed": 421888,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\palab.ttf"
+      },
+      {
+        "base": "0x2a432dd0000",
+        "kind": "0x40000",
+        "committed": 335872,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\palabi.ttf"
+      },
+      {
+        "base": "0x2a432e30000",
+        "kind": "0x40000",
+        "committed": 266240,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\segmdl2.ttf"
+      },
+      {
+        "base": "0x2a432e80000",
+        "kind": "0x40000",
+        "committed": 172032,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\segoepr.ttf"
+      },
+      {
+        "base": "0x2a432eb0000",
+        "kind": "0x40000",
+        "committed": 167936,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\segoeprb.ttf"
+      },
+      {
+        "base": "0x2a432ee0000",
+        "kind": "0x40000",
+        "committed": 598016,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\segoesc.ttf"
+      },
+      {
+        "base": "0x2a432f80000",
+        "kind": "0x40000",
+        "committed": 581632,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\segoescb.ttf"
+      },
+      {
+        "base": "0x2a433010000",
+        "kind": "0x40000",
+        "committed": 2072576,
+        "privateResident": 0,
+        "sharedResident": 16384,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\seguiemj.ttf"
+      },
+      {
+        "base": "0x2a433210000",
+        "kind": "0x40000",
+        "committed": 1400832,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\seguihis.ttf"
+      },
+      {
+        "base": "0x2a433370000",
+        "kind": "0x40000",
+        "committed": 2457600,
+        "privateResident": 0,
+        "sharedResident": 16384,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\seguisym.ttf"
+      },
+      {
+        "base": "0x2a4335d0000",
+        "kind": "0x40000",
+        "committed": 9748480,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\simhei.ttf"
+      },
+      {
+        "base": "0x2a433f20000",
+        "kind": "0x40000",
+        "committed": 21897216,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\simsunb.ttf"
+      },
+      {
+        "base": "0x2a435410000",
+        "kind": "0x40000",
+        "committed": 3551232,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\SimsunExtG.ttf"
+      },
+      {
+        "base": "0x2a435780000",
+        "kind": "0x40000",
+        "committed": 946176,
+        "privateResident": 0,
+        "sharedResident": 28672,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\Sitka.ttc"
+      },
+      {
+        "base": "0x2a435870000",
+        "kind": "0x40000",
+        "committed": 991232,
+        "privateResident": 0,
+        "sharedResident": 28672,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\SitkaI.ttc"
+      },
+      {
+        "base": "0x2a435970000",
+        "kind": "0x40000",
+        "committed": 937984,
+        "privateResident": 0,
+        "sharedResident": 28672,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\SitkaB.ttc"
+      },
+      {
+        "base": "0x2a435a60000",
+        "kind": "0x40000",
+        "committed": 983040,
+        "privateResident": 0,
+        "sharedResident": 28672,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\SitkaZ.ttc"
+      },
+      {
+        "base": "0x2a435b50000",
+        "kind": "0x40000",
+        "committed": 258048,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\sylfaen.ttf"
+      },
+      {
+        "base": "0x2a435b90000",
+        "kind": "0x40000",
+        "committed": 69632,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\symbol.ttf"
+      },
+      {
+        "base": "0x2a435bb0000",
+        "kind": "0x40000",
+        "committed": 942080,
+        "privateResident": 0,
+        "sharedResident": 12288,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\tahoma.ttf"
+      },
+      {
+        "base": "0x2a435ca0000",
+        "kind": "0x40000",
+        "committed": 868352,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\tahomabd.ttf"
+      },
+      {
+        "base": "0x2a435d80000",
+        "kind": "0x40000",
+        "committed": 1196032,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\times.ttf"
+      },
+      {
+        "base": "0x2a435eb0000",
+        "kind": "0x40000",
+        "committed": 942080,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\timesi.ttf"
+      },
+      {
+        "base": "0x2a435fa0000",
+        "kind": "0x40000",
+        "committed": 1179648,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\timesbd.ttf"
+      },
+      {
+        "base": "0x2a4360c0000",
+        "kind": "0x40000",
+        "committed": 884736,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\timesbi.ttf"
+      },
+      {
+        "base": "0x2a4361a0000",
+        "kind": "0x40000",
+        "committed": 258048,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\trebuc.ttf"
+      },
+      {
+        "base": "0x2a4361e0000",
+        "kind": "0x40000",
+        "committed": 253952,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\trebucit.ttf"
+      },
+      {
+        "base": "0x2a436220000",
+        "kind": "0x40000",
+        "committed": 245760,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\trebucbd.ttf"
+      },
+      {
+        "base": "0x2a436260000",
+        "kind": "0x40000",
+        "committed": 229376,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\trebucbi.ttf"
+      },
+      {
+        "base": "0x2a4362a0000",
+        "kind": "0x40000",
+        "committed": 245760,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\verdana.ttf"
+      },
+      {
+        "base": "0x2a4362e0000",
+        "kind": "0x40000",
+        "committed": 225280,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\verdanai.ttf"
+      },
+      {
+        "base": "0x2a436320000",
+        "kind": "0x40000",
+        "committed": 212992,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\verdanab.ttf"
+      },
+      {
+        "base": "0x2a436360000",
+        "kind": "0x40000",
+        "committed": 233472,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\verdanaz.ttf"
+      },
+      {
+        "base": "0x2a4363a0000",
+        "kind": "0x40000",
+        "committed": 122880,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\webdings.ttf"
+      },
+      {
+        "base": "0x2a4363c0000",
+        "kind": "0x40000",
+        "committed": 86016,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\wingding.ttf"
+      },
+      {
+        "base": "0x2a4363e0000",
+        "kind": "0x40000",
+        "committed": 13676544,
+        "privateResident": 0,
+        "sharedResident": 12288,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\YuGothR.ttc"
+      },
+      {
+        "base": "0x2a4370f0000",
+        "kind": "0x40000",
+        "committed": 13746176,
+        "privateResident": 0,
+        "sharedResident": 12288,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\YuGothM.ttc"
+      },
+      {
+        "base": "0x2a437e10000",
+        "kind": "0x40000",
+        "committed": 13807616,
+        "privateResident": 0,
+        "sharedResident": 12288,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\YuGothL.ttc"
+      },
+      {
+        "base": "0x2a438b40000",
+        "kind": "0x40000",
+        "committed": 14524416,
+        "privateResident": 0,
+        "sharedResident": 16384,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\Fonts\\YuGothB.ttc"
+      },
+      {
+        "base": "0x2a439920000",
+        "kind": "0x40000",
+        "committed": 69632,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\C_1252.NLS"
+      },
+      {
+        "base": "0x2a439b40000",
+        "kind": "0x40000",
+        "committed": 36864,
+        "privateResident": 0,
+        "sharedResident": 12288,
+        "path": "\\Device\\HarddiskVolume3\\Program Files\\WindowsApps\\Microsoft.LanguageExperiencePackzh-CN_19041.81.277.0_neutral__8wekyb3d8bbwe\\Windows\\System32\\zh-CN\\crypt32.dll.mui"
+      },
+      {
+        "base": "0x2a43ab90000",
+        "kind": "0x40000",
+        "committed": 8192,
+        "privateResident": 0,
+        "sharedResident": 8192,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\oleaccrc.dll"
+      },
+      {
+        "base": "0x2a43aba0000",
+        "kind": "0x40000",
+        "committed": 24576,
+        "privateResident": 0,
+        "sharedResident": 8192,
+        "path": "\\Device\\HarddiskVolume3\\Program Files\\WindowsApps\\Microsoft.LanguageExperiencePackzh-CN_19041.81.277.0_neutral__8wekyb3d8bbwe\\Windows\\System32\\zh-CN\\UIAutomationCore.dll.mui"
+      },
+      {
+        "base": "0x2a43afb0000",
+        "kind": "0x40000",
+        "committed": 4452352,
+        "privateResident": 0,
+        "sharedResident": 4452352,
+        "path": ""
+      },
+      {
+        "base": "0x2a43b400000",
+        "kind": "0x20000",
+        "committed": 57344,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a43ba90000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x2a43e000000",
+        "kind": "0x20000",
+        "committed": 8192,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x2a43f000000",
+        "kind": "0x40000",
+        "committed": 5578752,
+        "privateResident": 0,
+        "sharedResident": 5558272,
+        "path": ""
+      },
+      {
+        "base": "0x2a43f900000",
+        "kind": "0x40000",
+        "committed": 14405632,
+        "privateResident": 0,
+        "sharedResident": 90112,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\SystemResources\\shell32.dll.mun"
+      },
+      {
+        "base": "0x7ff4df800000",
+        "kind": "0x40000",
+        "committed": 20480,
+        "privateResident": 0,
+        "sharedResident": 8192,
+        "path": ""
+      },
+      {
+        "base": "0x7ff4df900000",
+        "kind": "0x20000",
+        "committed": 12288,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x7ff5df920000",
+        "kind": "0x20000",
+        "committed": 8192,
+        "privateResident": 0,
+        "sharedResident": 0,
+        "path": ""
+      },
+      {
+        "base": "0x7ff5e1930000",
+        "kind": "0x40000",
+        "committed": 4096,
+        "privateResident": 0,
+        "sharedResident": 4096,
+        "path": ""
+      },
+      {
+        "base": "0x7ff5e1940000",
+        "kind": "0x40000",
+        "committed": 208896,
+        "privateResident": 0,
+        "sharedResident": 69632,
+        "path": ""
+      },
+      {
+        "base": "0x7ffb31e60000",
+        "kind": "0x1000000",
+        "committed": 278528,
+        "privateResident": 0,
+        "sharedResident": 86016,
+        "path": "\\Device\\HarddiskVolume3\\software\\CRoundedFrame-win-x64\\runtime\\msvcp140_2.dll"
+      },
+      {
+        "base": "0x7ffb5e030000",
+        "kind": "0x1000000",
+        "committed": 86016,
+        "privateResident": 0,
+        "sharedResident": 28672,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\mskeyprotect.dll"
+      },
+      {
+        "base": "0x7ffb600b0000",
+        "kind": "0x1000000",
+        "committed": 122880,
+        "privateResident": 0,
+        "sharedResident": 28672,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\davclnt.dll"
+      },
+      {
+        "base": "0x7ffb600d0000",
+        "kind": "0x1000000",
+        "committed": 126976,
+        "privateResident": 0,
+        "sharedResident": 36864,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\ntlanman.dll"
+      },
+      {
+        "base": "0x7ffb60fd0000",
+        "kind": "0x1000000",
+        "committed": 53248,
+        "privateResident": 0,
+        "sharedResident": 16384,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\davhlpr.dll"
+      },
+      {
+        "base": "0x7ffb60ff0000",
+        "kind": "0x1000000",
+        "committed": 45056,
+        "privateResident": 0,
+        "sharedResident": 20480,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\drprov.dll"
+      },
+      {
+        "base": "0x7ffb618b0000",
+        "kind": "0x1000000",
+        "committed": 331776,
+        "privateResident": 0,
+        "sharedResident": 40960,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\pdh.dll"
+      },
+      {
+        "base": "0x7ffb626f0000",
+        "kind": "0x1000000",
+        "committed": 2285568,
+        "privateResident": 0,
+        "sharedResident": 77824,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\icu.dll"
+      },
+      {
+        "base": "0x7ffb648b0000",
+        "kind": "0x1000000",
+        "committed": 212992,
+        "privateResident": 0,
+        "sharedResident": 36864,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\dbgcore.dll"
+      },
+      {
+        "base": "0x7ffb64a40000",
+        "kind": "0x1000000",
+        "committed": 49152,
+        "privateResident": 0,
+        "sharedResident": 32768,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\secur32.dll"
+      },
+      {
+        "base": "0x7ffb64ad0000",
+        "kind": "0x1000000",
+        "committed": 102400,
+        "privateResident": 0,
+        "sharedResident": 49152,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\netapi32.dll"
+      },
+      {
+        "base": "0x7ffb6a240000",
+        "kind": "0x1000000",
+        "committed": 36864,
+        "privateResident": 0,
+        "sharedResident": 24576,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\IconCodecService.dll"
+      },
+      {
+        "base": "0x7ffb6bf70000",
+        "kind": "0x1000000",
+        "committed": 45056,
+        "privateResident": 0,
+        "sharedResident": 24576,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\winnsi.dll"
+      },
+      {
+        "base": "0x7ffb6d5a0000",
+        "kind": "0x1000000",
+        "committed": 1404928,
+        "privateResident": 0,
+        "sharedResident": 81920,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\WinTypes.dll"
+      },
+      {
+        "base": "0x7ffb6d700000",
+        "kind": "0x1000000",
+        "committed": 2506752,
+        "privateResident": 0,
+        "sharedResident": 114688,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\d3d11.dll"
+      },
+      {
+        "base": "0x7ffb6f440000",
+        "kind": "0x1000000",
+        "committed": 720896,
+        "privateResident": 0,
+        "sharedResident": 86016,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\WinSxS\\amd64_microsoft.windows.common-controls_6595b64144ccf1df_5.82.19041.6280_none_792d7c952443c49a\\comctl32.dll"
+      },
+      {
+        "base": "0x7ffb6fa90000",
+        "kind": "0x1000000",
+        "committed": 73728,
+        "privateResident": 0,
+        "sharedResident": 49152,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\kernel.appcore.dll"
+      },
+      {
+        "base": "0x7ffb70450000",
+        "kind": "0x1000000",
+        "committed": 1007616,
+        "privateResident": 0,
+        "sharedResident": 118784,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\dxgi.dll"
+      },
+      {
+        "base": "0x7ffb708c0000",
+        "kind": "0x1000000",
+        "committed": 323584,
+        "privateResident": 0,
+        "sharedResident": 49152,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\authz.dll"
+      },
+      {
+        "base": "0x7ffb70fa0000",
+        "kind": "0x1000000",
+        "committed": 827392,
+        "privateResident": 0,
+        "sharedResident": 110592,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\dnsapi.dll"
+      },
+      {
+        "base": "0x7ffb710c0000",
+        "kind": "0x1000000",
+        "committed": 49152,
+        "privateResident": 0,
+        "sharedResident": 24576,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\netutils.dll"
+      },
+      {
+        "base": "0x7ffb71420000",
+        "kind": "0x1000000",
+        "committed": 49152,
+        "privateResident": 0,
+        "sharedResident": 32768,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\cryptbase.dll"
+      },
+      {
+        "base": "0x7ffb714b0000",
+        "kind": "0x1000000",
+        "committed": 176128,
+        "privateResident": 0,
+        "sharedResident": 57344,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\wldp.dll"
+      },
+      {
+        "base": "0x7ffb715c0000",
+        "kind": "0x1000000",
+        "committed": 241664,
+        "privateResident": 0,
+        "sharedResident": 49152,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\ntasn1.dll"
+      },
+      {
+        "base": "0x7ffb71600000",
+        "kind": "0x1000000",
+        "committed": 159744,
+        "privateResident": 0,
+        "sharedResident": 57344,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\ncrypt.dll"
+      },
+      {
+        "base": "0x7ffb719c0000",
+        "kind": "0x1000000",
+        "committed": 73728,
+        "privateResident": 0,
+        "sharedResident": 28672,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\umpdc.dll"
+      },
+      {
+        "base": "0x7ffb719e0000",
+        "kind": "0x1000000",
+        "committed": 307200,
+        "privateResident": 0,
+        "sharedResident": 53248,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\powrprof.dll"
+      },
+      {
+        "base": "0x7ffb71b20000",
+        "kind": "0x1000000",
+        "committed": 188416,
+        "privateResident": 0,
+        "sharedResident": 77824,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\userenv.dll"
+      },
+      {
+        "base": "0x7ffb72550000",
+        "kind": "0x1000000",
+        "committed": 139264,
+        "privateResident": 0,
+        "sharedResident": 122880,
+        "path": "\\Device\\HarddiskVolume3\\Windows\\System32\\win32u.dll"
+      }
+    ],
+    "privateResidentSum": 31920128
+  },
+  "limits": "Normal-source cold and installed churn are different states. Regions are not live-object ownership. No target achieved."
+}

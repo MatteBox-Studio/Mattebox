@@ -1,0 +1,42 @@
+MIT License
+
+Copyright (c) 2026 cc-silence
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+中文说明（以英文正文为准，以下只是说明，不是法律文本）：
+
+1. 代码部分：本仓库里 MatteBox 自己写的代码（bridge/、modules/ 里的
+   runner、ui_runtime 里新增的 MatteBox 页面/窗口/桥客户端、docs/、tests/）
+   用 MIT 协议，可以随便用、改、发，但要保留上面这段版权声明。
+
+2. 模板部分：ui_runtime / dev 里来自 CRoundedFrame 模板的文件，
+   沿用模板原仓库（cc-silence/CRoundedFrame-cc）的协议；
+   本仓库的模板文件里没有附带 LICENSE 文件，模板部分的协议以原仓库为准。
+
+3. 模型权重：不属于代码，不跟代码一起发布，模型权重不进仓库。
+   每个模型各自有协议，用之前看一眼：
+   - MatAnyone / MatAnyone 2：NTU S-Lab 1.0，非商业才能用。
+     公益、YouTube 不开广告符合；开广告、接单、接赞助不能用。
+   - SAM2：Apache-2.0；ViTMatte：MIT；BiRefNet：MIT；RVM：GPL-3.0；
+     EfficientTAM：Apache-2.0；SAM3：SAM License（门控）；
+     VideoMaMa：Stability AI Community License。
+   模型权重的协议如果和 MIT 冲突，以模型自己的协议为准。

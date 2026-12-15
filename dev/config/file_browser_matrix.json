@@ -1,0 +1,980 @@
+{
+  "version": 1,
+  "explorer_takeover_review": {
+    "owner": "runtime/file_manager_takeover.cpp",
+    "native_owner": "runtime/file_manager_takeover_host.cpp",
+    "registration_owner": "runtime/file_manager_integration.cpp",
+    "selection_owner": "runtime/file_shell_window_adapter.cpp",
+    "presentation_owner": "ui/pages/files_page.cpp::openVerifiedDirectory",
+    "reviewed": ["FileManagerIntegration", "FileManagerChannel", "FileShellRegistration", "FileShellWindowAdapter", "FileLocations", "FileBrowser", "FilesPage", "ChildWindowHost", "component_catalog.json"],
+    "missing_capability": "Observe newly created Explorer windows and direct-launch Win+E, preserve delayed selection, acknowledge actual GUI presentation and retain fail-open native state.",
+    "ctest": "file_manager_takeover_contract",
+    "acceptance_boundary": "Native real Explorer/keyboard replay and enabled-host process-tree memory remain separate from the isolated public-entry and wire/export fixtures. Existing Explorer tabs/windows and virtual namespaces remain system-owned."
+  },
+  "native_contracts": [
+    {
+      "id": "variable_tile_marquee_budget",
+      "owner": "ui/controls/file_tiles.cpp",
+      "entry": "visibleIndexes",
+      "source": "tile_thumbnails_test.cpp",
+      "test": "variableTileLayoutKeepsMarqueeWorkBoundedByVisibleItems",
+      "ctest": "tile_thumbnails_contract"
+    },
+    {
+      "id": "native_shell_selection_services",
+      "owner": "runtime/file_shell_window_adapter.cpp",
+      "entry": "SID_SFolderView",
+      "source": "runtime_policy_test.cpp",
+      "test": "registeredShellWindowReceivesNativeSelectionWithoutAnExplorerWindow",
+      "ctest": "runtime_policy_contract"
+    },
+    {
+      "id": "native_shell_selection_entry",
+      "owner": "runtime/file_shell_window_adapter.cpp",
+      "entry": "SelectItem",
+      "source": "runtime_policy_test.cpp",
+      "test": "registeredShellWindowReceivesTheRealSystemSelectionEntry",
+      "ctest": "runtime_policy_contract"
+    },
+    {
+      "id": "view_retirement_fence",
+      "owner": "ui/controls/file_browser.cpp",
+      "entry": "releaseView",
+      "source": "file_synchronization_test.cpp",
+      "test": "viewRetirementUnpublishesItsPointerBeforeNativeChildrenAreDestroyed",
+      "ctest": "file_synchronization_contract"
+    },
+    {
+      "id": "pointer_native_handoff",
+      "owner": "ui/controls/selection_band.cpp",
+      "entry": "commandPressed",
+      "source": "popup_lifetime_test.cpp",
+      "test": "breadcrumbDismissalLeavesTheFirstRowCommandBandGestureAvailable",
+      "ctest": "popup_lifetime_contract"
+    },
+    {
+      "id": "filesystem_takeover_scope",
+      "owner": "runtime/file_manager_integration.cpp",
+      "entry": "reconcile",
+      "source": "runtime_policy_test.cpp",
+      "test": "folderScopeMigrationRestoresObsoleteKeysAndPreservesTheOriginalOwner",
+      "ctest": "runtime_policy_contract"
+    },
+    {
+      "id": "system_namespace_admission",
+      "owner": "runtime/file_locations.cpp",
+      "entry": "browserLocationInHelper",
+      "source": "runtime_policy_test.cpp",
+      "test": "shellNamespacesExcludeNonFilesystemSystemLocations",
+      "ctest": "runtime_policy_contract"
+    },
+    {
+      "id": "star_query_projection",
+      "owner": "ui/models/file_star_results.cpp",
+      "entry": "FileStarResults::synchronize",
+      "source": "file_synchronization_test.cpp",
+      "test": "starQueryProjectsIndependentResultsAndUnfilteredFolderChildren",
+      "ctest": "file_synchronization_contract"
+    },
+    {
+      "id": "tree_header_collapse",
+      "owner": "ui/controls/file_tree.cpp",
+      "entry": "collapseAllItems",
+      "source": "file_hit_test.cpp",
+      "test": "treeHeaderCollapseIsAnOrdinaryCommandAndClearsRetainedExpansion",
+      "ctest": "file_hit_contract"
+    },
+    {
+      "id": "command_artwork_scale",
+      "owner": "ui/controls/menu_list.cpp",
+      "entry": "DecorationScaleRole",
+      "source": "popup_lifetime_test.cpp",
+      "test": "commandArtworkScaleKeepsItsSharedColumnCenter",
+      "ctest": "popup_lifetime_contract"
+    },
+    {
+      "id": "application_context_choices",
+      "owner": "runtime/file_shell_commands.cpp",
+      "entry": "applicationCommandId",
+      "source": "runtime_policy_test.cpp",
+      "test": "applicationContextCommandsDefaultOnAndKeepTheirOwnPreferences",
+      "ctest": "runtime_policy_contract"
+    },
+    {
+      "id": "application_context_visibility",
+      "owner": "ui/pages/files_page.cpp",
+      "entry": "FileShellCommands::applicationCommandId",
+      "source": "file_hit_test.cpp",
+      "test": "applicationContextChoicesControlTheExistingMenuCommands",
+      "ctest": "file_hit_contract"
+    },
+    {
+      "id": "initial_input_cursor",
+      "owner": "ui/controls/app_menu.cpp",
+      "entry": "syncInputCursor(PopupSurface::pointerPosition())",
+      "source": "popup_lifetime_test.cpp",
+      "test": "addressPopupPublishesTheTextCursorBeforeAnotherPointerMove",
+      "ctest": "popup_lifetime_contract"
+    },
+    {
+      "id": "input_accessory_retirement",
+      "owner": "ui/controls/text_input.cpp",
+      "entry": "retireAccessory",
+      "source": "popup_lifetime_test.cpp",
+      "test": "inputAccessoriesRetireAfterTheirCurrentPointerDelivery",
+      "ctest": "popup_lifetime_contract"
+    },
+    {
+      "id": "transient_row_retirement",
+      "owner": "ui/controls/file_row_actions.cpp",
+      "entry": "retired->deleteLater()",
+      "source": "popup_lifetime_test.cpp",
+      "test": "fileHoverCommandsRetireAfterTheWindowPointerDispatch",
+      "ctest": "popup_lifetime_contract"
+    },
+    {
+      "id": "visible_popup_focus_proxy",
+      "owner": "ui/controls/app_menu.cpp",
+      "entry": "setFocusProxy(isVisible()?editor:nullptr)",
+      "source": "popup_lifetime_test.cpp",
+      "test": "embeddedAddressToggleKeepsEditingThroughWindowPointerDelivery",
+      "ctest": "popup_lifetime_contract"
+    },
+    {
+      "id": "isolated_shell_locations",
+      "owner": "runtime/file_locations.cpp",
+      "entry": "browserLocationInHelper",
+      "source": "runtime_policy_test.cpp",
+      "test": "shellComputerAliasesUseTheCanonicalBrowserRoot",
+      "ctest": "runtime_policy_contract"
+    },
+    {
+      "id": "bounded_exr_thumbnails",
+      "owner": "runtime/file_exr_thumbnail.cpp",
+      "entry": "exr_decoding_run",
+      "source": "exr_thumbnail_test.cpp",
+      "test": "largeExrUsesTheExistingHelperAndBoundedCache",
+      "ctest": "exr_thumbnail_contract"
+    },
+    {
+      "id": "exr_decode_failure",
+      "owner": "runtime/file_exr_thumbnail.cpp",
+      "entry": "AllocationLimit",
+      "source": "exr_thumbnail_test.cpp",
+      "test": "corruptAndOversizedOutputRequestsFailClosed",
+      "ctest": "exr_thumbnail_contract"
+    },
+    {
+      "id": "compact_minimum_tile_grid",
+      "owner": "ui/delegates/file_delegate.cpp",
+      "entry": "Theme::dp(4+6*t)",
+      "source": "tile_thumbnails_test.cpp",
+      "test": "minimumTileGridKeepsCompactSharedHitGeometry",
+      "ctest": "tile_thumbnails_contract"
+    },
+    {
+      "id": "cancelled_native_grab_paint",
+      "owner": "ui/controls/action_button.cpp",
+      "entry": "!m_activationCancelled&&isDown()",
+      "source": "popup_lifetime_test.cpp",
+      "test": "cancelledActivationCannotRearmItsPaintAfterGrabRetirement",
+      "ctest": "popup_lifetime_contract"
+    },
+    {
+      "id": "legacy_menu_divider_migration",
+      "owner": "runtime/file_shell_commands.cpp",
+      "entry": "record.value(\"schema\").toInt()==2",
+      "source": "popup_lifetime_test.cpp",
+      "test": "legacySavedCommandOrderKeepsItsGroupingDividerVisible",
+      "ctest": "popup_lifetime_contract"
+    },
+    {
+      "id": "independent_window_feedback_owner",
+      "owner": "ui/windows/template_window.cpp",
+      "entry": "hasFeedbackOwner(id)",
+      "source": "host_acceptance.cpp",
+      "test": "independentWindowPastePublishesRowsBeforeItsOwnSuccessToast",
+      "ctest": "browser_real_entry_contract"
+    },
+    {
+      "id": "owned_mutation_visibility",
+      "owner": "runtime/file_operations.cpp",
+      "entry": "FileOperations::notifyChangedDirectories",
+      "source": "file_synchronization_test.cpp",
+      "test": "ownedOperationsReachEveryIndependentWindowWithoutAWatcher",
+      "ctest": "file_synchronization_contract"
+    },
+    {
+      "id": "settled_operation_feedback",
+      "owner": "ui/models/local_files.cpp",
+      "entry": "LocalFiles::pumpReloads",
+      "source": "file_synchronization_test.cpp",
+      "test": "ownedOperationsReachEveryIndependentWindowWithoutAWatcher",
+      "ctest": "file_synchronization_contract"
+    },
+    {
+      "id": "archive_mutation_visibility",
+      "owner": "runtime/file_operations_archives.cpp",
+      "entry": "notifyChangedDirectories(result.changedDirectories,id)",
+      "source": "file_synchronization_test.cpp",
+      "test": "archiveOperationReceiptsReachWatcherlessViews",
+      "ctest": "file_synchronization_contract"
+    },
+    {
+      "id": "collapsed_menu_divider_geometry",
+      "owner": "ui/controls/app_menu.cpp",
+      "entry": "geometry.isEmpty()",
+      "source": "popup_lifetime_test.cpp",
+      "test": "collapsedAndHiddenDividersNeverPaintIntoTheShadow",
+      "ctest": "popup_lifetime_contract"
+    },
+    {
+      "id": "context_target_selection_lifetime",
+      "owner": "ui/controls/menu_list.cpp",
+      "entry": "MenuList::setContextTarget",
+      "source": "popup_lifetime_test.cpp",
+      "test": "contextTargetRetainsOnlyItsOwnSelectionAndRetiresByPopupLifetime",
+      "ctest": "popup_lifetime_contract"
+    },
+    {
+      "id": "rename_hover_handoff",
+      "owner": "ui/controls/menu_list.cpp",
+      "entry": "MenuList::releaseEditor",
+      "source": "file_hit_test.cpp",
+      "test": "bookmarkGroupRenameUsesTheSharedInlineFieldAndKeepsItsEditor",
+      "ctest": "file_hit_contract"
+    },
+    {
+      "id": "command_held_pointer_retirement",
+      "owner": "ui/controls/action_button.cpp",
+      "entry": "pressedHere",
+      "source": "popup_lifetime_test.cpp",
+      "test": "consumedHeldMovesDoNotLeaveACommandPressedOutsideItsBounds",
+      "ctest": "popup_lifetime_contract"
+    },
+    {
+      "id": "menu_divider_drop_boundary",
+      "owner": "ui/controls/app_menu.cpp",
+      "entry": "AppMenu::rowInsertion",
+      "source": "popup_lifetime_test.cpp",
+      "test": "dropFeedbackAndCommitAgreeOnBothSidesOfADivider",
+      "ctest": "popup_lifetime_contract"
+    },
+    {
+      "id": "menu_selection_paint_policy",
+      "owner": "ui/controls/menu_list.cpp",
+      "entry": "MenuList::selectionPainted",
+      "source": "popup_lifetime_test.cpp",
+      "test": "menuSelectionPaintPolicySeparatesPointerKeyboardAndChecks",
+      "ctest": "popup_lifetime_contract"
+    },
+    {
+      "id": "menu_drag_feedback",
+      "owner": "ui/controls/app_menu.cpp",
+      "entry": "ScrollStyle::paintMenuDropIndicator",
+      "source": "popup_lifetime_test.cpp",
+      "test": "commandRowsReorderAsPairsWithoutRecreatingOrInvokingButtons",
+      "ctest": "popup_lifetime_contract"
+    },
+    {
+      "id": "contextual_associations",
+      "owner": "runtime/file_shell_host.cpp",
+      "entry": "associatedCommands",
+      "source": "runtime_policy_test.cpp",
+      "test": "nativeAssociationsFollowTheSelectedTypeMatrix",
+      "ctest": "runtime_policy_contract"
+    },
+    {
+      "id": "association_execution",
+      "owner": "runtime/file_shell_host.cpp",
+      "entry": "association.handler->Invoke",
+      "source": "runtime_policy_test.cpp",
+      "test": "registeredTextEditorReceivesMarkdownThroughTheNativeHandler",
+      "ctest": "runtime_policy_contract"
+    },
+    {
+      "id": "default_choice_retention",
+      "owner": "runtime/file_shell_commands.cpp",
+      "entry": "openWithInitialized",
+      "source": "runtime_policy_test.cpp",
+      "test": "openWithDefaultsOnceAndRespectsAnExplicitUncheck",
+      "ctest": "runtime_policy_contract"
+    },
+    {
+      "id": "retained_menu_order",
+      "owner": "runtime/file_shell_commands.cpp",
+      "entry": "FileShellCommands::saveMenuOrder",
+      "source": "runtime_policy_test.cpp",
+      "test": "menuOrderRetainsUnavailableRowsAndPairedIdentity",
+      "ctest": "runtime_policy_contract"
+    },
+    {
+      "id": "whole_command_row_drag",
+      "owner": "ui/controls/app_menu.cpp",
+      "entry": "AppMenu::moveRow",
+      "source": "popup_lifetime_test.cpp",
+      "test": "commandRowsReorderAsPairsWithoutRecreatingOrInvokingButtons",
+      "ctest": "popup_lifetime_contract"
+    },
+    {
+      "id": "retained_native_identity",
+      "owner": "ui/models/local_file_snapshot.cpp",
+      "entry": "LocalFiles::pathIdentity",
+      "source": "application_behavior_test.cpp",
+      "test": "retainedFilesystemIdentityUsesTheNativePlatformsPathRules",
+      "ctest": "application_behavior_contract"
+    },
+    {
+      "id": "native_taskbar_handoff",
+      "owner": "ui/controls/file_browser_tabs.cpp",
+      "entry": "sameLocation(m_state.rows->directory,m_state.directory)",
+      "source": "application_behavior_test.cpp",
+      "test": "shellSystemCommandRestorePresentsWithoutAnyAdditionalInput",
+      "ctest": "application_behavior_contract"
+    },
+    {
+      "id": "real_entry_menu_lifetime",
+      "owner": "ui/pages/files_page_shell.cpp",
+      "entry": "if(m_pendingShellMenu)return",
+      "source": "host_acceptance.cpp",
+      "test": "fileContextCommandsKeepTheirRowsAndRetireAcrossRealEntryCycles",
+      "ctest": "browser_real_entry_contract"
+    },
+    {
+      "id": "packaged_browser_entry",
+      "owner": "runtime/file_manager_integration.cpp",
+      "entry": "FileManagerIntegration::registration",
+      "source": "runtime_policy_test.cpp",
+      "test": "packagedFolderLauncherUsesRealEntryAndExistingWindow",
+      "ctest": "runtime_policy_contract"
+    },
+    {
+      "id": "address_bookmark_collection",
+      "owner": "ui/controls/path_bar.cpp",
+      "entry": "FileBookmarks::addresses()",
+      "source": "popup_lifetime_test.cpp",
+      "test": "addressFavoritesReuseTheBookmarkMenuAndKeepTheirOwnCollection",
+      "ctest": "popup_lifetime_contract"
+    },
+    {
+      "id": "committed_item_attention",
+      "owner": "ui/controls/item_attention.cpp",
+      "entry": "ItemAttention::paint",
+      "source": "file_synchronization_test.cpp",
+      "test": "committedItemsRevealBeforeTwoLazyAttentionCycles",
+      "ctest": "file_synchronization_contract"
+    },
+    {
+      "id": "isolated_directory_model",
+      "owner": "ui/models/local_files.cpp",
+      "entry": "FileShellCommands::readDirectory",
+      "source": "file_synchronization_test.cpp",
+      "test": "directoryAdmissionCoalescesAndDoesNotPublishFailureAsEmpty",
+      "ctest": "file_synchronization_contract"
+    },
+    {
+      "id": "cache_only_directory_receipts",
+      "owner": "ui/models/file_directory_model.cpp",
+      "entry": "FileDirectoryModel::applyDirectory",
+      "source": "file_synchronization_test.cpp",
+      "test": "directoryReceiptsRejectMalformedRowsAndRetireChangedKinds",
+      "ctest": "file_synchronization_contract"
+    },
+    {
+      "id": "isolated_system_artwork",
+      "owner": "ui/models/system_file_icons.cpp",
+      "entry": "FileShellCommands::readArtworkInWorker",
+      "source": "tile_thumbnails_test.cpp",
+      "test": "structuredTextKeepsItsNativeAssociationArtwork",
+      "ctest": "tile_thumbnails_contract"
+    },
+    {
+      "id": "isolated_default_activation",
+      "owner": "ui/pages/files_page.cpp",
+      "entry": "FileShellCommands::openDefault",
+      "source": "file_synchronization_test.cpp",
+      "test": "defaultFileActivationRunsInTheIsolatedHelper",
+      "ctest": "file_synchronization_contract"
+    },
+    {
+      "id": "visible_directory_watches",
+      "owner": "ui/models/local_files.cpp",
+      "entry": "m_locationWatcher->setPaths",
+      "source": "file_synchronization_test.cpp",
+      "test": "expandedNestedDirectoriesWatchExternalChangesAndRetireHiddenWatches",
+      "ctest": "file_synchronization_contract"
+    },
+    {
+      "id": "retained_directory_metadata",
+      "owner": "ui/models/file_directory_model.cpp",
+      "entry": "FileDirectoryModel::retainDirectories",
+      "source": "file_synchronization_test.cpp",
+      "test": "closedDirectoryBranchesRetireMetadataWithoutReplacingActiveIdentities",
+      "ctest": "file_synchronization_contract"
+    },
+    {
+      "id": "named_archive_batch",
+      "owner": "ui/pages/archive_files_page.cpp",
+      "entry": "ExtractionLayout::AlongsideEachArchive",
+      "source": "file_archive_test.cpp",
+      "test": "namedBatchSeparatesMembersAndPreflightsAllDestinations",
+      "ctest": "file_archive_contract"
+    },
+    {
+      "id": "bookmark_group_toggle",
+      "owner": "ui/controls/file_bookmarks_menu.cpp",
+      "entry": "store->toggle(entry.value(\"id\").toString())",
+      "source": "file_hit_test.cpp",
+      "test": "bookmarkGroupSingleClicksToggleWithoutStartingRename",
+      "ctest": "file_hit_contract"
+    },
+    {
+      "id": "context_group_identity",
+      "owner": "runtime/file_shell_commands.cpp",
+      "entry": "const auto groupId=commandId(\"@group\",path,{})",
+      "source": "runtime_policy_test.cpp",
+      "test": "legacySelectionsAwaitCurrentNativeGroupAdmission",
+      "ctest": "runtime_policy_contract"
+    },
+    {
+      "id": "context_pending_presentation",
+      "owner": "ui/controls/action_button.cpp",
+      "entry": "presentedEnabled=enabled||m_commandPending",
+      "source": "feature_controls_test.cpp",
+      "test": "pendingCommandsKeepTheirFirstFrameWithoutBecomingExecutable",
+      "ctest": "shared_feature_controls"
+    },
+    {
+      "id": "context_pending_admission",
+      "owner": "ui/pages/files_page_shell.cpp",
+      "entry": "ActionButton::setCommandPending",
+      "source": "file_hit_test.cpp",
+      "test": "legacyOpenWithAppearsOnceAcrossColdContextDiscovery",
+      "ctest": "file_hit_contract"
+    },
+    {
+      "id": "projection_admission_order",
+      "owner": "ui/models/file_hierarchy.cpp",
+      "entry": "if(sourceModel()==source)return;",
+      "source": "file_synchronization_test.cpp",
+      "test": "unchangedProjectionSourceKeepsItsDirectoryAdmissionOrder",
+      "ctest": "file_synchronization_contract"
+    }
+  ],
+  "modes": [
+    "Details",
+    "Tree",
+    "Tiles"
+  ],
+  "features": [
+    {
+      "id": "computer_root_capacity",
+      "owner": "ui/models/local_files.cpp",
+      "entry": "void LocalFiles::refreshVolumes",
+      "test": "computerVolumesExposeCachedSystemCapacityWithoutDecoratingFolders"
+    },
+    {
+      "id": "selected_capacity_track",
+      "owner": "ui/controls/task_progress.cpp",
+      "entry": "selected?Theme::progressTrackColor().darker(Theme::dark?130:110)",
+      "test": "sharedProgressPainterPreservesNormalAndWarningColors"
+    },
+    {
+      "id": "original_chrome_fade",
+      "owner": "ui/controls/file_viewport_fade.cpp",
+      "entry": "FileViewportFade::paintHeader",
+      "test": "fileChromeFadesStayInsideOriginalBandsAndRetireOnHide"
+    },
+    {
+      "id": "tree_sibling_creation",
+      "owner": "ui/pages/files_page_creation.cpp",
+      "entry": "FilesPage::addCreationMenu",
+      "test": "treeCreationMenuTargetsTheSelectedSiblingDirectory"
+    },
+    {
+      "id": "background_context_commands",
+      "owner": "ui/pages/files_page.cpp",
+      "entry": "const bool background=!index.isValid()",
+      "test": "backgroundMenuOmitsItemCommandsAndCopiesCurrentDirectory"
+    },
+    {
+      "id": "shared_menu_pairs",
+      "owner": "ui/controls/app_menu.cpp",
+      "entry": "AppMenu::addActionPair",
+      "test": "nativeContextMenusShareCommandPresentationInEveryView"
+    },
+    {
+      "id": "resolved_drop_outline",
+      "owner": "ui/controls/file_drop.cpp",
+      "entry": "destination",
+      "test": "nestedFileDropOutlineUsesTheResolvedParentForBothMimeKinds"
+    },
+    {
+      "id": "leaf_disclosure_spacing",
+      "owner": "ui/delegates/file_delegate.cpp",
+      "entry": "treeDisclosure",
+      "test": "leafTreeRowsDoNotReserveADisclosureSlot"
+    },
+    {
+      "id": "persistent_bookmarks",
+      "owner": "runtime/file_bookmarks.h",
+      "entry": "fileBrowser/bookmarks",
+      "test": "bookmarksPersistDeduplicateAndRecycleVisibleCommands"
+    },
+    {
+      "id": "refresh_completion_receipt",
+      "owner": "ui/models/local_files.cpp",
+      "entry": "LocalFiles::reloadDirectory",
+      "test": "userRefreshWaitsForEnumerationAndAggregatesReceipts"
+    },
+    {
+      "id": "stable_browser_chrome",
+      "owner": "ui/controls/file_browser.cpp",
+      "entry": "m_layout->indexOf(m_fieldRow->parentWidget())+1",
+      "test": "browserStateNeverInsertsAStatusRow"
+    },
+    {
+      "id": "bounded_local_columns",
+      "owner": "ui/controls/file_table.cpp",
+      "entry": "minimumTotal>available",
+      "test": "localColumnBudgetKeepsTypeCompactAndDateVisible"
+    },
+    {
+      "id": "check_before_disclosure",
+      "owner": "ui/controls/scroll_style.cpp",
+      "entry": "treeDisclosureRect(tree,option->rect)",
+      "test": "treeCheckPrecedesNativeDisclosureAndKeyboardStillExpands"
+    },
+    {
+      "id": "header_sort_alternative",
+      "owner": "ui/controls/file_browser.cpp",
+      "entry": "CommandRole::HeaderAlternative",
+      "test": "sortCommandOnlyOccupiesHeaderlessViews"
+    },
+    {
+      "id": "shared_details_row_paint",
+      "owner": "ui/delegates/file_delegate.cpp",
+      "entry": "PixelPaint::menuRow",
+      "test": "detailsAdaptersUseIdenticalSelectedRowGaps"
+    },
+    {
+      "id": "row_whitespace_click",
+      "owner": "ui/controls/selection_band.cpp",
+      "entry": "m_forwardingClick=true",
+      "test": "rowWhitespaceClickKeepsNativeModifiersWithoutStartingABand"
+    },
+    {
+      "id": "embedded_filter_geometry",
+      "owner": "ui/controls/text_input.cpp",
+      "entry": "TextInput::setTrailingAction",
+      "test": "searchAccessoryAndToolbarHaveBoundedGeometry"
+    },
+    {
+      "id": "clickable_tree_header",
+      "owner": "ui/controls/file_tree.cpp",
+      "entry": "header()->setSectionsClickable(true)",
+      "test": "treeColumnsAndSortSurviveModeChanges"
+    },
+    {
+      "id": "expanded_empty_suffix",
+      "owner": "ui/delegates/file_delegate.cpp",
+      "entry": "FileDelegate::displayName",
+      "test": "expandedEmptyNameIsPresentationOnlyAndIgnoresFilters"
+    },
+    {
+      "id": "drag_region_cursors",
+      "owner": "ui/controls/selection_band.cpp",
+      "entry": "Qt::OpenHandCursor",
+      "test": "treeHoverIncludesDisclosureAndAllColumns"
+    },
+    {
+      "id": "adaptive_hint_separation",
+      "owner": "ui/controls/file_drop.cpp",
+      "entry": "QRect(candidate,size).intersected(ghost)",
+      "test": "dropScrollReprojectsAndNoDetachedShadowRemains"
+    },
+    {
+      "id": "list_artwork_zoom",
+      "owner": "ui/delegates/file_delegate.cpp",
+      "entry": "const int zoom = listZoom",
+      "test": "listArtworkAndHitSlotsShareZoom"
+    },
+    {
+      "id": "inline_address_and_wheel",
+      "owner": "ui/controls/path_bar.cpp",
+      "entry": "SmoothScroll::install(scroll,Qt::Horizontal)",
+      "test": "breadcrumbEditorAndWheelShareOneAddressRow"
+    },
+    {
+      "id": "circular_selection_all_modes",
+      "owner": "ui/delegates/file_delegate.cpp",
+      "entry": "FileDelegate::selectionIndicatorRect",
+      "test": "circularSelectionUsesPaintedVisibleItemsInEveryMode"
+    },
+    {
+      "id": "single_band_owner",
+      "owner": "ui/controls/selection_band.cpp",
+      "entry": "setSelectionRectVisible(false)",
+      "test": "tiledBandHasOneOwnerAndEndsOnRelease"
+    },
+    {
+      "id": "content_hit_geometry",
+      "owner": "ui/delegates/file_delegate.cpp",
+      "entry": "FileDelegate::contentHit",
+      "test": "blanksAreBandsAndCancellationReclaimsThem"
+    },
+    {
+      "id": "gesture_cancel_release",
+      "owner": "ui/controls/selection_band.cpp",
+      "entry": "QEvent::UngrabMouse",
+      "test": "blanksAreBandsAndCancellationReclaimsThem"
+    },
+    {
+      "id": "selection_edge_scroll",
+      "owner": "ui/controls/selection_band.cpp",
+      "entry": "SelectionBand::timerEvent",
+      "test": "selectionModifiersExpansionAndEdgeScrollShareOwner"
+    },
+    {
+      "id": "tree_expansion_selection",
+      "owner": "ui/controls/file_tree.cpp",
+      "entry": "setExpandsOnDoubleClick(false)",
+      "test": "selectionModifiersExpansionAndEdgeScrollShareOwner"
+    },
+    {
+      "id": "whole_row_hover",
+      "owner": "ui/controls/file_tree.cpp",
+      "entry": "hoverFileIdentity",
+      "test": "treeHoverIncludesDisclosureAndAllColumns"
+    },
+    {
+      "id": "column_width_state",
+      "owner": "ui/controls/file_table.cpp",
+      "entry": "FileTable::fitColumns",
+      "test": "treeColumnsAndSortSurviveModeChanges"
+    },
+    {
+      "id": "details_internal_drop",
+      "owner": "ui/models/file_model.cpp",
+      "entry": "FileModel::canDropMimeData",
+      "test": "detailsSharesInternalDropAdmission"
+    },
+    {
+      "id": "drop_scroll_projection",
+      "owner": "ui/controls/file_drop.cpp",
+      "entry": "QScrollBar::valueChanged",
+      "test": "dropScrollReprojectsAndNoDetachedShadowRemains"
+    },
+    {
+      "id": "popup_shadow_ownership",
+      "owner": "ui/controls/surface.cpp",
+      "entry": "m_target->isWindow()",
+      "test": "dropScrollReprojectsAndNoDetachedShadowRemains"
+    },
+    {
+      "id": "filter_draft_lifetime",
+      "owner": "ui/controls/file_browser.cpp",
+      "entry": "FileViewFilter draft",
+      "test": "filterDraftAndCompactHomeUseOneRow"
+    },
+    {
+      "id": "current_directory_filter",
+      "owner": "ui/controls/file_table.cpp",
+      "entry": "keepAncestors(ancestors)",
+      "test": "directoryFiltersNeverReplaceCurrentRoot"
+    },
+    {
+      "id": "local_copy_and_rename",
+      "owner": "ui/models/local_files.cpp",
+      "entry": "LocalFiles::setData",
+      "test": "sameFolderCopyRenameAndDirectoryStates"
+    },
+    {
+      "id": "responsive_virtual_tiles",
+      "owner": "ui/controls/file_tiles.cpp",
+      "entry": "FileTiles::refreshGrid",
+      "test": "tilesRemainResponsiveWithoutPerItemWidgets"
+    },
+    {
+      "id": "context_identity_snapshot",
+      "owner": "ui/pages/files_page.cpp",
+      "entry": "MenuSnapshot",
+      "test": "staleContextSnapshotCannotOperateOnReplacementRow"
+    },
+    {
+      "id": "content_sized_segments",
+      "owner": "ui/controls/segmented_control.cpp",
+      "entry": "QLayout::SetFixedSize",
+      "test": "galleryIncludesIconTextAndContentSizedSegments"
+    },
+    {
+      "id": "icon_text_catalog",
+      "owner": "ui/pages/component_library_page.cpp",
+      "entry": "icon-text-plain",
+      "test": "galleryIncludesIconTextAndContentSizedSegments"
+    },
+    {
+      "id": "segmented_view_switch",
+      "owner": "ui/controls/segmented_control.cpp",
+      "entry": "SegmentedControl::paintEvent",
+      "test": "segmentedKeyboardAndExclusiveSelection"
+    },
+    {
+      "id": "persistent_view_zoom",
+      "owner": "ui/controls/file_browser.cpp",
+      "entry": "m_zoom->setVisible(true)",
+      "test": "modeNavigationAndFilter"
+    },
+    {
+      "id": "local_roots",
+      "owner": "ui/models/local_files.cpp",
+      "entry": "LocalFiles::LocalFiles",
+      "test": "localDisksAndAsyncFileOperations"
+    },
+    {
+      "id": "hierarchy_identity",
+      "owner": "ui/models/file_hierarchy.cpp",
+      "entry": "FileHierarchy::rebuild",
+      "test": "hierarchyIdentityAndTransfers"
+    },
+    {
+      "id": "modes_and_navigation",
+      "owner": "ui/controls/file_browser.cpp",
+      "entry": "FileBrowser::navigate",
+      "test": "modeNavigationAndFilter"
+    },
+    {
+      "id": "address_breadcrumb_drop",
+      "owner": "ui/controls/path_bar.cpp",
+      "entry": "new FileDrop",
+      "test": "breadcrumbDropAndScopeAdmission"
+    },
+    {
+      "id": "external_drag_preview",
+      "owner": "ui/controls/file_drop.cpp",
+      "entry": "FileDrop::eventFilter",
+      "test": "externalDropPreviewUpdatesAndReleases"
+    },
+    {
+      "id": "filter_dates_type_regex",
+      "owner": "ui/models/file_hierarchy.cpp",
+      "entry": "FileViewFilter::setConstraints",
+      "test": "filterConstraintsAndSelection"
+    },
+    {
+      "id": "selection_and_band",
+      "owner": "ui/controls/selection_band.cpp",
+      "entry": "SelectionBand::redraw",
+      "test": "filterConstraintsAndSelection"
+    },
+    {
+      "id": "bounded_drag_preview",
+      "owner": "ui/delegates/file_delegate.cpp",
+      "entry": "FileDelegate::startDrag",
+      "test": "filterConstraintsAndSelection"
+    },
+    {
+      "id": "file_mutations",
+      "owner": "runtime/file_operations.cpp",
+      "entry": "FileOperations::submit",
+      "test": "localDisksAndAsyncFileOperations"
+    },
+    {
+      "id": "theme_artwork",
+      "owner": "ui/theme/icons.cpp",
+      "entry": "Icons::file",
+      "test": "realHomeThemesAndReclamation"
+    },
+    {
+      "id": "page_state_and_reclamation",
+      "owner": "ui/windows/template_window.cpp",
+      "entry": "m_itemsState:&m_fileState",
+      "test": "realHomeThemesAndReclamation"
+    }
+  ],
+  "reference_cases": [
+    {
+      "case": "test_path_consumes_remaining_width_as_search_grows",
+      "features": [
+        "inline_address_and_wheel",
+        "embedded_filter_geometry"
+      ]
+    },
+    {
+      "case": "test_common_selection_and_folder_interactions",
+      "features": [
+        "circular_selection_all_modes",
+        "tree_expansion_selection",
+        "expanded_empty_suffix",
+        "drag_region_cursors",
+        "row_whitespace_click",
+        "check_before_disclosure"
+      ]
+    },
+    {
+      "case": "test_persistent_footer_and_flat_current_level",
+      "features": [
+        "persistent_view_zoom",
+        "segmented_view_switch",
+        "current_directory_filter",
+        "stable_browser_chrome",
+        "header_sort_alternative",
+        "shared_details_row_paint",
+        "original_chrome_fade"
+      ]
+    },
+    {
+      "case": "test_icon_view_is_viewport_bounded_and_uses_shared_interactions",
+      "features": [
+        "responsive_virtual_tiles",
+        "page_state_and_reclamation"
+      ]
+    },
+    {
+      "case": "test_internal_text_drag_moves_to_folder_and_ctrl_copies",
+      "features": [
+        "details_internal_drop",
+        "address_breadcrumb_drop",
+        "external_drag_preview",
+        "local_copy_and_rename"
+      ]
+    },
+    {
+      "case": "test_drag_press_keeps_existing_multiple_selection",
+      "features": [
+        "tree_expansion_selection"
+      ]
+    },
+    {
+      "case": "test_drag_noop_skips_move_but_ctrl_can_copy_and_cancel_reclaims_preview",
+      "features": [
+        "hierarchy_identity",
+        "local_copy_and_rename",
+        "gesture_cancel_release"
+      ]
+    },
+    {
+      "case": "test_public_marquee_selects_tree_rows",
+      "features": [
+        "selection_and_band",
+        "single_band_owner"
+      ]
+    },
+    {
+      "case": "test_marquee_can_start_in_tree_indentation",
+      "features": [
+        "content_hit_geometry",
+        "selection_edge_scroll"
+      ]
+    },
+    {
+      "case": "test_header_resize_reuses_pair_width_controller",
+      "features": [
+        "column_width_state",
+        "clickable_tree_header",
+        "bounded_local_columns"
+      ]
+    },
+    {
+      "case": "test_filter_editor_applies_and_releases_without_navigation",
+      "features": [
+        "filter_draft_lifetime",
+        "filter_dates_type_regex"
+      ]
+    },
+    {
+      "case": "test_path_bar_back_and_refresh_use_existing_navigation",
+      "features": [
+        "modes_and_navigation",
+        "local_roots",
+        "refresh_completion_receipt",
+        "computer_root_capacity"
+      ]
+    },
+    {
+      "case": "test_url_bar_accepts_address_and_has_distinct_history_back",
+      "features": [
+        "modes_and_navigation"
+      ]
+    },
+    {
+      "case": "test_drop_targets_do_not_navigate",
+      "features": [
+        "drop_scroll_projection",
+        "external_drag_preview",
+        "resolved_drop_outline"
+      ]
+    },
+    {
+      "case": "test_radial_preview_bounds_rows_but_keeps_full_drag_selection",
+      "features": [
+        "bounded_drag_preview",
+        "popup_shadow_ownership",
+        "adaptive_hint_separation"
+      ]
+    },
+    {
+      "case": "test_context_batch_keeps_the_selection_snapshot",
+      "features": [
+        "context_identity_snapshot",
+        "persistent_bookmarks",
+        "background_context_commands",
+        "shared_menu_pairs"
+      ]
+    },
+    {
+      "case": "test_disappeared_menu_target_is_not_sent_to_another_row",
+      "features": [
+        "context_identity_snapshot"
+      ]
+    },
+    {
+      "case": "test_folder_icons_share_a_slot_separate_from_disclosure_and_text",
+      "features": [
+        "whole_row_hover",
+        "theme_artwork",
+        "content_hit_geometry",
+        "leaf_disclosure_spacing"
+      ]
+    },
+    {
+      "case": "test_tree_scale_changes_rows_and_all_cell_fonts_without_data_changes",
+      "features": [
+        "persistent_view_zoom",
+        "content_sized_segments",
+        "list_artwork_zoom",
+        "selected_capacity_track"
+      ]
+    },
+    {
+      "case": "test_mutation_input_is_only_shown_for_name_or_address_operations",
+      "features": [
+        "file_mutations",
+        "icon_text_catalog",
+        "tree_sibling_creation"
+      ]
+    }
+  ],
+  "adaptations": {
+    "source": "Drive presentation and common interaction contracts; local filesystem adapter",
+    "artwork": "Native themed vector artwork and bounded rectangular drag preview replace provider artwork and radial cloud preview.",
+    "excluded": [
+      "cloud authentication and sharing",
+      "remote provider capability gates",
+      "remote upload/download queues",
+      "remote thumbnail APIs",
+      "cloud trash receipts and provider distribution rules"
+    ],
+    "acceptance_boundary": "Native hosted QPA gestures and drag MIME events on Windows/Linux, actual temporary file operations; not physical Explorer/OLE pointer delivery or mixed-monitor certification."
+  },
+  "property_field_capabilities": {
+    "propertiesName": "All selected entries",
+    "propertiesFiles": "All selected entries; asynchronous scan",
+    "propertiesFolders": "All selected entries; asynchronous scan",
+    "propertiesSize": "All selected entries; asynchronous scan",
+    "propertiesAllocated": "All selected entries; asynchronous scan",
+    "propertiesDimensions": "All selected entries must be classified images and confirmed regular files; follows links; unknown remains hidden",
+    "propertiesShortcutTarget": "Single shortcut after asynchronous native inspection",
+    "propertiesShortcutWorking": "Single shortcut after asynchronous native inspection"
+  }
+}

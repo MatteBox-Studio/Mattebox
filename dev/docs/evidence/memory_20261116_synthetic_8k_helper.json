@@ -1,0 +1,64 @@
+{
+  "synthetic": true,
+  "codec": "Radiance RLE",
+  "sourceBytes": 102268979,
+  "sourcePixels": [
+    8192,
+    4096
+  ],
+  "process": "disposable helper only",
+  "samples": [
+    {
+      "name": "center",
+      "region": [
+        3968,
+        1920,
+        256,
+        256
+      ],
+      "side": 256,
+      "width": 256,
+      "height": 256,
+      "seconds": 0.061999999976251274,
+      "peakPrivateResident": 3436544,
+      "peakPrivateCommit": 6459392,
+      "replyBytes": 262164
+    },
+    {
+      "name": "visible",
+      "region": [
+        3584,
+        1600,
+        1024,
+        896
+      ],
+      "side": 1024,
+      "width": 1024,
+      "height": 896,
+      "seconds": 0.15600000001722947,
+      "peakPrivateResident": 6840320,
+      "peakPrivateCommit": 9883648,
+      "replyBytes": 3670036
+    },
+    {
+      "name": "whole-image-previous-strategy",
+      "region": null,
+      "side": 8192,
+      "width": 5792,
+      "height": 2896,
+      "seconds": 1.577999999979511,
+      "peakPrivateResident": 130916352,
+      "peakPrivateCommit": 140591104,
+      "replyBytes": 67094548
+    }
+  ],
+  "executableSha256": "eee9b5418981024677473da859a8e1e35d7e6a0257d43efe9d44b6a26179044f",
+  "frozenSource": "74850ec7f3cae3786790e06aefed84bbd63caad159a02240a7db37afb71ce539",
+  "sampleIntervalMs": 10,
+  "limitations": [
+    "Synthetic Radiance RLE fixture, not the user image",
+    "Helper process only, not GUI or process-tree peak",
+    "Single run; timings and sampled peaks may vary",
+    "No interactive drag or installed-version acceptance"
+  ]
+}

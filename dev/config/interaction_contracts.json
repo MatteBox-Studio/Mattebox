@@ -1,0 +1,3236 @@
+{
+  "components": {
+    "SelectionSlide": ["command", "navigation"],
+    "FolderTabHint": [
+      "folder-tab-hint"
+    ],
+    "StarfieldWidget": [
+      "starfield-scene"
+    ],
+    "createStarfieldLogin": [
+      "starfield-scene"
+    ],
+    "ActionButton": [
+      "command"
+    ],
+    "ActivitySweep": [
+      "activity"
+    ],
+    "AppDialog": [
+      "dialog"
+    ],
+    "AppMenu": [
+      "menu"
+    ],
+    "AppToast": [
+      "toast"
+    ],
+    "AppToolTip": [
+      "tooltip"
+    ],
+    "ToolTipTarget": [
+      "tooltip"
+    ],
+    "ChangelogFormatter": [
+      "document"
+    ],
+    "CheckBox": [
+      "checkbox"
+    ],
+    "ColorPalettePopup": [
+      "settings",
+      "color"
+    ],
+    "ColorWheel": [
+      "color"
+    ],
+    "DeveloperSettings": [
+      "settings"
+    ],
+    "FileBookmarksMenu": [
+      "menu-list"
+    ],
+    "FileBrowser": [
+      "files"
+    ],
+    "FileDragSource": [
+      "files"
+    ],
+    "FileDragDwell": [
+      "files"
+    ],
+    "FileDrop": [
+      "files"
+    ],
+    "FileTable": [
+      "files"
+    ],
+    "FileTiles": [
+      "files"
+    ],
+    "FileTree": [
+      "files"
+    ],
+    "FileViewportFade": [
+      "files"
+    ],
+    "IconGallery": [
+      "gallery"
+    ],
+    "ItemViewAccessibility": [
+      "files",
+      "menu-list"
+    ],
+    "ItemRenameGesture": [
+      "files",
+      "menu-list"
+    ],
+    "MarkdownView": [
+      "document"
+    ],
+    "MenuList": [
+      "menu-list"
+    ],
+    "NavigationSplitter": [
+      "splitter"
+    ],
+    "NoticeTip": [
+      "notice"
+    ],
+    "NumberInput": [
+      "adjustment"
+    ],
+    "OptionSelect": [
+      "adjustment"
+    ],
+    "PageTitle": [
+      "layout"
+    ],
+    "PathBar": [
+      "path"
+    ],
+    "PointerInput": [
+      "files",
+      "color",
+      "gallery",
+      "document-preview"
+    ],
+    "PopupSurface": [
+      "menu"
+    ],
+    "ProxySettingsCard": [
+      "settings"
+    ],
+    "ReleaseNotesView": [
+      "document",
+      "command"
+    ],
+    "ScaleSlider": [
+      "adjustment"
+    ],
+    "ScrollStyle": [
+      "scroll"
+    ],
+    "SegmentedControl": [
+      "command"
+    ],
+    "ElidedLabel": [
+      "layout"
+    ],
+    "SelectableLabel": [
+      "document"
+    ],
+    "SelectionBand": [
+      "files"
+    ],
+    "Separator": [
+      "layout"
+    ],
+    "UiSchedule": ["activity"],
+    "SettingsCommit": [
+      "settings"
+    ],
+    "SideNavigation": [
+      "navigation"
+    ],
+    "SmoothScroll": [
+      "scroll"
+    ],
+    "Surface": [
+      "layout"
+    ],
+    "TaskProgress": [
+      "layout"
+    ],
+    "StatusBadge": [
+      "layout"
+    ],
+    "TextDragSelection": [
+      "document"
+    ],
+    "TextInput": [
+      "text"
+    ],
+    "TileThumbnails": [
+      "thumbnail"
+    ],
+    "TitleBarSettings": [
+      "settings"
+    ],
+    "TitleMenuBar": [
+      "title-menu"
+    ],
+    "TitleStatus": [
+      "monitor"
+    ],
+    "UpdateCard": [
+      "command",
+      "settings"
+    ],
+    "VersionHistoryMenu": [
+      "menu-list"
+    ],
+    "WrapLayout": [
+      "layout"
+    ],
+    "WrappedTextInput": [
+      "wrapped-text"
+    ],
+    "ItemAttention": [
+      "files"
+    ],
+    "FileRowActions": [
+      "file-row-actions"
+    ],
+    "FileStartupSnapshot": [
+      "files"
+    ],
+    "TitleTabBar": [
+      "title-tabs"
+    ],
+    "FileDocumentPreview": [
+      "document-preview"
+    ],
+    "ImageView": [
+      "image-view"
+    ],
+    "FileBusyResolution": [
+      "dialog"
+    ],
+    "EntrySlide": [
+      "entry-slide"
+    ]
+  },
+  "event_routes": {
+    "nodes/node_canvas_input.cpp": {
+      "profile": "image-view", "reason": "节点画布把滚轮交给 PointerInput，按场景坐标命中节点、端口与连线。",
+      "inventory": {"events":{"KeyPress":1,"MouseButtonPress":1,"MouseButtonRelease":1,"MouseMove":1,"Resize":1,"ToolTip":1},"handlers":{"event":1,"eventFilter":1,"keyPressEvent":1,"leaveEvent":1,"mouseDoubleClickEvent":1,"mouseMoveEvent":1,"mousePressEvent":1,"mouseReleaseEvent":1,"wheelEvent":1}}
+    },
+    "nodes/node_workspace.cpp": {
+      "profile":"splitter", "reason":"参数栏分隔条双击恢复默认宽度，拖动由共享分隔条处理。",
+      "inventory":{"events":{"MouseButtonDblClick":1},"handlers":{"eventFilter":1}}
+    },
+    "pages/mattebox_compare_canvas.h": {
+      "profile":"image-view", "reason":"查看器按图像坐标拖动提示和对比线。粗选画布聚焦时删除选中点、撤销交给工作区，滚轮交给 PointerInput。",
+      "inventory":{"events":{},"handlers":{"dragEnterEvent":1,"dropEvent":1,"keyPressEvent":1,"mouseMoveEvent":1,"mousePressEvent":1,"mouseReleaseEvent":1,"wheelEvent":1}}
+    },
+    "pages/mattebox_compare_viewer.cpp": {
+      "profile":"image-view", "reason":"画布调整大小时重新放置工具条，外框接收素材拖放。",
+      "inventory":{"events":{"Resize":1},"handlers":{"dragEnterEvent":1,"dropEvent":1,"eventFilter":1}}
+    },
+    "pages/mattebox_number_drag.cpp": {
+      "profile":"adjustment", "reason":"拖动参数名时将步长换算交给数值控件，退出编辑时撤销临时状态。",
+      "inventory":{"events":{"FocusOut":1,"KeyPress":2,"MouseButtonPress":1,"MouseButtonRelease":1,"MouseMove":1,"Move":1,"Resize":1},"handlers":{"eventFilter":1}}
+    },
+    "pages/mattebox_page_switch.cpp": {
+      "profile":"checkbox", "reason":"开关指针与键盘共用同一个选中状态。",
+      "inventory":{"events":{},"handlers":{"keyPressEvent":1,"mousePressEvent":1}}
+    },
+    "pages/mattebox_param_card.cpp": {
+      "profile":"layout", "reason":"参数卡随宿主启用状态更新说明。",
+      "inventory":{"events":{"EnabledChange":1},"handlers":{"eventFilter":1}}
+    },
+    "pages/mattebox_preview_label.cpp": {
+      "profile":"image-view", "reason":"预览标签仅换算图像点位并通知宿主。",
+      "inventory":{"events":{},"handlers":{"mousePressEvent":1}}
+    },
+    "pages/mattebox_timeline_bar.cpp": {
+      "profile":"adjustment", "reason":"时间尺拖动修改帧号和范围，数值输入沿用 NumberInput。",
+      "inventory":{"events":{"FocusIn":1},"handlers":{"eventFilter":1,"mouseMoveEvent":1,"mousePressEvent":1,"mouseReleaseEvent":1}}
+    },
+    "windows/mattebox_shortcuts.cpp": {
+      "profile":"command", "reason":"编辑状态下保留输入控件快捷键，其他命令由窗口统一分发。",
+      "inventory":{"events":{"ShortcutOverride":1},"handlers":{"eventFilter":1}}
+    },
+    "controls/folder_tab_hint.cpp": {
+      "profile": "folder-tab-hint",
+      "reason": "Dirty geometry observation only; current visible folder geometry is selected on the next viewport paint. No mouse/key events, polling timer, model mutation or private selection owner.",
+      "inventory": {
+        "events": {
+          "Resize": 1,
+          "Show": 1,
+          "LayoutRequest": 1,
+          "Hide": 1,
+          "Paint": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      }
+    },
+    "controls/action_button.cpp": {
+      "inventory": {
+        "events": {
+          "DynamicPropertyChange": 1,
+          "EnabledChange": 3,
+          "Enter": 2,
+          "FocusIn": 2,
+          "FocusOut": 3,
+          "Hide": 9,
+          "KeyPress": 3,
+          "Leave": 3,
+          "MouseButtonDblClick": 2,
+          "MouseButtonPress": 3,
+          "MouseButtonRelease": 2,
+          "MouseMove": 2,
+          "Move": 4,
+          "Paint": 1,
+          "ParentAboutToChange": 2,
+          "Resize": 4,
+          "Show": 4,
+          "UngrabMouse": 2,
+          "WindowDeactivate": 3
+        },
+        "handlers": {
+          "event": 1,
+          "eventFilter": 1
+        }
+      },
+      "profile": "command",
+      "reason": "ActionButton keeps native activation. Avatar mode observes its existing paint host and layout parent for glow and shared status pulse; geometry and visibility events update or retire the pulse without consuming events or extending the click target. Reparenting detaches the host."
+    },
+    "controls/activity_sweep.cpp": {
+      "inventory": {
+        "events": {
+          "Hide": 1,
+          "Move": 1,
+          "Paint": 1,
+          "Resize": 1,
+          "Show": 1,
+          "WindowStateChange": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "activity",
+      "reason": "Registered ActivitySweep adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/app_dialog.cpp": {
+      "inventory": {
+        "events": {
+          "ContextMenu": 1,
+          "DragEnter": 1,
+          "DragMove": 1,
+          "Drop": 1,
+          "Hide": 2,
+          "InputMethod": 1,
+          "KeyPress": 2,
+          "KeyRelease": 1,
+          "LayoutRequest": 1,
+          "MouseButtonDblClick": 1,
+          "MouseButtonPress": 1,
+          "MouseButtonRelease": 1,
+          "MouseMove": 1,
+          "Move": 1,
+          "PaletteChange": 1,
+          "Resize": 1,
+          "Shortcut": 1,
+          "ShortcutOverride": 2,
+          "TabletMove": 1,
+          "TabletPress": 1,
+          "TabletRelease": 1,
+          "TouchBegin": 1,
+          "TouchEnd": 1,
+          "TouchUpdate": 1,
+          "Wheel": 1
+        },
+        "handlers": {
+          "dragEnterEvent": 1,
+          "dropEvent": 1,
+          "eventFilter": 2,
+          "mousePressEvent": 1
+        }
+      },
+      "profile": "dialog",
+      "reason": "Shared AppDialog owns local single-file drag admission and chooser delivery. Suffix/URL checks are metadata-only; completion retires the view before invoking import. Progress dismissal is distinct from explicit cancellation. Active file-selection leases block input only for the requesting window without changing its palette. The lease retires synchronously before callback delivery; unrelated windows and repainting remain live."
+    },
+    "controls/app_menu.cpp": {
+      "inventory": {
+        "events": {
+          "ActionAdded": 1,
+          "ActionChanged": 1,
+          "Close": 1,
+          "ContextMenu": 2,
+          "Enter": 1,
+          "Hide": 1,
+          "InputMethod": 3,
+          "InputMethodQuery": 2,
+          "KeyPress": 7,
+          "KeyRelease": 2,
+          "LayoutRequest": 4,
+          "Leave": 1,
+          "MouseButtonDblClick": 2,
+          "MouseButtonPress": 7,
+          "MouseButtonRelease": 3,
+          "MouseMove": 3,
+          "Move": 3,
+          "Resize": 3,
+          "ShortcutOverride": 2,
+          "Wheel": 1,
+          "WindowDeactivate": 1
+        },
+        "handlers": {
+          "dragEnterEvent": 1,
+          "dragLeaveEvent": 1,
+          "dragMoveEvent": 1,
+          "dropEvent": 1,
+          "event": 1,
+          "eventFilter": 3,
+          "hideEvent": 1,
+          "leaveEvent": 1,
+          "mouseDoubleClickEvent": 1,
+          "mouseMoveEvent": 1,
+          "mousePressEvent": 1,
+          "mouseReleaseEvent": 1
+        }
+      },
+      "profile": "menu",
+      "reason": "Only the active popup native delivery forwards external editing. Outside right press retires the popup and enters the host QWidgetWindow so Qt synthesizes the text context menu itself; tests must not manufacture ContextMenu events."
+    },
+    "controls/app_toast.cpp": {
+      "inventory": {
+        "events": {
+          "Enter": 1,
+          "Hide": 2,
+          "KeyRelease": 1,
+          "Leave": 1,
+          "MouseButtonRelease": 1,
+          "Move": 1,
+          "PaletteChange": 1,
+          "Resize": 1,
+          "ScreenChangeInternal": 1
+        },
+        "handlers": {
+          "eventFilter": 2
+        }
+      },
+      "profile": "toast",
+      "reason": "Registered AppToast adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/app_tool_tip.cpp": {
+      "inventory": {
+        "events": {
+          "Enter": 2,
+          "Hide": 1,
+          "KeyPress": 1,
+          "Leave": 1,
+          "MouseButtonPress": 1,
+          "MouseMove": 2,
+          "Move": 1,
+          "Resize": 1,
+          "ToolTip": 1,
+          "Wheel": 1,
+          "WindowDeactivate": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "tooltip",
+      "reason": "Registered AppToolTip adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/color_wheel.cpp": {
+      "inventory": {
+        "events": {},
+        "handlers": {
+          "keyPressEvent": 1,
+          "leaveEvent": 1,
+          "mouseMoveEvent": 1,
+          "mousePressEvent": 1,
+          "mouseReleaseEvent": 1
+        }
+      },
+      "profile": "color",
+      "reason": "Registered ColorWheel adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/file_bookmarks_menu.cpp": {
+      "inventory": {
+        "events": {
+          "KeyPress": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "menu-list",
+      "reason": "Registered FileBookmarksMenu adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/file_browser.cpp": {
+      "inventory": {
+        "events": {
+          "ContextMenu": 1,
+          "Hide": 1,
+          "KeyPress": 3,
+          "MouseButtonDblClick": 1,
+          "MouseButtonPress": 6,
+          "MouseButtonRelease": 5,
+          "Paint": 1,
+          "ShortcutOverride": 2,
+          "Show": 1
+        },
+        "handlers": {
+          "eventFilter": 1,
+          "mousePressEvent": 1,
+          "mouseReleaseEvent": 1
+        }
+      },
+      "profile": "files",
+      "reason": "FileBrowser separates requested navigation from retained presentation; direct view input supersedes pending navigation before selection or commands can target another directory. A live tab can start root verification early while its receipt waits for the retained first frame; Show completes verification and Hide releases a held receipt asynchronously after the view disappears. Middle-button press, double-click press and release admit only the same surviving folder identity and emit the shared tab request; no native execution or left-selection replay. Right-button viewport press and keyboard menu keys publish non-consuming context-preparation notifications before the existing context menu event; FilesPage owns bounded discovery and context identity."
+    },
+    "controls/file_browser_tabs.cpp": {
+      "inventory": {
+        "events": {
+          "Paint": 2,
+          "Resize": 1
+        },
+        "handlers": {
+          "hideEvent": 1
+        }
+      },
+      "profile": "files",
+      "reason": "FileBrowser owns the existing viewport event filter. The tab presentation tracker marks resize dirty, reports a populated mismatched directory root once per view, and observes a paint when navigation and restoration are settled; it emits a notification without consuming the event. View-bound connections retire with the active view, and WindowFolderTabs owns the single queued capture with browser, view and activation-generation checks. Show and hide delegate to QWidget and only admit or retire unsupported-directory background monitoring; no pointer, selection, focus or layout event is intercepted."
+    },
+    "controls/file_drag_source.cpp": {
+      "inventory": {
+        "events": {
+          "Hide": 1,
+          "MouseButtonRelease": 1,
+          "MouseMove": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "files",
+      "reason": "FileDragSource owns one Windows native activation filter and one application-wide Qt completion route for live file views. Only an inactive, locally hit file-row left press defers activation; the window-wide move/release route survives capture rerouting and foreground-handle transitions, always activates a below-threshold release, and retires on drag, replacement or hide. Buttons, blank viewports, previews and overlays retain normal Windows press activation."
+    },
+    "controls/file_drop.cpp": {
+      "inventory": {
+        "events": {
+          "DragEnter": 8,
+          "DragLeave": 2,
+          "DragMove": 3,
+          "Drop": 7,
+          "Hide": 1,
+          "WindowDeactivate": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "files",
+      "reason": "Registered FileDrop adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/file_table.cpp": {
+      "inventory": {
+        "events": {
+          "Leave": 1,
+          "MouseButtonPress": 1
+        },
+        "handlers": {
+          "hideEvent": 1,
+          "leaveEvent": 1,
+          "mouseDoubleClickEvent": 1,
+          "mouseMoveEvent": 1,
+          "mousePressEvent": 1,
+          "startDrag": 1
+        }
+      },
+      "profile": "files",
+      "reason": "Registered FileTable adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/file_tiles.cpp": {
+      "inventory": {
+        "events": {
+          "MouseButtonPress": 1
+        },
+        "handlers": {
+          "hideEvent": 1,
+          "startDrag": 1
+        }
+      },
+      "profile": "files",
+      "reason": "Registered FileTiles adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/file_tree.cpp": {
+      "inventory": {
+        "events": {
+          "MouseButtonPress": 1
+        },
+        "handlers": {
+          "leaveEvent": 1,
+          "mouseMoveEvent": 1,
+          "mousePressEvent": 1,
+          "startDrag": 1
+        }
+      },
+      "profile": "files",
+      "reason": "Registered FileTree adapter; native delegation and lifecycle are declared by its capability profile. Pointer disclosure restores the shared native animation owner before delegating to QTreeView; restoration transactions continue to suppress animation explicitly."
+    },
+    "controls/file_viewport_fade.cpp": {
+      "inventory": {
+        "events": {
+          "DynamicPropertyChange": 1,
+          "Hide": 4,
+          "HoverEnter": 1,
+          "HoverLeave": 1,
+          "HoverMove": 1,
+          "MouseButtonPress": 2,
+          "MouseButtonRelease": 1,
+          "MouseMove": 2,
+          "LayoutRequest": 1,
+          "Move": 2,
+          "Paint": 1,
+          "Resize": 3,
+          "Show": 2
+        },
+        "handlers": {
+          "eventFilter": 2
+        }
+      },
+      "profile": "files",
+      "reason": "Masks are passive. Bare footer hits use the actual viewport index and SelectionBand click routing. Footer children and covering widgets retain their input. Internal viewport extension is guarded against recursive layout."
+    },
+    "controls/icon_gallery.cpp": {
+      "inventory": {
+        "events": {},
+        "handlers": {
+          "keyPressEvent": 1,
+          "leaveEvent": 1,
+          "mouseMoveEvent": 1,
+          "mousePressEvent": 1,
+          "mouseReleaseEvent": 1
+        }
+      },
+      "profile": "gallery",
+      "reason": "Registered IconGallery adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/markdown_view.cpp": {
+      "inventory": {
+        "events": {
+          "FontChange": 1,
+          "PaletteChange": 1,
+          "ShortcutOverride": 1
+        },
+        "handlers": {
+          "event": 1
+        }
+      },
+      "profile": "document",
+      "reason": "MarkdownView claims copy and select-all shortcut overrides only while focused, then delegates key handling and the shared context-menu copy command to QTextBrowser; other events remain native. DocumentPreviewTests::focusedPreviewCopyDoesNotInvokeFileCopy covers the file-action conflict."
+    },
+    "controls/menu_list.cpp": {
+      "inventory": {
+        "events": {
+          "Hide": 3,
+          "Leave": 1,
+          "MouseButtonPress": 2,
+          "MouseButtonRelease": 2
+        },
+        "handlers": {
+          "eventFilter": 1,
+          "hideEvent": 1,
+          "keyPressEvent": 1,
+          "mouseDoubleClickEvent": 1,
+          "mouseMoveEvent": 1,
+          "mousePressEvent": 2,
+          "mouseReleaseEvent": 1,
+          "startDrag": 1
+        }
+      },
+      "profile": "menu-list",
+      "reason": "Registered MenuList adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/navigation_splitter.cpp": {
+      "inventory": {
+        "events": {},
+        "handlers": {
+          "hideEvent": 1,
+          "leaveEvent": 1,
+          "mousePressEvent": 1,
+          "mouseReleaseEvent": 1
+        }
+      },
+      "profile": "splitter",
+      "reason": "NavigationSplitter delegates pointer handling to its splitter profile and flushes a pending sidebar preference on hide before delegating to QSplitter."
+    },
+    "controls/notice_tip.cpp": {
+      "inventory": {
+        "events": {
+          "Hide": 1,
+          "Move": 1,
+          "Paint": 1,
+          "Resize": 1,
+          "Show": 1,
+          "WindowStateChange": 1
+        },
+        "handlers": {
+          "eventFilter": 1,
+          "mouseReleaseEvent": 1
+        }
+      },
+      "profile": "notice",
+      "reason": "Registered NoticeTip adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/option_select.cpp": {
+      "inventory": {
+        "events": {},
+        "handlers": {
+          "hideEvent": 1
+        }
+      },
+      "profile": "adjustment",
+      "reason": "Registered OptionSelect adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/path_bar.cpp": {
+      "inventory": {
+        "events": {
+          "FocusOut": 1,
+          "Hide": 1,
+          "KeyPress": 1,
+          "MouseButtonPress": 3,
+          "Show": 1,
+          "ToolTip": 2,
+          "ContextMenu": 1,
+          "MouseButtonRelease": 1
+        },
+        "handlers": {
+          "event": 1,
+          "eventFilter": 1
+        }
+      },
+      "profile": "path",
+      "reason": "PathBar owns identity-bound breadcrumb context menus; AppMenu and ActionButton exist only during the requested popup. Middle-button press/release admits only the same surviving folder identity and emits the shared tab request; no native execution or left-selection replay."
+    },
+    "controls/pointer_input.cpp": {
+      "inventory": {
+        "events": {
+          "DragEnter": 1,
+          "DragMove": 1,
+          "Drop": 1,
+          "EnabledChange": 1,
+          "Hide": 1,
+          "MouseMove": 1,
+          "UngrabMouse": 1,
+          "Wheel": 1,
+          "WindowDeactivate": 1
+        },
+        "handlers": {
+          "eventFilter": 3
+        }
+      },
+      "profile": "files",
+      "reason": "PointerInput is the shared adapter for file gestures and opt-in normalized Ctrl-wheel zoom. Each binding is child-owned and retires with its consumer; native scrolling remains delegated to Qt."
+    },
+    "controls/popup_surface.cpp": {
+      "inventory": {
+        "events": {
+          "EnabledChange": 1,
+          "Enter": 2,
+          "Hide": 2,
+          "KeyPress": 1,
+          "Leave": 2,
+          "MouseButtonDblClick": 1,
+          "MouseButtonPress": 5,
+          "MouseButtonRelease": 2,
+          "MouseMove": 2,
+          "Move": 3,
+          "Resize": 3,
+          "Show": 2
+        },
+        "handlers": {
+          "eventFilter": 2
+        }
+      },
+      "profile": "menu",
+      "reason": "PopupSurface tracks weak entries for visible interactive blockers and retires them on hide. Shared input outline motion follows this same hover/occlusion owner, and disabling retargets the transient motion. After native sizing, hover reconciles on client movement, a new press, or an enter matching the physically moved cursor; forwarded events, held motion and empty shadow regions cannot claim it. Native capture and pending reconciliation each retain one weak host identity; passive tips retain transparent input."
+    },
+    "controls/release_notes_view.cpp": {
+      "inventory": {
+        "events": {
+          "FontChange": 1,
+          "PaletteChange": 1
+        },
+        "handlers": {
+          "mouseReleaseEvent": 1
+        }
+      },
+      "profile": "document",
+      "reason": "Registered ReleaseNotesView adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/scale_slider.cpp": {
+      "inventory": {
+        "events": {
+          "HoverEnter": 1,
+          "HoverLeave": 1,
+          "HoverMove": 1,
+          "ToolTip": 1,
+          "ToolTipChange": 1
+        },
+        "handlers": {
+          "event": 1,
+          "mouseMoveEvent": 1,
+          "mousePressEvent": 1,
+          "mouseReleaseEvent": 1
+        }
+      },
+      "profile": "adjustment",
+      "reason": "Registered ScaleSlider adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/scroll_style.cpp": {
+      "inventory": {
+        "events": {
+          "Enter": 1,
+          "Hide": 3,
+          "Leave": 3,
+          "MouseButtonPress": 2,
+          "MouseButtonRelease": 3,
+          "MouseMove": 1,
+          "UngrabMouse": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "scroll",
+      "reason": "Floating bars resolve overlapping native controls without changing geometry or paint. Release forwards the original click; platform-threshold left dragging cancels the button release outside its bounds and hands a thumb-centred press plus delta to the real QScrollBar. Hover uses the same resolver as PopupSurface; hide cancels held state, guarded references survive target retirement."
+    },
+    "controls/segmented_control.cpp": {
+      "inventory": {
+        "events": {
+          "KeyPress": 1
+        },
+        "handlers": {
+          "eventFilter": 1,
+          "hideEvent": 1
+        }
+      },
+      "profile": "command",
+      "reason": "Registered SegmentedControl adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/selectable_label.cpp": {
+      "inventory": {
+        "events": {},
+        "handlers": {
+          "hideEvent": 1,
+          "mouseDoubleClickEvent": 1,
+          "mousePressEvent": 1
+        }
+      },
+      "profile": "document",
+      "reason": "SelectableLabel delegates painting and selection to QLabel. Demand-configured catalogue captions activate that same native selection controller on their first press, double-click or shared context menu; TextDragSelection then continues the press without a second selection owner."
+    },
+    "controls/selection_band.cpp": {
+      "inventory": {
+        "events": {
+          "Hide": 2,
+          "KeyPress": 3,
+          "Leave": 3,
+          "MouseButtonDblClick": 2,
+          "MouseButtonPress": 4,
+          "MouseButtonRelease": 5,
+          "MouseMove": 5,
+          "Resize": 1,
+          "UngrabMouse": 1,
+          "WindowDeactivate": 1,
+          "Paint": 1,
+          "Show": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "files",
+      "reason": "Registered SelectionBand adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/selection_band.h": {
+      "inventory": {
+        "events": {
+          "MouseButtonPress": 1,
+          "Type": 1
+        },
+        "handlers": {}
+      },
+      "profile": "files",
+      "reason": "Registered SelectionBand adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/settings_commit.h": {
+      "inventory": {
+        "events": {
+          "Hide": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "settings",
+      "reason": "Registered SettingsCommit adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/side_navigation.cpp": {
+      "inventory": {
+        "events": {
+          "Enter": 1,
+          "Leave": 1
+        },
+        "handlers": {
+          "event": 1,
+          "hideEvent": 1
+        }
+      },
+      "profile": "navigation",
+      "reason": "Registered SideNavigation adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/smooth_scroll.cpp": {
+      "inventory": {
+        "events": {
+          "Hide": 1,
+          "KeyPress": 2,
+          "MouseButtonPress": 1,
+          "Wheel": 2
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "scroll",
+      "reason": "SmoothScroll owns wheel, keyboard and scrollbar user intent, publishes it before value changes, and distinguishes it from programmatic layout/range updates; FileBrowser only records restoration state through this public capability."
+    },
+    "controls/starfield_widget.cpp": {
+      "profile": "starfield-scene",
+      "reason": "Paint-only activity overlay follows its host geometry and observes pointer motion for parallax without handling or consuming input. The form delegates input and activation to TextInput and ActionButton.",
+      "inventory": {
+        "events": {
+          "MouseButtonPress": 1,
+          "MouseButtonRelease": 1,
+          "MouseMove": 1,
+          "Resize": 1,
+          "WindowDeactivate": 1,
+          "WindowStateChange": 1
+        },
+        "handlers": {
+          "eventFilter": 1,
+          "hideEvent": 1
+        }
+      }
+    },
+    "controls/surface.cpp": {
+      "inventory": {
+        "events": {
+          "ChildAdded": 1,
+          "Destroy": 1,
+          "EnabledChange": 1,
+          "Enter": 2,
+          "Leave": 2,
+          "Hide": 5,
+          "MouseMove": 1,
+          "Move": 2,
+          "ParentAboutToChange": 1,
+          "ParentChange": 1,
+          "Resize": 2,
+          "Show": 2,
+          "ZOrderChange": 1
+        },
+        "handlers": {
+          "event": 1,
+          "eventFilter": 2
+        }
+      },
+      "profile": "layout",
+      "reason": "SurfaceElevation owns shadow geometry. SurfacePerspective observes descendant pointer motion without consuming input. Surface section disclosure settles on hide and leaves scroll anchoring to SmoothScroll. FeatureControlsTests covers perspective lifetime and disclosure geometry, reversal and hide."
+    },
+    "controls/text_drag_selection.cpp": {
+      "inventory": {
+        "events": {
+          "FocusOut": 1,
+          "Hide": 1,
+          "MouseButtonDblClick": 1,
+          "MouseButtonPress": 1,
+          "MouseButtonRelease": 1,
+          "MouseMove": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "document",
+      "reason": "Registered TextDragSelection adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/number_input.h": {
+      "inventory": {
+        "events": {},
+        "handlers": {
+          "keyPressEvent": 1
+        }
+      },
+      "profile": "text",
+      "reason": "NumberInput forwards focused vertical caret keys to the shared TextInput owner, while QSpinBox retains numeric validation, wheel adjustment and unrelated native keys. Native input methods receive composition first; delivered candidate arrows do not reach numeric stepping."
+    },
+    "controls/text_input.cpp": {
+      "inventory": {
+        "events": {
+          "DragEnter": 1,
+          "DragMove": 1,
+          "Drop": 2,
+          "EnabledChange": 1,
+          "FontChange": 1,
+          "Hide": 1,
+          "LayoutDirectionChange": 1,
+          "ReadOnlyChange": 1,
+          "StyleChange": 1
+        },
+        "handlers": {
+          "eventFilter": 1,
+          "focusInEvent": 1,
+          "hideEvent": 1,
+          "keyPressEvent": 1
+        }
+      },
+      "profile": "text",
+      "reason": "Registered TextInput adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/title_menu_bar.cpp": {
+      "inventory": {
+        "events": {
+          "MouseButtonDblClick": 1,
+          "MouseButtonPress": 2,
+          "MouseButtonRelease": 2,
+          "MouseMove": 1,
+          "UngrabMouse": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "title-menu",
+      "reason": "Registered TitleMenuBar adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "pages/console_page.cpp": {
+      "inventory": {"events": {"WindowStateChange": 1}, "handlers": {"eventFilter": 1, "hideEvent": 1}},
+      "profile": "monitor",
+      "reason": "ConsolePage forwards visible and minimized state to the shared ResourceMonitor and cancels shared preview demand on hide; no private input or paint owner."
+    },
+    "controls/title_status.cpp": {
+      "inventory": {
+        "events": {
+          "WindowStateChange": 1
+        },
+        "handlers": {
+          "eventFilter": 1,
+          "hideEvent": 1
+        }
+      },
+      "profile": "monitor",
+      "reason": "Registered TitleStatus adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "controls/wrapped_text_input.cpp": {
+      "inventory": {
+        "events": {},
+        "handlers": {
+          "focusInEvent": 1,
+          "keyPressEvent": 1
+        }
+      },
+      "profile": "wrapped-text",
+      "reason": "Registered WrappedTextInput adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "delegates/file_delegate.cpp": {
+      "inventory": {
+        "events": {
+          "Destroy": 1,
+          "Hide": 1,
+          "MouseButtonRelease": 1,
+          "Paint": 1,
+          "Resize": 1,
+          "Show": 2,
+          "WindowStateChange": 1
+        },
+        "handlers": {
+          "eventFilter": 1,
+          "startDrag": 1
+        }
+      },
+      "profile": "files",
+      "reason": "FileDelegate observes viewport and host lifecycle without consuming native events. Hide or destruction retires only that view's icon demand; show, resize and window-state changes queue a coalesced viewport refresh. Paint checks only whether the model, root, zoom or DPR changed; scroll bars, tree expansion, model layout and row/data signals schedule the same full-visible-region collection. FileTiles enumerates actual visible grid items, tree walks expanded visible rows and table inspects viewport rows. SystemFileIcons owns shared demand and per-view cancellation; existing Qt input, drag, selection and editor handling remain with the files profile. Explicit hidden restored-projection preparation is retained through model and layout updates until show, hide, minimization or destruction; only SystemFileIcons owns and bounds its non-blocking artwork demands. Ordinary hidden views still retire demand and never begin prefetch."
+    },
+    "theme/application_branding.cpp": {
+      "inventory": {
+        "events": {
+          "PlatformSurface": 1,
+          "Show": 1,
+          "WinIdChange": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "layout",
+      "reason": "Registered theme/application_branding.cpp adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "theme/theme.cpp": {
+      "inventory": {
+        "events": {
+          "FocusOut": 1,
+          "Hide": 1,
+          "MouseButtonPress": 1,
+          "Wheel": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "adjustment",
+      "reason": "Registered theme/theme.cpp adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "theme/theme_appearance.cpp": {
+      "inventory": {
+        "events": {
+          "Type": 1,
+          "registerEventType": 1
+        },
+        "handlers": {
+          "event": 1
+        }
+      },
+      "profile": "layout",
+      "reason": "Registered theme/theme_appearance.cpp adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "theme/theme_transition.cpp": {
+      "inventory": {
+        "events": {
+          "Hide": 1,
+          "Resize": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "layout",
+      "reason": "Registered theme/theme_transition.cpp adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "windows/application_window_policy.cpp": {
+      "inventory": {
+        "events": {
+          "Close": 1,
+          "Hide": 1,
+          "Show": 1,
+          "WindowStateChange": 1
+        },
+        "handlers": {
+          "eventFilter": 2
+        }
+      },
+      "profile": "layout",
+      "reason": "Application presentation owns startup and taskbar/tray bounded update suspension. SavedStateShow cancels on Hide, restores update state and uses TemplateWindow cached readiness; policy restore uses QObject lifetime and generation guards. No native directory wait or new input dispatch is introduced."
+    },
+    "windows/child_window_host.cpp": {
+      "inventory": {
+        "events": {
+          "Close": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "layout",
+      "reason": "Registered windows/child_window_host.cpp adapter; native delegation and lifecycle are declared by its capability profile."
+    },
+    "windows/template_window.cpp": {
+      "inventory": {
+        "events": {
+          "Show": 1,
+          "UpdateRequest": 1
+        },
+        "handlers": {
+          "event": 1
+        }
+      },
+      "profile": "layout",
+      "reason": "TemplateWindow delegates update suspension to ApplicationWindowPolicy and coordinates one cached-presentation request. Context replacement queues readiness recheck, suspension cancels the request, and layout activates before viewport/DPR preparation. Ordinary Show/UpdateRequest ownership remains shared."
+    },
+    "controls/item_attention.cpp": {
+      "profile": "files",
+      "reason": "One temporary public reveal/attention lifetime retires on viewport hide and native model reset.",
+      "inventory": {
+        "events": {
+          "Hide": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      }
+    },
+    "controls/file_row_actions.cpp": {
+      "inventory": {
+        "events": {
+          "Hide": 2,
+          "KeyPress": 1,
+          "MouseButtonPress": 2,
+          "MouseMove": 2,
+          "Resize": 1,
+          "WindowDeactivate": 1,
+          "Enter": 1,
+          "MouseButtonRelease": 1,
+          "Show": 1,
+          "ChildPolished": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "file-row-actions",
+      "reason": "A visible view binds one shared pointer/gesture route; only its visible row binds command/model observers. Native-window command motion and completion reconcile the actual pointer identity."
+    },
+    "windows/file_shell_registration.cpp": {
+      "inventory": {
+        "events": {
+          "Show": 1,
+          "ParentChange": 1,
+          "Hide": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "shell-window",
+      "reason": "One optional file-window registration owner supervises a disposable STA host; native callbacks carry copied identities and generation-checked selection."
+    },
+    "controls/smooth_scroll_menu.cpp": {
+      "inventory": {
+        "events": {
+          "Wheel": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "scroll",
+      "reason": "Menu-specific SmoothScroll adapter is linked with AppMenu in frame_ui; it forwards the wheel to an ancestor menu using the same scroll owner and no duplicate motion state."
+    },
+    "windows/window_folder_tabs.cpp": {
+      "profile": "title-tabs",
+      "reason": "WindowFolderTabs observes geometry and visibility for the shared caption Surface. Its tab ContextMenu route uses AppMenu and the existing generation guard to select one source descriptor or all descriptors. The main session admits and persists the bounded metadata before source retirement. FramelessWindow owns the generic native title-menu action. Popup lifetime stays with AppMenu. FolderTabsTests::independentTabsMergeIndividuallyAndAsOneWindow exercises selection, native title command and retirement.",
+      "inventory": {
+        "events": {
+          "ContextMenu": 1,
+          "Move": 1,
+          "Resize": 1,
+          "Show": 1,
+          "Hide": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      }
+    },
+    "controls/title_tab_bar.cpp": {
+      "profile": "title-tabs",
+      "reason": "One explicit tab selection/reorder/native-move transaction and pooled command drag arbitration. A left-pointer tab activation is identified only during its synchronous selection signal; the owning tab transaction may focus the committed file view if the active window and original focus still match. Keyboard navigation, drag-hover activation and background restoration do not transfer focus. Locked blank-header drags and double-click/system-menu actions delegate to the existing frameless host. Middle-button close requires the same tab on press and release. Enter and leave track the tab boundary; geometry observers of the bound card ancestors update the common strip origin without pointer input. Move/resize/show/hide/layout events only synchronize geometry, never activate or synthesize input. firstTabMeetsExpandedSidebarCard exercises width changes without hover. Hide/deactivate/ungrab cancels pointer state. Keyboard selection and close share the same owner.",
+      "inventory": {
+        "events": {
+          "MouseButtonPress": 1,
+          "MouseButtonRelease": 1,
+          "MouseMove": 1,
+          "UngrabMouse": 2,
+          "Hide": 2,
+          "WindowDeactivate": 1,
+          "WindowStateChange": 1,
+          "Enter": 1,
+          "Move": 1,
+          "Resize": 1,
+          "Show": 1,
+          "LayoutRequest": 1
+        },
+        "handlers": {
+          "eventFilter": 1,
+          "leaveEvent": 1,
+          "mouseMoveEvent": 1,
+          "mousePressEvent": 1,
+          "mouseReleaseEvent": 1,
+          "mouseDoubleClickEvent": 1,
+          "event": 1,
+          "keyPressEvent": 1,
+          "wheelEvent": 1,
+          "dragEnterEvent": 1,
+          "dragMoveEvent": 1,
+          "dragLeaveEvent": 1,
+          "dropEvent": 1
+        }
+      }
+    },
+    "controls/file_document_preview.cpp": {
+      "inventory": {
+        "events": {
+          "Hide": 1,
+          "MouseButtonPress": 1,
+          "MouseButtonRelease": 1,
+          "MouseMove": 1,
+          "Move": 2,
+          "Resize": 2,
+          "Show": 2
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "document-preview",
+      "reason": "FileBrowser preview controller uses ActionButton activation, MarkdownView native text selection, PointerInput DragGesture threshold/cancellation for the resizing boundary and one bounded host-relative geometry transaction; hide retires work and content."
+    },
+    "controls/image_view.cpp": {
+      "inventory": {
+        "events": {
+          "DevicePixelRatioChange": 1,
+          "Resize": 1
+        },
+        "handlers": {
+          "event": 1,
+          "mouseMoveEvent": 1,
+          "mousePressEvent": 1,
+          "mouseReleaseEvent": 1,
+          "wheelEvent": 1
+        }
+      },
+      "profile": "image-view",
+      "reason": "One shared transformed-raster canvas; native input delivery, public PointerInput drag/cancellation and AppMenu commands. Resize and DPR events delegate to QWidget first, then use the existing detail request to meet physical display demand; fit remains fit across detail replacement. No custom timer, raster cache or capture backend."
+    },
+    "controls/entry_slide.cpp": {
+      "inventory": {
+        "events": {
+          "Hide": 1,
+          "Resize": 1
+        },
+        "handlers": {
+          "eventFilter": 1
+        }
+      },
+      "profile": "entry-slide",
+      "reason": "The transient overlay observes only parent resizing and hide for bounded retirement."
+    }
+  },
+  "profiles": {
+    "folder-tab-hint": {
+      "capabilities": {
+        "input": {
+          "not_applicable": true,
+          "reason": "The hint observes visible geometry and never captures folder input."
+        },
+        "activation": {
+          "owner": "FileBrowser",
+          "backend": "public",
+          "reason": "Only a successful shared folder-tab entry completes the corresponding persisted hint family."
+        },
+        "selection": {
+          "owner": "FileBrowser",
+          "backend": "public",
+          "reason": "Existing visible indexes and folder roles determine the target without selection changes."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "The informational observer adds no drag route."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No editing surface."
+        },
+        "popup": {
+          "owner": "NoticeTip",
+          "backend": "public",
+          "reason": "The existing persistent informational popup owns presentation and local anchor geometry."
+        },
+        "layout": {
+          "owner": "FileBrowser",
+          "backend": "public",
+          "reason": "Current view/delegate geometry and menu rows determine a visible center-nearest folder."
+        },
+        "retirement": {
+          "owner": "QObject",
+          "backend": "qt-native",
+          "reason": "View/menu destruction and successful completion retire the observer and callout."
+        }
+      },
+      "evidence": [
+        {
+          "file": "dev/tests/folder_tabs_test.cpp",
+          "method": "firstUseHintsTrackVisibleFoldersAndRequireSuccessfulMiddleOpen",
+          "ctest": "folder_tabs_contract"
+        }
+      ]
+    },
+    "starfield-scene": {
+      "capabilities": {
+        "input": {
+          "not_applicable": true,
+          "reason": "Visual scene; native page input belongs to its public controls."
+        },
+        "activation": {
+          "owner": "ActionButton",
+          "backend": "public",
+          "reason": "The local demo command triggers warp through the shared button."
+        },
+        "selection": {
+          "not_applicable": true,
+          "reason": "Visual scene; native page input belongs to its public controls."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "Visual scene; native page input belongs to its public controls."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "Visual scene; native page input belongs to its public controls."
+        },
+        "popup": {
+          "not_applicable": true,
+          "reason": "Visual scene; native page input belongs to its public controls."
+        },
+        "retirement": {
+          "owner": "StarfieldWidget",
+          "backend": "public",
+          "reason": "Page exit and warp completion retire the scene and animation."
+        },
+        "layout": {
+          "owner": "StarfieldWidget",
+          "backend": "public",
+          "reason": "The overlay follows the host client geometry."
+        }
+      },
+      "evidence": [
+        {
+          "file": "dev/tests/application_behavior_test.cpp",
+          "method": "starfieldLoginRetiresOnPageExitAndWarpCompletion",
+          "ctest": "application_behavior_contract"
+        }
+      ]
+    },
+    "activity": {
+      "capabilities": {
+        "activation": {
+          "not_applicable": true,
+          "reason": "No independent activation behavior; Shared optional activity animation; no independent input."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; Shared optional activity animation; no independent input."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No independent edit behavior; Shared optional activity animation; no independent input."
+        },
+        "input": {
+          "not_applicable": true,
+          "reason": "No independent input behavior; Shared optional activity animation; no independent input."
+        },
+        "popup": {
+          "not_applicable": true,
+          "reason": "No independent popup behavior; Shared optional activity animation; no independent input."
+        },
+        "retirement": {
+          "backend": "public",
+          "owner": "ActivitySweep",
+          "reason": "One bounded animation stops when hidden."
+        },
+        "selection": {
+          "not_applicable": true,
+          "reason": "No independent selection behavior; Shared optional activity animation; no independent input."
+        },
+        "layout": {
+          "not_applicable": true,
+          "reason": "Non-widget rendering helper; its demonstrated carrier owns geometry."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "update_attention_contract",
+          "file": "dev/tests/update_attention_test.cpp",
+          "method": "sweepMovesClipsAndStopsWithoutVisibleConsumers"
+        }
+      ]
+    },
+    "adjustment": {
+      "capabilities": {
+        "activation": {
+          "backend": "qt-native",
+          "owner": "ScaleSlider",
+          "reason": "Value change is continuous; completion is separate from command activation."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; Public adjustment controls retain native range and wheel semantics."
+        },
+        "edit": {
+          "backend": "qt-native",
+          "owner": "NumberInput",
+          "reason": "Native numeric editor and range validation."
+        },
+        "input": {
+          "backend": "qt-native",
+          "owner": "ScaleSlider",
+          "reason": "Native range input with shared click-focus wheel policy. Hover over an inactive adjustment forwards wheel input to the containing scroll viewport."
+        },
+        "popup": {
+          "backend": "public",
+          "owner": "AppMenu",
+          "reason": "OptionSelect delegates choices to public menu content."
+        },
+        "retirement": {
+          "backend": "qt-native",
+          "owner": "QObject",
+          "reason": "QObject parent ownership; no retained hidden widget tree. Public adjustment controls retain native range and wheel semantics."
+        },
+        "selection": {
+          "not_applicable": true,
+          "reason": "No independent selection behavior; Public adjustment controls retain native range and wheel semantics."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "shared_feature_controls",
+          "file": "dev/tests/feature_controls_test.cpp",
+          "method": "inputVerticalArrowsUseTextBoundaries"
+        },
+        {
+          "ctest": "shared_control_lifetimes",
+          "file": "dev/tests/control_lifetime_test.cpp",
+          "method": "adjustmentWheelRequiresClickedFocusAndPointerInside"
+        },
+        {
+          "ctest": "shared_control_lifetimes",
+          "file": "dev/tests/control_lifetime_test.cpp",
+          "method": "optionCloseReopenAndSingleDispatch"
+        }
+      ]
+    },
+    "checkbox": {
+      "capabilities": {
+        "activation": {
+          "backend": "public",
+          "owner": "CheckBox",
+          "reason": "One QAction invocation after admitted release."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; ActionButton is the only command activation control."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No independent edit behavior; ActionButton is the only command activation control."
+        },
+        "input": {
+          "backend": "qt-native",
+          "owner": "CheckBox",
+          "reason": "Qt button input plus shared terminal cancellation."
+        },
+        "popup": {
+          "not_applicable": true,
+          "reason": "A checkbox has no independent popup; composites use AppMenu."
+        },
+        "retirement": {
+          "backend": "qt-native",
+          "owner": "QObject",
+          "reason": "QObject parent ownership; no retained hidden widget tree. ActionButton is the only command activation control."
+        },
+        "selection": {
+          "backend": "qt-native",
+          "owner": "CheckBox",
+          "reason": "QAction checked state remains distinct from hover/press."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "shared_control_lifetimes",
+          "file": "dev/tests/control_lifetime_test.cpp",
+          "method": "checkboxTrailingWhitespaceDoesNotToggle"
+        },
+        {
+          "ctest": "shared_control_lifetimes",
+          "file": "dev/tests/control_lifetime_test.cpp",
+          "method": "circularCheckVariantsAreDemonstratedAndInteractive"
+        }
+      ]
+    },
+    "color": {
+      "capabilities": {
+        "activation": {
+          "backend": "public",
+          "owner": "ColorWheel",
+          "reason": "Continuous picked values and explicit completed gesture."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; Direct continuous hue/saturation gesture, not a file drag."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No independent edit behavior; Direct continuous hue/saturation gesture, not a file drag."
+        },
+        "input": {
+          "backend": "public",
+          "owner": "PointerInput",
+          "reason": "Cancellation on hide/ungrab/deactivate/disable; ColorWheel owns disc hit geometry."
+        },
+        "popup": {
+          "not_applicable": true,
+          "reason": "No independent popup behavior; Direct continuous hue/saturation gesture, not a file drag."
+        },
+        "retirement": {
+          "backend": "public",
+          "owner": "PointerInput",
+          "reason": "Owned cancellation observer; no global cached wheel state."
+        },
+        "selection": {
+          "not_applicable": true,
+          "reason": "No independent selection behavior; Direct continuous hue/saturation gesture, not a file drag."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "shared_control_lifetimes",
+          "file": "dev/tests/control_lifetime_test.cpp",
+          "method": "customPointerControlsCancelThroughTheSharedInputOwner"
+        },
+        {
+          "ctest": "appearance_contract",
+          "file": "dev/tests/appearance_test.cpp",
+          "method": "wheelPreviewsBeforeReleaseAndCommitsFinalValue"
+        }
+      ]
+    },
+    "command": {
+      "capabilities": {
+        "activation": {
+          "backend": "public",
+          "owner": "ActionButton",
+          "reason": "One QAction invocation after admitted release."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; ActionButton is the only command activation control."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No independent edit behavior; ActionButton is the only command activation control."
+        },
+        "input": {
+          "backend": "qt-native",
+          "owner": "ActionButton",
+          "reason": "Qt button input plus shared terminal cancellation."
+        },
+        "popup": {
+          "backend": "public",
+          "owner": "PopupSurface",
+          "reason": "Anchor activation and actual pointer admission."
+        },
+        "retirement": {
+          "backend": "qt-native",
+          "owner": "QObject",
+          "reason": "QObject parent ownership; no retained hidden widget tree. ActionButton is the only command activation control."
+        },
+        "selection": {
+          "backend": "qt-native",
+          "owner": "ActionButton",
+          "reason": "QAction checked state remains distinct from hover/press."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "cancelledActivationCannotRearmItsPaintAfterGrabRetirement"
+        },
+        {
+          "ctest": "shared_control_lifetimes",
+          "file": "dev/tests/control_lifetime_test.cpp",
+          "method": "disabledCommandsKeepVisualAndActivationStatesConsistent"
+        },
+        {
+          "ctest": "shared_control_lifetimes",
+          "file": "dev/tests/control_lifetime_test.cpp",
+          "method": "confirmationCommandsExpandOnceAndCancelWithoutInvoking"
+        }
+      ]
+    },
+    "dialog": {
+      "capabilities": {
+        "activation": {
+          "backend": "public",
+          "owner": "ActionButton",
+          "reason": "Footer commands reuse shared activation."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; AppDialog composes shared commands and native editors."
+        },
+        "edit": {
+          "backend": "public",
+          "owner": "TextInput",
+          "reason": "Dialog fields instantiate public native editors."
+        },
+        "input": {
+          "backend": "public",
+          "owner": "AppDialog",
+          "reason": "Shortcut isolation, outside hit admission and original focus restoration."
+        },
+        "popup": {
+          "backend": "public",
+          "owner": "AppDialog",
+          "reason": "One host-owned modal scrim and bounded content."
+        },
+        "retirement": {
+          "backend": "public",
+          "owner": "AppDialog",
+          "reason": "Replacement restores original focus and destroys content."
+        },
+        "selection": {
+          "not_applicable": true,
+          "reason": "No independent selection behavior; AppDialog composes shared commands and native editors."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "shared_control_lifetimes",
+          "file": "dev/tests/control_lifetime_test.cpp",
+          "method": "replacementDialogsRestoreOriginalFocus"
+        },
+        {
+          "ctest": "shared_control_lifetimes",
+          "file": "dev/tests/control_lifetime_test.cpp",
+          "method": "dialogKeepsEditingAndBlocksHostShortcuts"
+        }
+      ]
+    },
+    "document": {
+      "capabilities": {
+        "activation": {
+          "not_applicable": true,
+          "reason": "No independent activation behavior; Native read-only text selection and formatting."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; Native read-only text selection and formatting."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No independent edit behavior; Native read-only text selection and formatting."
+        },
+        "input": {
+          "backend": "qt-native",
+          "owner": "TextDragSelection",
+          "reason": "One native drag selection normalizer."
+        },
+        "popup": {
+          "backend": "public",
+          "owner": "AppMenu",
+          "reason": "Shared selectable-text context commands."
+        },
+        "retirement": {
+          "backend": "qt-native",
+          "owner": "QObject",
+          "reason": "QObject parent ownership; no retained hidden widget tree. Native read-only text selection and formatting."
+        },
+        "selection": {
+          "backend": "qt-native",
+          "owner": "TextDragSelection",
+          "reason": "Blank-space continuation retains native text selection."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "shared_control_lifetimes",
+          "file": "dev/tests/control_lifetime_test.cpp",
+          "method": "textDragReachesDocumentBoundariesAcrossBlankSpace"
+        },
+        {
+          "ctest": "selectable_text_contract",
+          "file": "dev/tests/selectable_text_test.cpp",
+          "method": "onDemandSelectionPreservesNativeDragAndMenu"
+        }
+      ]
+    },
+    "files": {
+      "capabilities": {
+        "activation": {
+          "backend": "public",
+          "owner": "FileBrowser",
+          "reason": "Commands dispatch through the active browser owner."
+        },
+        "drag": {
+          "backend": "public",
+          "owner": "FileDragSource",
+          "reason": "FileDelegate prepares payload; FileDrop owns admission/preview; no private QDrag."
+        },
+        "edit": {
+          "backend": "public",
+          "owner": "ItemRenameGesture",
+          "reason": "Native delayed editor uses public TextInput submission."
+        },
+        "input": {
+          "backend": "qt-native",
+          "owner": "PointerInput",
+          "reason": "Right-drag rejection; Qt view owns ordinary pointer/navigation."
+        },
+        "popup": {
+          "backend": "public",
+          "owner": "AppMenu",
+          "reason": "All context entries use shared command rows."
+        },
+        "retirement": {
+          "backend": "public",
+          "owner": "FileBrowser",
+          "reason": "Native model, snapshot and asynchronous receipts follow browser lifetime."
+        },
+        "selection": {
+          "backend": "qt-native",
+          "owner": "SelectionBand",
+          "reason": "Qt selection model with shared rubber-band and identity restoration."
+        },
+        "layout": {
+          "owner": "FileTable",
+          "backend": "qt-native",
+          "reason": "Public adapter owns native item/content geometry; preview, allocated command slots and committed geometry share the same bounds."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "system_file_icons_contract",
+          "file": "dev/tests/system_file_icons_test.cpp",
+          "method": "visibleArtworkTracksEachViewWithoutRescanningRepaints"
+        },
+        {
+          "ctest": "folder_tab_recovery_contract",
+          "file": "dev/tests/folder_tab_recovery_test.cpp",
+          "method": "failedFirstScreenCaptureCannotReuseAnOlderExpandedTree"
+        },
+        {
+          "ctest": "folder_tab_recovery_contract",
+          "file": "dev/tests/folder_tab_recovery_test.cpp",
+          "method": "externalMetadataChangeRefreshesTheOfflineFirstScreen"
+        },
+        {
+          "ctest": "file_hit_contract",
+          "file": "dev/tests/file_hit_test.cpp",
+          "method": "selectedFolderDoubleClickNeverOpensRename"
+        },
+        {
+          "ctest": "file_synchronization_contract",
+          "file": "dev/tests/file_synchronization_test.cpp",
+          "method": "ownedOperationsReachEveryIndependentWindowWithoutAWatcher"
+        },
+        {
+          "ctest": "file_synchronization_contract",
+          "file": "dev/tests/file_synchronization_test.cpp",
+          "method": "committedItemsRevealBeforeTwoLazyAttentionCycles"
+        },
+        {
+          "ctest": "file_synchronization_contract",
+          "file": "dev/tests/file_synchronization_test.cpp",
+          "method": "treeAccessibilityNavigationRemainsAcyclicAcrossHierarchyChanges"
+        },
+        {
+          "ctest": "file_synchronization_contract",
+          "file": "dev/tests/file_synchronization_test.cpp",
+          "method": "accessibilityBindingsExistOnlyWhileTheNativeServiceIsActive"
+        },
+        {
+          "ctest": "native_file_accessibility_filesystem_contract",
+          "file": "dev/tests/file_accessibility_test.cpp",
+          "method": "nativeUiaSiblingTraversalTerminatesAfterTreeReorder"
+        },
+        {
+          "ctest": "file_synchronization_contract",
+          "file": "dev/tests/file_synchronization_test.cpp",
+          "method": "starQueryProjectsIndependentResultsAndUnfilteredFolderChildren"
+        },
+        {
+          "ctest": "file_synchronization_contract",
+          "file": "dev/tests/file_synchronization_test.cpp",
+          "method": "inputOnRetainedRowsCancelsThePendingDirectoryInsteadOfChangingItsSelection"
+        },
+        {
+          "ctest": "system_file_icons_contract",
+          "file": "dev/tests/system_file_icons_test.cpp",
+          "method": "hiddenProjectionPreparesVisibleArtworkBeforeShowing"
+        }
+      ]
+    },
+    "gallery": {
+      "capabilities": {
+        "activation": {
+          "backend": "public",
+          "owner": "IconGallery",
+          "reason": "Copy only on same-item release or explicit keyboard activation."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; Virtual icon records retain explicit keyboard current item."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No independent edit behavior; Virtual icon records retain explicit keyboard current item."
+        },
+        "input": {
+          "backend": "public",
+          "owner": "PointerInput",
+          "reason": "Shared cancellation; IconGallery owns hit geometry and keyboard movement."
+        },
+        "popup": {
+          "not_applicable": true,
+          "reason": "No independent popup behavior; Virtual icon records retain explicit keyboard current item."
+        },
+        "retirement": {
+          "backend": "public",
+          "owner": "PointerInput",
+          "reason": "Cancellation observer retires with the gallery; no per-item widgets."
+        },
+        "selection": {
+          "backend": "public",
+          "owner": "IconGallery",
+          "reason": "Keyboard current item intentionally persists; hover/press do not."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "shared_control_lifetimes",
+          "file": "dev/tests/control_lifetime_test.cpp",
+          "method": "customPointerControlsCancelThroughTheSharedInputOwner"
+        },
+        {
+          "ctest": "shared_control_lifetimes",
+          "file": "dev/tests/control_lifetime_test.cpp",
+          "method": "iconGalleryCopiesNamesAndKeepsRelatedVariantsAdjacent"
+        }
+      ]
+    },
+    "layout": {
+      "capabilities": {
+        "activation": {
+          "not_applicable": true,
+          "reason": "No independent activation behavior; Passive geometry/background composition; commands remain child owners."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; Passive geometry/background composition; commands remain child owners."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No independent edit behavior; Passive geometry/background composition; commands remain child owners."
+        },
+        "input": {
+          "not_applicable": true,
+          "reason": "No independent input behavior; Passive geometry/background composition; commands remain child owners."
+        },
+        "popup": {
+          "not_applicable": true,
+          "reason": "No independent popup behavior; Passive geometry/background composition; commands remain child owners."
+        },
+        "retirement": {
+          "backend": "qt-native",
+          "owner": "QObject",
+          "reason": "QObject parent ownership; no retained hidden widget tree. Passive geometry/background composition; commands remain child owners."
+        },
+        "selection": {
+          "not_applicable": true,
+          "reason": "No independent selection behavior; Passive geometry/background composition; commands remain child owners."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "real_host_qpa",
+          "file": "dev/tests/host_acceptance.cpp",
+          "method": "componentLibraryUsesRealControlsAndReleasesEveryGroup"
+        }
+      ]
+    },
+    "menu": {
+      "capabilities": {
+        "activation": {
+          "backend": "public",
+          "owner": "ActionButton",
+          "reason": "Paired and single command rows share button admission."
+        },
+        "drag": {
+          "backend": "public",
+          "owner": "PointerInput",
+          "reason": "Custom row threshold/session; FileDragSource native execution; ScrollStyle indicator."
+        },
+        "edit": {
+          "backend": "public",
+          "owner": "TextInput",
+          "reason": "External editor owns text/caret/composition; AppMenu maps grabbed pointer gestures through PointerInput without dismissing the input."
+        },
+        "input": {
+          "backend": "qt-native",
+          "owner": "AppMenu",
+          "reason": "QMenu keyboard/cascade adapter; commands instantiate ActionButton."
+        },
+        "popup": {
+          "backend": "public",
+          "owner": "PopupSurface",
+          "reason": "One popup preparation, anchor, shadow and pointer owner."
+        },
+        "retirement": {
+          "backend": "public",
+          "owner": "AppMenu",
+          "reason": "Native payload and indicator retire on hide; generation rejects old drag destruction."
+        },
+        "selection": {
+          "backend": "public",
+          "owner": "ActionButton",
+          "reason": "Pressed feedback is geometric and terminally cancelled."
+        },
+        "layout": {
+          "owner": "AppMenu",
+          "backend": "qt-native",
+          "reason": "Public adapter owns native item/content geometry; preview, allocated command slots and committed geometry share the same bounds."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "addressEditorArrowsStayInTextWhenBookmarksAreOpen"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "commandRowsReorderAsPairsWithoutRecreatingOrInvokingButtons"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "dropFeedbackAndCommitAgreeOnBothSidesOfADivider"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "editablePopupKeepsTextCompositionAndNavigationWithItsInputOwner"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "editablePopupRoutesGrabbedPointerBackToItsExternalEditor"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "bookmarkRemovalKeepsItsMenuThroughConfirmation"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "editablePopupSurvivesDeferredDescendantRetirement"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "firstAddressPopupPaintUsesSettledAnchorGeometry"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "replacingMissingBookmarkContinuesTheOriginalOpen"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "contextualPopupWithoutADismissalGuardReplaysTheFirstClick"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "breadcrumbDismissalLeavesTheFirstRowCommandBandGestureAvailable"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "addressEditorContextMenuRetainsItsEditorAcrossRepeatedPopupSessions"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "inputMenuTogglesDoNotRequirePointerMotion"
+        }
+      ]
+    },
+    "menu-list": {
+      "capabilities": {
+        "activation": {
+          "backend": "public",
+          "owner": "MenuList",
+          "reason": "Model activation and explicit command adapter."
+        },
+        "drag": {
+          "backend": "qt-native",
+          "owner": "FileDragSource",
+          "reason": "runNativeDrag wraps QListView native model/MIME backend."
+        },
+        "edit": {
+          "backend": "public",
+          "owner": "ItemRenameGesture",
+          "reason": "Slow-click admission; Qt delayed editor and held editor have separate ownership."
+        },
+        "input": {
+          "backend": "qt-native",
+          "owner": "MenuList",
+          "reason": "Qt item-view press/navigation backend."
+        },
+        "popup": {
+          "backend": "public",
+          "owner": "AppMenu",
+          "reason": "Native lists are content, never popup shells."
+        },
+        "retirement": {
+          "backend": "public",
+          "owner": "MenuList",
+          "reason": "Persistent indices and popup generation; editor/hover retire independently."
+        },
+        "selection": {
+          "backend": "public",
+          "owner": "MenuList",
+          "reason": "Explicit retained/transient policy, keyboard, context target and editor ownership."
+        },
+        "layout": {
+          "owner": "MenuList",
+          "backend": "qt-native",
+          "reason": "Public adapter owns native item/content geometry; preview, allocated command slots and committed geometry share the same bounds."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "menuSelectionPaintPolicySeparatesPointerKeyboardAndChecks"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "contextTargetRetainsOnlyItsOwnSelectionAndRetiresByPopupLifetime"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "bookmarkRemovalKeepsItsMenuThroughConfirmation"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "interactiveGeometryRejectsOverlapsAndEscapedCommandSlots"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "ordinaryBookmarkAliasUsesTheExistingInlineEditor"
+        }
+      ]
+    },
+    "monitor": {
+      "capabilities": {
+        "activation": {
+          "not_applicable": true,
+          "reason": "No independent activation behavior; Read-only status consumer; no independent activation or edit."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; Read-only status consumer; no independent activation or edit."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No independent edit behavior; Read-only status consumer; no independent activation or edit."
+        },
+        "input": {
+          "not_applicable": true,
+          "reason": "No independent input behavior; Read-only status consumer; no independent activation or edit."
+        },
+        "popup": {
+          "not_applicable": true,
+          "reason": "No independent popup behavior; Read-only status consumer; no independent activation or edit."
+        },
+        "retirement": {
+          "backend": "public",
+          "owner": "TitleStatus",
+          "reason": "Consumer activity follows show/hide/minimize, no hidden sampling work."
+        },
+        "selection": {
+          "not_applicable": true,
+          "reason": "No independent selection behavior; Read-only status consumer; no independent activation or edit."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "appearance_contract",
+          "file": "dev/tests/appearance_test.cpp",
+          "method": "settingsAndMonitorShareOneOwnerAndReleaseWork"
+        }
+      ]
+    },
+    "navigation": {
+      "capabilities": {
+        "activation": {
+          "backend": "public",
+          "owner": "SideNavigation",
+          "reason": "One requested page change."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; Navigation is a semantic selection adapter, not a second general command system."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No independent edit behavior; Navigation is a semantic selection adapter, not a second general command system."
+        },
+        "input": {
+          "backend": "qt-native",
+          "owner": "SideNavigation",
+          "reason": "Native button backend with shared interaction colors."
+        },
+        "popup": {
+          "not_applicable": true,
+          "reason": "No independent popup behavior; Navigation is a semantic selection adapter, not a second general command system."
+        },
+        "retirement": {
+          "backend": "qt-native",
+          "owner": "QObject",
+          "reason": "QObject parent ownership; no retained hidden widget tree. Navigation is a semantic selection adapter, not a second general command system."
+        },
+        "selection": {
+          "backend": "public",
+          "owner": "SideNavigation",
+          "reason": "Current page selection intentionally retained."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "widgets_contract",
+          "file": "dev/tests/widgets_test.cpp",
+          "method": "scalingAndNavigationShareStateWithoutRetainingInactivePages"
+        }
+      ]
+    },
+    "notice": {
+      "capabilities": {
+        "activation": {
+          "backend": "public",
+          "owner": "ActionButton",
+          "reason": "Dismiss/notice commands use shared controls."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; Persistent notice delegates commands and native selection."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No independent edit behavior; Persistent notice delegates commands and native selection."
+        },
+        "input": {
+          "not_applicable": true,
+          "reason": "No independent input behavior; Persistent notice delegates commands and native selection."
+        },
+        "popup": {
+          "not_applicable": true,
+          "reason": "No independent popup behavior; Persistent notice delegates commands and native selection."
+        },
+        "retirement": {
+          "backend": "public",
+          "owner": "NoticeTip",
+          "reason": "Owned notice surface and visibility observation."
+        },
+        "selection": {
+          "backend": "qt-native",
+          "owner": "SelectableLabel",
+          "reason": "Native selectable text."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "shared_feature_controls",
+          "file": "dev/tests/feature_controls_test.cpp",
+          "method": "notificationsAreLeveledSelectableAndBounded"
+        }
+      ]
+    },
+    "path": {
+      "capabilities": {
+        "activation": {
+          "backend": "public",
+          "owner": "ActionButton",
+          "reason": "Breadcrumb and address commands."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; Address editing composes public text and command controls."
+        },
+        "edit": {
+          "backend": "public",
+          "owner": "PathBar",
+          "reason": "Address commit consumes its own activation key."
+        },
+        "input": {
+          "backend": "qt-native",
+          "owner": "TextInput",
+          "reason": "Native address text/composition."
+        },
+        "popup": {
+          "backend": "public",
+          "owner": "AppMenu",
+          "reason": "Ancestors/history use public menus."
+        },
+        "retirement": {
+          "backend": "qt-native",
+          "owner": "QObject",
+          "reason": "QObject parent ownership; no retained hidden widget tree. Address editing composes public text and command controls."
+        },
+        "selection": {
+          "not_applicable": true,
+          "reason": "No independent selection behavior; Address editing composes public text and command controls."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "addressCommitDoesNotTransferFocusToTheNextField"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "addressFavoritesReuseTheBookmarkMenuAndKeepTheirOwnCollection"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "breadcrumbContextCommandsUseTheClickedDirectoryAndRetire"
+        }
+      ]
+    },
+    "scroll": {
+      "capabilities": {
+        "activation": {
+          "backend": "public",
+          "owner": "ActionButton",
+          "reason": "An overlapping command receives its normal press/release; its ActionButton remains the only command trigger. A threshold drag cancels that click before native scrollbar takeover."
+        },
+        "drag": {
+          "backend": "public",
+          "owner": "ScrollStyle",
+          "reason": "Existing native QScrollBar owns thumb motion after platform-threshold transfer; SmoothScroll retains drag-edge scrolling delegated by FileDrop. No MIME or reorder ownership."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No independent edit behavior; Native scroll backend with shared bounded motion."
+        },
+        "input": {
+          "backend": "public",
+          "owner": "SmoothScroll",
+          "reason": "Wheel, keyboard and scrollbar user intent is published before value changes; range clamping and programmatic scrolling do not acquire user authority. ScrollStyle resolves transparent bar overlap and preserves actual control press/release or transfers a cancelled button gesture to the native bar."
+        },
+        "popup": {
+          "not_applicable": true,
+          "reason": "No independent popup behavior; Native scroll backend with shared bounded motion."
+        },
+        "retirement": {
+          "backend": "public",
+          "owner": "SmoothScroll",
+          "reason": "Motion stops with view; no page timers."
+        },
+        "selection": {
+          "not_applicable": true,
+          "reason": "No independent selection behavior; Native scroll backend with shared bounded motion."
+        },
+        "layout": {
+          "owner": "ScrollStyle",
+          "backend": "qt-native",
+          "reason": "Public adapter owns native item/content geometry; preview, allocated command slots and committed geometry share the same bounds."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "floatingScrollBarPreservesButtonClicksAndTakesOverDragging"
+        },
+        {
+          "ctest": "widgets_contract",
+          "file": "dev/tests/widgets_test.cpp",
+          "method": "wheelAxesModifiersAndOwnerLifetime"
+        },
+        {
+          "ctest": "file_synchronization_contract",
+          "file": "dev/tests/file_synchronization_test.cpp",
+          "method": "sharedScrollIntentExcludesProgrammaticLayoutChanges"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "submenuGrabStillRoutesWheelToTheParentMenu"
+        }
+      ]
+    },
+    "settings": {
+      "capabilities": {
+        "activation": {
+          "backend": "public",
+          "owner": "ActionButton",
+          "reason": "All commands instantiate shared buttons."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; Composed controls share explicit user-edit commit ownership."
+        },
+        "edit": {
+          "backend": "public",
+          "owner": "SettingsCommit",
+          "reason": "Initialization is not a user edit; hide flushes final edit."
+        },
+        "input": {
+          "backend": "qt-native",
+          "owner": "TextInput",
+          "reason": "Public native editors; no private page input primitive."
+        },
+        "popup": {
+          "backend": "public",
+          "owner": "AppMenu",
+          "reason": "Choices use public popup owner."
+        },
+        "retirement": {
+          "backend": "public",
+          "owner": "SettingsCommit",
+          "reason": "Bounded coalescing lifetime tied to settings host."
+        },
+        "selection": {
+          "not_applicable": true,
+          "reason": "No independent selection behavior; Composed controls share explicit user-edit commit ownership."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "shared_control_lifetimes",
+          "file": "dev/tests/control_lifetime_test.cpp",
+          "method": "sharedSaveCommitIgnoresInitializationAndCoalescesUserTyping"
+        },
+        {
+          "ctest": "shared_control_lifetimes",
+          "file": "dev/tests/control_lifetime_test.cpp",
+          "method": "proxyCardUsesSharedControlsAndFlushesLastUserEditOnHide"
+        }
+      ]
+    },
+    "splitter": {
+      "capabilities": {
+        "activation": {
+          "not_applicable": true,
+          "reason": "No independent activation behavior; Native splitter handle backend with shared geometry and remembered width."
+        },
+        "drag": {
+          "backend": "qt-native",
+          "owner": "NavigationSplitter",
+          "reason": "Native handle resize, no MIME drag or row reorder."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No independent edit behavior; Native splitter handle backend with shared geometry and remembered width."
+        },
+        "input": {
+          "backend": "qt-native",
+          "owner": "NavigationSplitter",
+          "reason": "QSplitter native resize gesture."
+        },
+        "popup": {
+          "not_applicable": true,
+          "reason": "No independent popup behavior; Native splitter handle backend with shared geometry and remembered width."
+        },
+        "retirement": {
+          "backend": "qt-native",
+          "owner": "QObject",
+          "reason": "QObject parent ownership; no retained hidden widget tree. Native splitter handle backend with shared geometry and remembered width."
+        },
+        "selection": {
+          "not_applicable": true,
+          "reason": "No independent selection behavior; Native splitter handle backend with shared geometry and remembered width."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "widgets_contract",
+          "file": "dev/tests/widgets_test.cpp",
+          "method": "navigationSplitterRemembersExpandedWidth"
+        }
+      ]
+    },
+    "text": {
+      "capabilities": {
+        "activation": {
+          "not_applicable": true,
+          "reason": "No independent activation behavior; Single-line editing retains Qt composition and public submit policy."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; Single-line editing retains Qt composition and public submit policy."
+        },
+        "edit": {
+          "backend": "public",
+          "owner": "TextInput",
+          "reason": "Public submission/consumption contract; no page-specific submit loop."
+        },
+        "input": {
+          "backend": "qt-native",
+          "owner": "TextInput",
+          "reason": "QLineEdit native input/composition."
+        },
+        "popup": {
+          "backend": "public",
+          "owner": "AppMenu",
+          "reason": "Shared editing commands."
+        },
+        "retirement": {
+          "backend": "qt-native",
+          "owner": "QObject",
+          "reason": "QObject parent ownership; no retained hidden widget tree. Single-line editing retains Qt composition and public submit policy."
+        },
+        "selection": {
+          "backend": "qt-native",
+          "owner": "TextInput",
+          "reason": "Native text selection."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "shared_feature_controls",
+          "file": "dev/tests/feature_controls_test.cpp",
+          "method": "inputVerticalArrowsUseTextBoundaries"
+        },
+        {
+          "ctest": "file_browser_contract",
+          "file": "dev/tests/file_browser_test.cpp",
+          "method": "renameVerticalArrowsStayInsideEditor"
+        },
+        {
+          "ctest": "shared_feature_controls",
+          "file": "dev/tests/feature_controls_test.cpp",
+          "method": "plainInputUsesStableVisualBaseline"
+        },
+        {
+          "ctest": "file_hit_contract",
+          "file": "dev/tests/file_hit_test.cpp",
+          "method": "renameReturnCommitsWithoutActivatingTheEntry"
+        }
+      ]
+    },
+    "thumbnail": {
+      "capabilities": {
+        "activation": {
+          "not_applicable": true,
+          "reason": "No independent activation behavior; Shared bounded asynchronous artwork; no independent input."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; Shared bounded asynchronous artwork; no independent input."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No independent edit behavior; Shared bounded asynchronous artwork; no independent input."
+        },
+        "input": {
+          "not_applicable": true,
+          "reason": "No independent input behavior; Shared bounded asynchronous artwork; no independent input."
+        },
+        "popup": {
+          "not_applicable": true,
+          "reason": "No independent popup behavior; Shared bounded asynchronous artwork; no independent input."
+        },
+        "retirement": {
+          "backend": "public",
+          "owner": "TileThumbnails",
+          "reason": "Weak consumers, two worker slots, visible demand and bounded cache."
+        },
+        "selection": {
+          "not_applicable": true,
+          "reason": "No independent selection behavior; Shared bounded asynchronous artwork; no independent input."
+        },
+        "layout": {
+          "not_applicable": true,
+          "reason": "Non-widget rendering helper; its demonstrated carrier owns geometry."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "tile_thumbnails_contract",
+          "file": "dev/tests/tile_thumbnails_test.cpp",
+          "method": "ownersShareOneGlobalBudgetAndDoNotQueueOffscreenDemand"
+        },
+        {
+          "ctest": "tile_thumbnails_contract",
+          "file": "dev/tests/tile_thumbnails_test.cpp",
+          "method": "viewReplacementKeepsPixelsUntilTheLastWorkspaceRetires"
+        }
+      ]
+    },
+    "title-menu": {
+      "capabilities": {
+        "activation": {
+          "backend": "public",
+          "owner": "ActionButton",
+          "reason": "Commands and popup anchors use shared buttons."
+        },
+        "drag": {
+          "backend": "public",
+          "owner": "TitleMenuBar",
+          "reason": "Emits native window move request; never creates a QDrag."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No independent edit behavior; Title menu adapts native window move, distinct from row reorder."
+        },
+        "input": {
+          "backend": "public",
+          "owner": "TitleMenuBar",
+          "reason": "Fractional original press retained through title move threshold."
+        },
+        "popup": {
+          "backend": "public",
+          "owner": "AppMenu",
+          "reason": "Switching and anchor state use public popup."
+        },
+        "retirement": {
+          "backend": "public",
+          "owner": "TitleMenuBar",
+          "reason": "Release/ungrab clears the title press."
+        },
+        "selection": {
+          "not_applicable": true,
+          "reason": "No independent selection behavior; Title menu adapts native window move, distinct from row reorder."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "title_menu_contract",
+          "file": "dev/tests/title_menu_test.cpp",
+          "method": "fractionalPressCoordinatesDoNotRoundTheThreshold"
+        },
+        {
+          "ctest": "title_menu_contract",
+          "file": "dev/tests/title_menu_test.cpp",
+          "method": "draggingSuppressesMenuActivation"
+        },
+        {
+          "file": "dev/tests/title_menu_test.cpp",
+          "method": "maximizedNativeAndDeferredMovesKeepTheVisibleTitlePressHeight",
+          "ctest": "title_menu_contract"
+        }
+      ]
+    },
+    "toast": {
+      "capabilities": {
+        "activation": {
+          "backend": "public",
+          "owner": "ActionButton",
+          "reason": "One close QAction enters the existing Toast dismiss owner; no private activation gesture."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; One bounded per-window feedback queue."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No independent edit behavior; One bounded per-window feedback queue."
+        },
+        "input": {
+          "backend": "qt-native",
+          "owner": "SelectableLabel",
+          "reason": "Native selectable message content."
+        },
+        "popup": {
+          "backend": "public",
+          "owner": "AppToast",
+          "reason": "Nonactivating receipt outside popup body; floating form accepts its close command."
+        },
+        "retirement": {
+          "backend": "public",
+          "owner": "AppToast",
+          "reason": "Manual close and expiry share dismissal, retire surface/menu/commands and admit the bounded pending queue; host hide/destroy retires content."
+        },
+        "selection": {
+          "backend": "public",
+          "owner": "TextDragSelection",
+          "reason": "Selection pauses expiry through the toast owner."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "shared_control_lifetimes",
+          "file": "dev/tests/control_lifetime_test.cpp",
+          "method": "differentToastsStackQueueAndReclaimWithoutOverlap"
+        },
+        {
+          "ctest": "selectable_text_contract",
+          "file": "dev/tests/selectable_text_test.cpp",
+          "method": "toastSelectionAndMenuKeepExpiryPaused"
+        },
+        {
+          "ctest": "shared_control_lifetimes",
+          "file": "dev/tests/control_lifetime_test.cpp",
+          "method": "toastCloseUsesSingleLineCenterMultilineCornerAndQueueRetirement"
+        }
+      ]
+    },
+    "tooltip": {
+      "capabilities": {
+        "activation": {
+          "not_applicable": true,
+          "reason": "No independent activation behavior; One intent-delay and source-retirement owner."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; One intent-delay and source-retirement owner."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No independent edit behavior; One intent-delay and source-retirement owner."
+        },
+        "input": {
+          "backend": "public",
+          "owner": "AppToolTip",
+          "reason": "Observes target pointer; never owns command activation."
+        },
+        "popup": {
+          "backend": "public",
+          "owner": "PopupSurface",
+          "reason": "Shared passive popup preparation."
+        },
+        "retirement": {
+          "backend": "public",
+          "owner": "AppToolTip",
+          "reason": "Disconnect prior source before admitting its replacement."
+        },
+        "selection": {
+          "not_applicable": true,
+          "reason": "No independent selection behavior; One intent-delay and source-retirement owner."
+        },
+        "layout": {
+          "owner": "AppToolTip",
+          "backend": "qt-native",
+          "reason": "Public adapter owns native item/content geometry; preview, allocated command slots and committed geometry share the same bounds."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "widgets_contract",
+          "file": "dev/tests/widgets_test.cpp",
+          "method": "tooltipReusesLiveSourceAndReleasesDestroyedChild"
+        }
+      ]
+    },
+    "wrapped-text": {
+      "capabilities": {
+        "activation": {
+          "not_applicable": true,
+          "reason": "No independent activation behavior; Multiline native editing shares text-drag selection."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent drag behavior; Multiline native editing shares text-drag selection."
+        },
+        "edit": {
+          "backend": "public",
+          "owner": "WrappedTextInput",
+          "reason": "Composition precedes submit or cancel."
+        },
+        "input": {
+          "backend": "qt-native",
+          "owner": "WrappedTextInput",
+          "reason": "QPlainTextEdit native composition."
+        },
+        "popup": {
+          "backend": "public",
+          "owner": "AppMenu",
+          "reason": "Shared editing context commands."
+        },
+        "retirement": {
+          "backend": "qt-native",
+          "owner": "QObject",
+          "reason": "QObject parent ownership; no retained hidden widget tree. Multiline native editing shares text-drag selection."
+        },
+        "selection": {
+          "backend": "qt-native",
+          "owner": "TextDragSelection",
+          "reason": "Native text-selection normalization."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Native parent layout allocates interactive sibling slots; animated preferred sizes must fit their assigned rectangles."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "shared_feature_controls",
+          "file": "dev/tests/feature_controls_test.cpp",
+          "method": "wrappedInputVerticalArrowsRespectVisualLines"
+        },
+        {
+          "ctest": "file_browser_contract",
+          "file": "dev/tests/file_browser_test.cpp",
+          "method": "renameVerticalArrowsStayInsideEditor"
+        },
+        {
+          "ctest": "shared_feature_controls",
+          "file": "dev/tests/feature_controls_test.cpp",
+          "method": "wrappedInlineInputKeepsNativeCompositionBeforeSubmitOrCancel"
+        }
+      ]
+    },
+    "file-row-actions": {
+      "capabilities": {
+        "input": {
+          "owner": "ActionButton",
+          "backend": "public",
+          "reason": "Visible hovered-row buttons use ordinary ActionButton activation."
+        },
+        "activation": {
+          "owner": "FileRowActions",
+          "backend": "public",
+          "reason": "One row identity supplies the existing browser open and archive command routes."
+        },
+        "selection": {
+          "owner": "SelectionBand",
+          "backend": "public",
+          "reason": "Commands do not replace the native selected row set."
+        },
+        "drag": {
+          "owner": "SelectionBand",
+          "backend": "public",
+          "reason": "Command presses retain click activation below the native threshold; movement enters the existing viewport band session and suppresses the command release."
+        },
+        "edit": {
+          "owner": "FileRowActions",
+          "backend": "public",
+          "reason": "Editor creation and keyboard actions retire row commands; an ordinary click on the same row preserves them."
+        },
+        "popup": {
+          "not_applicable": true,
+          "reason": "The row owner creates no popup."
+        },
+        "retirement": {
+          "owner": "FileRowActions",
+          "backend": "public",
+          "reason": "Leave, hide, editing and model retirement destroy commands and disconnect active bindings."
+        },
+        "layout": {
+          "owner": "FileRowActions",
+          "backend": "public",
+          "reason": "FileDelegate allocates expansion or extraction left of open and the fixed right-aligned star, with shared four-pixel gaps."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "file_synchronization_contract",
+          "file": "dev/tests/file_synchronization_test.cpp",
+          "method": "hoveredRowCommandsShareSlotsAndReleaseInvisibleBindings"
+        },
+        {
+          "ctest": "file_synchronization_contract",
+          "file": "dev/tests/file_synchronization_test.cpp",
+          "method": "hoveredFolderExpansionUsesTheTreeStateAndRetiresItsBindings"
+        },
+        {
+          "ctest": "file_synchronization_contract",
+          "file": "dev/tests/file_synchronization_test.cpp",
+          "method": "hoveredRowCommandsHandMovementToSelectionWithoutExecuting"
+        },
+        {
+          "ctest": "popup_lifetime_contract",
+          "file": "dev/tests/popup_lifetime_test.cpp",
+          "method": "breadcrumbDismissalLeavesTheFirstRowCommandBandGestureAvailable"
+        }
+      ]
+    },
+    "shell-window": {
+      "capabilities": {
+        "input": {
+          "not_applicable": true,
+          "reason": "No independent visual or pointer surface; the live browser and native Shell own this capability."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "No independent visual or pointer surface; the live browser and native Shell own this capability."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "No independent visual or pointer surface; the live browser and native Shell own this capability."
+        },
+        "popup": {
+          "not_applicable": true,
+          "reason": "No independent visual or pointer surface; the live browser and native Shell own this capability."
+        },
+        "layout": {
+          "not_applicable": true,
+          "reason": "No independent visual or pointer surface; the live browser and native Shell own this capability."
+        },
+        "activation": {
+          "owner": "FileBrowser",
+          "backend": "public",
+          "reason": "The public browser delegates native activation to its existing ApplicationWindowPolicy or shared frameless-window restoration route."
+        },
+        "selection": {
+          "owner": "FileBrowser",
+          "backend": "public",
+          "reason": "Copied native identities enter queued browser selection and explicit ensure-visible admission."
+        },
+        "retirement": {
+          "owner": "FileBrowser",
+          "backend": "public",
+          "reason": "Hidden/closed browsers retire their own helper without GUI joins; acknowledged cookies revoke in a separate cancellable native helper."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "runtime_policy_contract",
+          "file": "dev/tests/runtime_policy_test.cpp",
+          "method": "registeredShellWindowReceivesNativeSelectionWithoutAnExplorerWindow"
+        },
+        {
+          "ctest": "runtime_policy_contract",
+          "file": "dev/tests/runtime_policy_test.cpp",
+          "method": "registeredShellWindowReceivesTheRealSystemSelectionEntry"
+        }
+      ]
+    },
+    "title-tabs": {
+      "capabilities": {
+        "input": {
+          "owner": "TitleTabBar",
+          "backend": "public",
+          "reason": "One virtual header strip owns tab input; shared ActionButton owns embedded commands and native movement delegates through FramelessWindow."
+        },
+        "activation": {
+          "owner": "TitleTabBar",
+          "backend": "public",
+          "reason": "One virtual header strip owns tab activation; shared ActionButton owns embedded commands and native movement delegates through FramelessWindow."
+        },
+        "selection": {
+          "owner": "TitleTabBar",
+          "backend": "public",
+          "reason": "One virtual header strip owns tab selection; shared ActionButton owns embedded commands and native movement delegates through FramelessWindow."
+        },
+        "drag": {
+          "owner": "TitleTabBar",
+          "backend": "public",
+          "reason": "One virtual header strip owns tab drag; shared ActionButton owns embedded commands and native movement delegates through FramelessWindow."
+        },
+        "layout": {
+          "owner": "TitleTabBar",
+          "backend": "public",
+          "reason": "One virtual header strip owns tab layout; shared ActionButton owns embedded commands and native movement delegates through FramelessWindow."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "Folder names are not edited in the title strip."
+        },
+        "popup": {
+          "not_applicable": true,
+          "reason": "The strip has no private popup."
+        },
+        "retirement": {
+          "owner": "QObject",
+          "backend": "qt-native",
+          "reason": "Window parent retires the strip and its fixed four command children."
+        }
+      },
+      "evidence": [
+        {
+          "file": "dev/tests/folder_tab_recovery_test.cpp",
+          "method": "pointerTabSwitchRestoresViewFocusAndFileShortcuts",
+          "ctest": "folder_tab_recovery_contract"
+        },
+        {
+          "file": "dev/tests/folder_tab_recovery_test.cpp",
+          "method": "delayedPointerTabSwitchDoesNotStealNewEditorFocus",
+          "ctest": "folder_tab_recovery_contract"
+        },
+        {
+          "file": "dev/tests/folder_tabs_test.cpp",
+          "method": "clickAndDragHaveDistinctLockedAndUnlockedOwners",
+          "ctest": "folder_tabs_contract"
+        },
+        {
+          "file": "dev/tests/title_menu_test.cpp",
+          "method": "maximizedNativeAndDeferredMovesKeepTheVisibleTitlePressHeight",
+          "ctest": "title_menu_contract"
+        },
+        {
+          "file": "dev/tests/folder_tabs_test.cpp",
+          "method": "tabDragUsesTheTitleCommandThresholdAndOriginalPressAnchor",
+          "ctest": "folder_tabs_contract"
+        }
+      ]
+    },
+    "document-preview": {
+      "capabilities": {
+        "input": {
+          "owner": "PointerInput",
+          "backend": "public",
+          "reason": "The read-only editor retains native Qt text input and scrolling; PointerInput alone admits normalized opt-in Ctrl-wheel zoom."
+        },
+        "activation": {
+          "owner": "ActionButton",
+          "backend": "public",
+          "reason": "Expansion, dock switching and lock are shared borderless ActionButton commands."
+        },
+        "selection": {
+          "owner": "MarkdownView",
+          "backend": "public",
+          "reason": "Native read-only text selection stays in MarkdownView; FileBrowser committed selection supplies the source identity."
+        },
+        "drag": {
+          "owner": "PointerInput",
+          "backend": "public",
+          "reason": "One shared DragGesture threshold and cancellation binding owns boundary resizing; file-view drag is unchanged."
+        },
+        "popup": {
+          "owner": "AppToast",
+          "backend": "public",
+          "reason": "Truncation reports once per admitted generation using the shared toast; no private popup."
+        },
+        "retirement": {
+          "owner": "FileDocumentPreview",
+          "backend": "public",
+          "reason": "Hide/collapse/close cancels the shared scheduler consumer and destroys the editor, document, boundary and demand-only motion."
+        },
+        "layout": {
+          "owner": "FileDocumentPreview",
+          "backend": "public",
+          "reason": "One clipped browser-relative overlay owns both placements. WrapLayout reserves the opt-in centered footer slot without intersecting adjacent controls."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "Selected document preview is read-only and never writes a selected source."
+        }
+      },
+      "evidence": [
+        {
+          "file": "dev/tests/document_preview_test.cpp",
+          "method": "geometryAnimationResizeAndFooterNeverOverlap",
+          "ctest": "document_preview_contract"
+        },
+        {
+          "file": "dev/tests/document_preview_test.cpp",
+          "method": "previewOwnsOnlyExpandedContentAndLockFreezesSelection",
+          "ctest": "document_preview_contract"
+        },
+        {
+          "file": "dev/tests/document_preview_test.cpp",
+          "method": "placeholderAndLoadingUseBodyFontAndPreviewWheelZoom",
+          "ctest": "document_preview_contract"
+        },
+        {
+          "file": "dev/tests/document_preview_test.cpp",
+          "method": "mainWindowRemembersPlacementWhileIndependentWindowKeepsRightDefault",
+          "ctest": "document_preview_contract"
+        },
+        {
+          "file": "dev/tests/host_acceptance.cpp",
+          "method": "documentPreviewUsesProductionEntryAndIndependentHost",
+          "ctest": "document_preview_real_entry_contract"
+        }
+      ]
+    },
+    "image-view": {
+      "capabilities": {
+        "input": {
+          "owner": "ImageView",
+          "backend": "public",
+          "reason": "Cursor anchored wheel transform of one retained raster; no scaled-image allocations."
+        },
+        "activation": {
+          "owner": "ActionButton",
+          "backend": "public",
+          "reason": "AppMenu copy and external-open commands use shared activation."
+        },
+        "selection": {
+          "not_applicable": true,
+          "reason": "No text selection or file selection owner inside the image canvas."
+        },
+        "drag": {
+          "owner": "PointerInput",
+          "backend": "public",
+          "reason": "Shared DragGesture threshold and cancellation; native widget delivery owns capture."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "Read-only raster; clipboard copy is explicit output."
+        },
+        "popup": {
+          "owner": "AppMenu",
+          "backend": "public",
+          "reason": "Shared transient image commands; no private menu."
+        },
+        "retirement": {
+          "owner": "QObject",
+          "backend": "qt-native",
+          "reason": "Content parent destroys raster, commands and menu; no retained display cache."
+        },
+        "layout": {
+          "owner": "QLayout",
+          "backend": "qt-native",
+          "reason": "Public containing layout determines canvas size; paint applies only a transform."
+        }
+      },
+      "evidence": [
+        {
+          "ctest": "document_preview_contract",
+          "file": "dev/tests/document_preview_test.cpp",
+          "method": "imageViewAnchorsZoomPansAndUsesSharedCopyMenu"
+        }
+      ]
+    },
+    "entry-slide": {
+      "capabilities": {
+        "input": {
+          "not_applicable": true,
+          "reason": "The overlay is transparent to input while the panel is suspended."
+        },
+        "activation": {
+          "not_applicable": true,
+          "reason": "The caller starts the transition through the public API."
+        },
+        "selection": {
+          "not_applicable": true,
+          "reason": "The transition does not own selection."
+        },
+        "drag": {
+          "not_applicable": true,
+          "reason": "The transition does not own drag input."
+        },
+        "edit": {
+          "not_applicable": true,
+          "reason": "The transition does not own editing."
+        },
+        "popup": {
+          "not_applicable": true,
+          "reason": "The transition does not create a popup."
+        },
+        "retirement": {
+          "owner": "EntrySlide",
+          "backend": "public",
+          "reason": "Completion, hide and owner destruction retire the overlay."
+        },
+        "layout": {
+          "owner": "EntrySlide",
+          "backend": "public",
+          "reason": "The overlay follows its parent and the admitted panel geometry."
+        }
+      },
+      "evidence": [
+        {
+          "file": "dev/tests/feature_controls_test.cpp",
+          "method": "entrySlideRetiresSnapshotsAndRestoresInput",
+          "ctest": "shared_feature_controls"
+        }
+      ]
+    }
+  },
+  "schema": 1
+}

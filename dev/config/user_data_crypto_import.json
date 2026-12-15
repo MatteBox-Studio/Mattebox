@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "sources": {
+    "runtime_secrets_crypto.cpp": "a8bd13d7915239c468f996a35b8cfd7b8bc6373a765fa90ccc34a74d6db3d4c9",
+    "runtime_secrets_crypto.h": "854e0ee30ea6984a358420502ca42d5eb6df836f64d35f1fc7e0c4cc5f3c9e12"
+  },
+  "outputs": {
+    "ui_runtime/cpp/runtime/imported/user_data_crypto.cpp": "e8185898ee179762b0f0c76e7cf3c36f1b9c519bf9e552018ef684d17fba37f5",
+    "ui_runtime/cpp/runtime/imported/user_data_crypto.h": "bced23f8a60931a9bdc1432b27bde51837aef0f9c307e9589e1767bfd7359ab5"
+  },
+  "adaptations": [
+    "Product envelope/AAD and public namespace only; native AES-256-GCM unchanged",
+    "Unused password derivation excluded; keys and migration owned by RuntimePaths"
+  ]
+}

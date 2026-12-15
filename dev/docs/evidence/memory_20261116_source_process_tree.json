@@ -1,0 +1,115 @@
+{
+  "normal-entry-process-tree.json": {
+    "pid": 32244,
+    "executableSha256": "141ff7629aa7bd2cca68093a0f47fb5c8f97545a6837c7b4ae5c770288d29acd",
+    "sampleCount": 131,
+    "last": {
+      "seconds": 34.843,
+      "privateResident": 16855040,
+      "privateCommit": 21155840,
+      "workingSet": 60706816,
+      "threads": 14,
+      "children": []
+    },
+    "peakTreeSample": {
+      "seconds": 0.531,
+      "privateResident": 18432000,
+      "privateCommit": 23285760,
+      "workingSet": 66719744,
+      "threads": 33,
+      "children": [
+        {
+          "pid": 31488,
+          "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe",
+          "privateResident": 2056192,
+          "privateCommit": 12390400
+        },
+        {
+          "pid": 27904,
+          "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe",
+          "privateResident": 11038720,
+          "privateCommit": 17895424
+        },
+        {
+          "pid": 17772,
+          "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe",
+          "privateResident": 3719168,
+          "privateCommit": 16121856
+        },
+        {
+          "pid": 24800,
+          "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe",
+          "privateResident": 2052096,
+          "privateCommit": 12427264
+        },
+        {
+          "pid": 12872,
+          "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe",
+          "privateResident": 3141632,
+          "privateCommit": 15409152
+        }
+      ]
+    },
+    "peakTreePrivateResident": 40439808
+  },
+  "normal-entry-process-tree-roles.json": {
+    "pid": 16516,
+    "executableSha256": "141ff7629aa7bd2cca68093a0f47fb5c8f97545a6837c7b4ae5c770288d29acd",
+    "sampleCount": 30,
+    "last": {
+      "seconds": 7.844,
+      "privateResident": 17412096,
+      "privateCommit": 21700608,
+      "workingSet": 61407232,
+      "threads": 20,
+      "children": []
+    },
+    "peakTreeSample": {
+      "seconds": 0.282,
+      "privateResident": 23842816,
+      "privateCommit": 28643328,
+      "workingSet": 72118272,
+      "threads": 32,
+      "children": [
+        {
+          "pid": 23172,
+          "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe",
+          "flags": [
+            "--file-shell-artwork-host"
+          ],
+          "privateResident": 2080768,
+          "privateCommit": 12414976
+        },
+        {
+          "pid": 20072,
+          "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe",
+          "flags": [
+            "--file-shell-host"
+          ],
+          "privateResident": 4059136,
+          "privateCommit": 7192576
+        },
+        {
+          "pid": 19080,
+          "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe",
+          "flags": [
+            "--file-shell-artwork-host"
+          ],
+          "privateResident": 3661824,
+          "privateCommit": 15986688
+        },
+        {
+          "pid": 32740,
+          "exe": "C:\\project\\CRoundedFrame\\build\\CRoundedFrame.exe",
+          "flags": [
+            "--file-shell-artwork-host"
+          ],
+          "privateResident": 2072576,
+          "privateCommit": 12439552
+        }
+      ]
+    },
+    "peakTreePrivateResident": 35717120
+  },
+  "limitations": "Simultaneous process samples are sequential, 250 ms intervals miss short peaks. Runs are cold only; no workflow churn. Helper flags are from the second run. Both owned source processes closed; installed process untouched."
+}

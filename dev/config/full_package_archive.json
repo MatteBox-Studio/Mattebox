@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "inner_suffix": ".7z",
+  "note_name": "\u8bf4\u660e\u5fc5\u770b\uff01.txt",
+  "expanded_limit": 1099511627776,
+  "file_limit": 200004,
+  "listing_limit": 33554432,
+  "space_reserve": 16777216,
+  "inner_level": 9,
+  "outer_level": 0,
+  "dictionary": "32m",
+  "threads": 2
+}

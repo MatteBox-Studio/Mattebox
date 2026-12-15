@@ -1,0 +1,75 @@
+diff --git a/src/plugins/platforms/windows/qwindowsbackingstore.cpp b/src/plugins/platforms/windows/qwindowsbackingstore.cpp
+--- a/src/plugins/platforms/windows/qwindowsbackingstore.cpp
++++ b/src/plugins/platforms/windows/qwindowsbackingstore.cpp
+@@ -13,6 +13,8 @@
+ #include <private/qimage_p.h>
+ 
+ #include <QtCore/qdebug.h>
++#include <QtCore/qelapsedtimer.h>
++#include <QtCore/qvariant.h>
+ 
+ QT_BEGIN_NAMESPACE
+ 
+@@ -56,6 +58,10 @@
+     // Note: This condition must be in sync with setWindowOpacity. FIXME: Improve this :)
+     if (rw->isLayered() && hasAlpha && QWindowsWindow::hasNoNativeFrame(rw->handle(), flags)) {
+         // Windows with alpha: Use blend function to update.
++        static const bool trace = qEnvironmentVariableIsSet("CRF_TRACE_LAYERED_SUBMIT");
++        QElapsedTimer submitClock;
++        if (trace)
++            submitClock.start();
+         QRect r = QHighDpi::toNativePixels(window->frameGeometry(), window);
+         QMargins frameMargins = rw->frameMargins();
+         QRect dirtyRect = br.translated(offset + QPoint(frameMargins.left(), frameMargins.top()));
+@@ -68,5 +74,17 @@
+         if (dirtyRect.isEmpty())
+             return;
++
++        const bool trackedFrame = window->property("_frameTrackBackingStoreSubmit").toBool();
++        const QRect completeFrame(QPoint(), r.size());
++        // QWidget's static-content optimization can dispatch a partial flush
++        // after the native HWND has already changed size. For layered windows
++        // that partial flush is itself a complete compositor submission: it
++        // exposes pixels copied from the previous window state before the
++        // resized widget hierarchy has painted. Keep the old compositor frame
++        // until the replacement backing store has one complete repaint.
++        if (trackedFrame && window->property("_frameBackingStoreFullRedrawPending").toBool()
++            && dirtyRect != completeFrame)
++            return;
+         SIZE size = {r.width(), r.height()};
+         POINT ptSrc = {0, 0};
+@@ -82,6 +100,15 @@
+                           " size=(%dx%d), dirty=(%dx%d %d, %d)", r.x(), r.y(),
+                           r.width(), r.height(), dirtyRect.width(), dirtyRect.height(),
+                           dirtyRect.x(), dirtyRect.y());
++        if (trace)
++            qInfo() << "widgets-layered-submit-ns" << submitClock.nsecsElapsed()
++                    << "dirty" << dirtyRect.size() << "surface" << r.size() << "success" << bool(result);
++        if (result && dirtyRect == completeFrame && trackedFrame) {
++            window->setProperty("_frameBackingStoreFullRedrawPending", false);
++            const QSize submitted = r.size();
++            if (window->property("_frameBackingStoreSubmittedSize").toSize() != submitted)
++                window->setProperty("_frameBackingStoreSubmittedSize", submitted);
++        }
+     } else {
+         const HDC dc = rw->getDC();
+         if (!dc) {
+@@ -129,6 +156,18 @@
+         else // upgrade but here we know app painting does not rely on alpha hence no need to fill
+             format = qt_maybeDataCompatibleAlphaVersion(format);
+ 
++        // A tracked layered host publishes state transitions atomically. The
++        // overlap remains useful to QWidget while it prepares the replacement,
++        // but must not become a compositor receipt before a full repaint.
++        const bool trackedFrame = window()->property("_frameTrackBackingStoreSubmit").toBool();
++        if (trackedFrame && !m_image.isNull()) {
++            window()->setProperty("_frameBackingStoreSubmittedSize", QVariant{});
++            window()->setProperty("_frameBackingStoreFullRedrawPending", true);
++        }
++        // A full-redraw Widgets host has no old pixels to preserve. Retire
++        // the old native allocation before admitting the replacement.
++        if (trackedFrame && region.isEmpty())
++            m_image.reset();
+         QWindowsNativeImage *oldwni = m_image.data();
+         auto *newwni = new QWindowsNativeImage(size.width(), size.height(), format);
+ 

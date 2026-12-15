@@ -1,0 +1,67 @@
+# MatteBox .gitignore：不该进仓库的都在这里
+# 构建产物
+/build/
+/dist/
+*.o
+*.obj
+*.lib
+*.dll
+*.exe
+*.so
+*.dylib
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.ninja
+.ninja_deps
+.ninja_log
+
+# 模板自带的忽略项（沿用）
+/config/
+CRoundedFrame-logs-*.zip
+/dev/artifacts/
+__pycache__/
+*.pyc
+*.pyo
+node_modules/
+/dev/private/
+/dev/third_party/qtbase/
+/dev/third_party/Vulkan-Headers/
+
+# 模型权重：不进仓库（太大，各自有协议）。
+# 只按扩展名忽略，models/<模块>/.gitkeep 占位文件仍进仓库，
+# 这样新克隆的人能看到 models/sam2/ 这些子文件夹结构。
+*.pt
+*.pth
+*.safetensors
+*.torchscript
+*.onnx
+*.bin
+*.ckpt
+
+# 运行时环境：太大，不进仓库
+/runtime/common/python/
+/runtime/common/lib/
+/runtime/common/Lib/
+/runtime/common/bin/
+/runtime/common/Scripts/
+runtime/common/*.whl
+
+# 用户数据：只在启动后生成，不随包发
+/logs/
+*.log
+config/settings.ini
+config/window-state.ini
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# 测试临时文件
+/tests/tmp/
+/tests/__pycache__/
+.pytest_cache/
+*.egg-info/

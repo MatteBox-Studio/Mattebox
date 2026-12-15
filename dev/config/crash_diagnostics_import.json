@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "sources": {
+    "crash_diagnostics.cpp": "92a93b37b8a1d714813767f49a1ddd7fe1fe8a214cc20df364ee46ddde5689c2",
+    "crash_diagnostics.h": "f6cc39d470be280cbb539f2ce3f87df0ba14675841199598ebd3ea89d61b541e",
+    "runtime_log_files.h": "4090a66e4504e2fac1e74ca1ec28c23fd79b801bd2371d31ad4fd906a3e461b8"
+  },
+  "outputs": {
+    "ui_runtime/cpp/runtime/imported/crash_diagnostics.cpp": "93ab7a8446c348b2c09d72cffcea780294c23f90f7bc7eddd50a06e44ec4e6e6",
+    "ui_runtime/cpp/runtime/imported/crash_diagnostics.h": "6ea74487a9ce23eae348418ee00ee1fbef48a67d0266a390147418c4724b555f",
+    "ui_runtime/cpp/runtime/imported/runtime_log_files.h": "ade236a30b361308fc6e808c78fa05856c4137f22abd6608b4386aa6a443b2e0"
+  },
+  "adaptations": [
+    "Namespace, helper, argument and dump product names only",
+    "Unrelated legacy product-log consolidation omitted",
+    "Capture a native Windows snapshot before explicit CRT and terminate fast exit",
+    "Identity-bound one-shot Windows snapshot entry; Linux nonfatal SIGUSR2 uses the same native frame collector",
+    "Windows native exception and exit observer; Linux alternate-stack registers, frames and mappings retained",
+    "Windows process-local fatal error-box suppression preserves caller flags and the existing native evidence observer"
+  ]
+}

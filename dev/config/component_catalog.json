@@ -1,0 +1,546 @@
+{
+  "version": 1,
+  "components": [
+    {
+      "header": "file_busy_resolution.h",
+      "api": "FileBusyResolution",
+      "carrier": "FileBrowser",
+      "reason": "Coordinates the existing dialog and process safety checks for file operation failures in the file browser."
+    },
+    {
+      "header": "folder_tab_hint.h",
+      "api": "FolderTabHint",
+      "carrier": "FileBrowser",
+      "reason": "A visibility-bound informational observer selects an existing folder rectangle in FileBrowser or MenuList; NoticeTip owns its shared popup and BrowserHints owns persisted success completion."
+    },
+    {
+      "header": "starfield_widget.h",
+      "api": "StarfieldWidget",
+      "host": "windows/template_window.cpp",
+      "use": "new StarfieldWidget(this)",
+      "reason": "The Items scene is demonstrated through its full-window production entry, with the real shell and page retirement."
+    },
+    {
+      "header": "starfield_login.h",
+      "api": "createStarfieldLogin",
+      "carrier": "StarfieldWidget",
+      "reason": "Composes the existing input and command owners for the Items scene."
+    },
+    {
+      "header": "file_row_actions.h",
+      "api": "FileRowActions",
+      "carrier": "FileTable",
+      "reason": "One viewport hover owner creates right-aligned ActionButtons and model bindings only for a visible hovered row. FileDelegate allocates open, extract and star slots together."
+    },
+    {
+      "header": "item_view_accessibility.h",
+      "api": "ItemViewAccessibility",
+      "carrier": "FileTable",
+      "reason": "One lazy accessibility activation owner retires native presented-cell mappings at model and tree topology commits. All file views and MenuList share it; inactive views bind no model signals."
+    },
+    {
+      "header": "item_attention.h",
+      "api": "ItemAttention",
+      "carrier": "FileTable",
+      "reason": "A bounded request reveals native model rows before two shared delegate-painted cycles. No idle observer, cache or per-row widget."
+    },
+    {
+      "header": "file_viewport_fade.h",
+      "api": "FileViewportFade",
+      "carrier": "FileTable",
+      "reason": "Existing header/footer bands project only nearby native row geometry through the same delegate and shared fade painter; no viewport overlays, row widgets or changed scroll ranges."
+    },
+    {
+      "header": "text_drag_selection.h",
+      "api": "TextDragSelection",
+      "carrier": "WrappedTextInput",
+      "reason": "One bounded native-selection normalizer is exercised by editable, read-only document and selectable-label controls; it has no independent visual surface."
+    },
+    {
+      "header": "icon_gallery.h",
+      "api": "IconGallery",
+      "category": 8,
+      "use": "new IconGallery"
+    },
+    {
+      "header": "action_button.h",
+      "api": "ActionButton",
+      "category": 0,
+      "use": "new ActionButton",
+      "variants": [
+        "icon-text-plain",
+        "icon-text-primary",
+        "icon-text-outline",
+        "icon-text-border-only",
+        "icon-text-danger",
+        "selection-clear",
+        "hover-label-reveal",
+        "inline-confirmation",
+        "outline-only",
+        "two-line-trailing-command",
+        "secondary-secret-text",
+        "multiple-trailing-commands"
+      ]
+    },
+    {
+      "header": "entry_slide.h",
+      "api": "EntrySlide",
+      "category": 0,
+      "use": "EntrySlide::start(",
+      "variants": [
+        "entry-slide"
+      ]
+    },
+    {
+      "header": "activity_sweep.h",
+      "api": "ActivitySweep",
+      "category": 0,
+      "use": "setActivityRunning("
+    },
+    {
+      "header": "app_dialog.h",
+      "api": "AppDialog",
+      "category": 3,
+      "use": "AppDialog::"
+    },
+    {
+      "header": "app_menu.h",
+      "api": "AppMenu",
+      "category": 3,
+      "use": "new AppMenu",
+      "variants": [
+        "menu-commands",
+        "menu-paired-commands",
+        "menu-form",
+        "menu-reorderable-commands"
+      ]
+    },
+    {
+      "header": "app_toast.h",
+      "api": "AppToast",
+      "category": 3,
+      "use": "AppToast::show"
+    },
+    {
+      "header": "tool_tip_target.h",
+      "api": "ToolTipTarget",
+      "carrier": "TitleTabBar",
+      "reason": "Geometry-only virtual item hint resolution; the existing AppToolTip owns the single delay, popup, anchoring and retirement."
+    },
+    {
+      "header": "app_tool_tip.h",
+      "api": "AppToolTip",
+      "category": 3,
+      "use": "setToolTip("
+    },
+    {
+      "header": "check_box.h",
+      "api": "CheckBox",
+      "category": 1,
+      "use": "new CheckBox",
+      "variants": [
+        "square-checked",
+        "square-unchecked",
+        "square-disabled",
+        "circle-checked",
+        "circle-unchecked",
+        "circle-disabled"
+      ]
+    },
+    {
+      "header": "changelog_formatter.h",
+      "api": "ChangelogFormatter",
+      "carrier": "ReleaseNotesView",
+      "reason": "Document conversion is exercised by the document component, not a second widget."
+    },
+    {
+      "header": "color_palette_popup.h",
+      "api": "ColorPalettePopup",
+      "category": 4,
+      "use": "new ColorPalettePopup",
+      "variants": [
+        "palette-with-presets"
+      ]
+    },
+    {
+      "header": "color_wheel.h",
+      "api": "ColorWheel",
+      "carrier": "ColorPalettePopup",
+      "reason": "The color wheel is the drawing and picking part of the complete shared palette, demonstrated together with its presets."
+    },
+    {
+      "header": "developer_settings.h",
+      "api": "DeveloperSettings",
+      "host": "pages/layout_settings_page.cpp",
+      "use": "new DeveloperSettings",
+      "reason": "User excludes page-level composites from the catalogue; retained in Settings."
+    },
+    {
+      "header": "file_table.h",
+      "api": "FileTable",
+      "category": 7,
+      "use": "new FileTable",
+      "variants": [
+        "table-inline-add",
+        "table-row-commands",
+        "table-card-list"
+      ]
+    },
+    {
+      "header": "file_browser.h",
+      "api": "FileBrowser",
+      "category": 7,
+      "use": "new FileBrowser"
+    },
+    {
+      "header": "file_drop.h",
+      "api": "FileDrop",
+      "carrier": "FileBrowser",
+      "reason": "One transient MIME projection owns internal/external drop targets, preview and cleanup."
+    },
+    {
+      "header": "file_drag_source.h",
+      "api": "FileDragSource",
+      "carrier": "FileBrowser",
+      "reason": "Read-only virtual sources expose delayed native file URLs and transfer leases through the common drag owner; no independent visual surface."
+    },
+    {
+      "header": "file_drag_dwell.h",
+      "api": "FileDragDwell",
+      "carrier": "TitleTabBar",
+      "reason": "A cancellable single-shot deadline activates the hovered destination without consuming the file drop."
+    },
+    {
+      "header": "file_tree.h",
+      "api": "FileTree",
+      "category": 7,
+      "use": "new FileTree"
+    },
+    {
+      "header": "file_tiles.h",
+      "api": "FileTiles",
+      "category": 7,
+      "use": "new FileTiles"
+    },
+    {
+      "header": "tile_thumbnails.h",
+      "api": "TileThumbnails",
+      "carrier": "FileTiles",
+      "reason": "Non-widget local image decode/cache owner is exercised through FileTiles; no independent visual surface or duplicate sample."
+    },
+    {
+      "header": "path_bar.h",
+      "api": "PathBar",
+      "category": 6,
+      "use": "new PathBar"
+    },
+    {
+      "header": "segmented_control.h",
+      "api": "SegmentedControl",
+      "category": 1,
+      "use": "new SegmentedControl"
+    },
+    {
+      "header": "selection_slide.h",
+      "api": "SelectionSlide",
+      "carrier": "SegmentedControl",
+      "reason": "The segment and sidebar samples exercise one shared backing-store highlight animation and its lifetime.",
+      "reuse_review": {
+        "reviewed": [
+          "SideNavigation",
+          "SegmentedControl",
+          "EntrySlide"
+        ],
+        "missing_capability": "Share selection geometry motion without taking page snapshots or moving interactive widgets.",
+        "matrix": "Selection motion review"
+      }
+    },
+    {
+      "header": "markdown_view.h",
+      "api": "MarkdownView",
+      "category": 5,
+      "use": "new MarkdownView"
+    },
+    {
+      "header": "navigation_splitter.h",
+      "api": "NavigationSplitter",
+      "category": 6,
+      "use": "new NavigationSplitter"
+    },
+    {
+      "header": "notice_tip.h",
+      "api": "NoticeTip",
+      "category": 3,
+      "use": "new NoticeTip",
+      "variants": [
+        "notice-attention",
+        "notice-informational-persistent"
+      ]
+    },
+    {
+      "header": "number_input.h",
+      "api": "NumberInput",
+      "category": 1,
+      "use": "new NumberInput"
+    },
+    {
+      "header": "option_select.h",
+      "api": "OptionSelect",
+      "category": 1,
+      "use": "new OptionSelect"
+    },
+    {
+      "header": "page_title.h",
+      "api": "PageTitle",
+      "category": 5,
+      "use": "new PageTitle",
+      "variants": [
+        "page-title",
+        "brand-title",
+        "section-title"
+      ]
+    },
+    {
+      "header": "popup_surface.h",
+      "api": "PopupSurface",
+      "carrier": "AppMenu",
+      "reason": "Shared native popup preparation and shadows are exercised through AppMenu."
+    },
+    {
+      "header": "proxy_settings.h",
+      "api": "ProxySettingsCard",
+      "host": "pages/layout_settings_page.cpp",
+      "use": "new ProxySettingsCard",
+      "reason": "User excludes page-level composites from the catalogue; retained in Settings."
+    },
+    {
+      "header": "release_notes_view.h",
+      "api": "ReleaseNotesView",
+      "category": 5,
+      "use": "new ReleaseNotesView"
+    },
+    {
+      "header": "scale_slider.h",
+      "api": "ScaleSlider",
+      "category": 2,
+      "use": "new ScaleSlider"
+    },
+    {
+      "header": "scroll_style.h",
+      "api": "ScrollStyle",
+      "carrier": "ScaleSlider",
+      "reason": "Application style owns native geometry; demonstrated by real sliders, not another style instance."
+    },
+    {
+      "header": "pointer_input.h",
+      "api": "PointerInput",
+      "carrier": "FileTable",
+      "reason": "One application input policy is installed by the shared style; real catalogue file views retain context clicks and reject right-button drag motion without per-widget handlers."
+    },
+    {
+      "header": "selection_band.h",
+      "api": "SelectionBand",
+      "carrier": "FileTable",
+      "reason": "The real table owns its rubber-band selection lifecycle."
+    },
+    {
+      "header": "item_rename_gesture.h",
+      "api": "ItemRenameGesture",
+      "carrier": "FileTable",
+      "reason": "Shared slow-click admission is exercised through real file views and favorite groups; Qt owns delayed editing."
+    },
+    {
+      "header": "separator.h",
+      "api": "Separator",
+      "category": 6,
+      "use": "new Separator"
+    },
+    {
+      "header": "task_schedule.h",
+      "api": "UiSchedule",
+      "carrier": "ActionButton",
+      "reason": "时间线播放按钮控制周期任务，工作区和主窗口复用单次防抖。",
+      "reuse_review": {"reviewed":["SettingsCommit","AppToast"],"missing_capability":"帧率驱动播放、可撤销的预览和有界桥重试不能触发设置提交或通知。","matrix":"MatteBox 交互与定时任务"}
+    },
+    {
+      "header": "settings_commit.h",
+      "api": "SettingsCommit",
+      "carrier": "ProxySettingsCard",
+      "reason": "Commit ownership is internal to real settings controls."
+    },
+    {
+      "header": "side_navigation.h",
+      "api": "SideNavigation",
+      "category": 6,
+      "use": "new SideNavigation"
+    },
+    {
+      "header": "smooth_scroll.h",
+      "api": "SmoothScroll",
+      "carrier": "MarkdownView",
+      "reason": "Scroll lifecycle is exercised by real document viewports."
+    },
+    {
+      "header": "surface.h",
+      "api": "Surface",
+      "category": 6,
+      "use": "new Surface",
+      "variants": [
+        "surface-default",
+        "surface-interactive",
+        "surface-perspective"
+      ]
+    },
+    {
+      "header": "task_progress.h",
+      "api": "TaskProgress",
+      "category": 2,
+      "use": "new TaskProgress",
+      "variants": [
+        "progress-standard",
+        "progress-thin"
+      ]
+    },
+    {
+      "header": "status_badge.h",
+      "api": "StatusBadge",
+      "category": 6,
+      "use": "new StatusBadge",
+      "reuse_review": {
+        "reviewed": [
+          "ActionButton",
+          "SelectableLabel",
+          "Surface",
+          "TaskProgress"
+        ],
+        "missing_capability": "Passive semantic status pill with a dot and no command interaction.",
+        "matrix": "Status component review"
+      }
+    },
+    {
+      "header": "text_input.h",
+      "api": "TextInput",
+      "category": 1,
+      "use": "new TextInput",
+      "variants": [
+        "trailing-settings",
+        "local-file-drop"
+      ]
+    },
+    {
+      "header": "wrapped_text_input.h",
+      "api": "WrappedTextInput",
+      "category": 1,
+      "use": "new WrappedTextInput"
+    },
+    {
+      "header": "selectable_label.h",
+      "api": "SelectableLabel",
+      "category": 5,
+      "use": "new SelectableLabel"
+    },
+    {
+      "header": "elided_label.h",
+      "api": "ElidedLabel",
+      "category": 5,
+      "use": "new ElidedLabel",
+      "reuse_review": {
+        "reviewed": [
+          "UpdateCard",
+          "SelectableLabel",
+          "TaskProgress"
+        ],
+        "missing_capability": "Promote the existing update detail renderer so changing passive text does not change archive or update layout geometry.",
+        "matrix": "Live progress review:"
+      }
+    },
+    {
+      "header": "title_bar_settings.h",
+      "api": "TitleBarSettings",
+      "host": "pages/layout_settings_page.cpp",
+      "use": "new TitleBarSettings",
+      "reason": "User excludes page-level composites from the catalogue; retained in Settings."
+    },
+    {
+      "header": "title_menu_bar.h",
+      "api": "TitleMenuBar",
+      "category": 6,
+      "use": "new TitleMenuBar"
+    },
+    {
+      "header": "title_status.h",
+      "api": "TitleStatus",
+      "host": "windows/template_window.cpp",
+      "use": "new TitleStatus",
+      "reason": "User excludes page-level composites from the catalogue; retained in the title bar."
+    },
+    {
+      "header": "update_card.h",
+      "api": "UpdateCard",
+      "host": "pages/about_page.cpp",
+      "use": "new UpdateCard",
+      "reason": "User excludes page-level composites from the catalogue; retained in About."
+    },
+    {
+      "header": "version_history_menu.h",
+      "api": "VersionHistoryMenu",
+      "category": 3,
+      "use": "showVersionHistoryMenu(",
+      "variants": [
+        "menu-history"
+      ]
+    },
+    {
+      "header": "menu_list.h",
+      "api": "MenuList",
+      "category": 3,
+      "use": "new MenuList",
+      "variants": [
+        "menu-check-list",
+        "menu-trailing-commands",
+        "menu-retained-selection",
+        "menu-transient-selection",
+        "menu-context-target"
+      ]
+    },
+    {
+      "header": "file_bookmarks_menu.h",
+      "api": "FileBookmarksMenu",
+      "category": 3,
+      "use": "showFileBookmarksMenu(",
+      "variants": [
+        "menu-bookmark-tree"
+      ]
+    },
+    {
+      "header": "wrap_layout.h",
+      "api": "WrapLayout",
+      "carrier": "Surface",
+      "reason": "Layout geometry is exercised by the Gallery and Commands purposes, not a separate visible widget."
+    },
+    {
+      "header": "file_startup_snapshot.h",
+      "api": "FileStartupSnapshot",
+      "carrier": "FileTiles",
+      "reason": "Bounded metadata projection of the demonstrated file views for the existing encrypted location record; no independent widget, scan, watcher, timer or raster."
+    },
+    {
+      "header": "title_tab_bar.h",
+      "api": "TitleTabBar",
+      "category": 6,
+      "use": "new TitleTabBar"
+    },
+    {
+      "header": "file_document_preview.h",
+      "api": "FileDocumentPreview",
+      "carrier": "FileBrowser",
+      "reason": "QObject controller composes the shared ActionButton, MarkdownView and Surface inside the catalogue FileBrowser; no independent style or page-specific window."
+    },
+    {
+      "header": "image_view.h",
+      "api": "ImageView",
+      "category": 5,
+      "use": "new ImageView"
+    }
+  ]
+}

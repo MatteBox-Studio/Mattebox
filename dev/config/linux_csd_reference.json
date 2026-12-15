@@ -1,0 +1,14 @@
+{
+  "source_sha256": {
+    "native_window_agent_linux.cpp": "a9616a3e2676d0c998a805cfef53fc4a7c1a814ff1709fb1c599f07d6061980a",
+    "native_window_agent.cpp": "3de329df8b0c46a62be3f8d8e621f5879aaa24a4ff45bece498e3f64c161d4ea"
+  },
+  "output_sha256": {
+    "ui_runtime/cpp/windowing/imported/linux_csd_state_core.cpp": "b938d9fe45241a0a77141b02bdddd1ad39f2741a8e820710252ed239bba85d72"
+  },
+  "adaptations": [
+    "QQuickWindow to QWindow; release QWidget/native grabs instead of QQuickItem grab",
+    "Retain desktop EWMH preference, maximized extents lock and synthetic-release/unmap completion",
+    "DPR/state event integration stays in the Widgets public shell owner"
+  ]
+}

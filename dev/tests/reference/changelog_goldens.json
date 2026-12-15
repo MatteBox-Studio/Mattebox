@@ -1,0 +1,286 @@
+[
+  {
+    "source": "",
+    "scale": 1,
+    "html": "",
+    "sections": []
+  },
+  {
+    "source": "",
+    "scale": 1.1,
+    "html": "",
+    "sections": []
+  },
+  {
+    "source": "",
+    "scale": 1.375,
+    "html": "",
+    "sections": []
+  },
+  {
+    "source": "",
+    "scale": 1.65,
+    "html": "",
+    "sections": []
+  },
+  {
+    "source": "# Title\n## v1 (2026-10-19)\n- **Parent**\n  - child\n    - grandchild\n      - leaf\n  - sibling\n- next\n\n## v0\nold",
+    "scale": 1,
+    "html": "<p style='margin-top: 11px; margin-bottom: 9px; margin-left: 0px; font-size: 26px; font-weight: 500; line-height: 118%;'>Title</p><p style='margin-top: 11px; margin-bottom: 9px; margin-left: 0px; font-size: 20px; font-weight: 500; line-height: 118%;'>v1 (2026-10-19)</p><p style='margin-top: 10px; margin-bottom: 10px; margin-left: 28px; text-indent: -14px; font-size: 16px; line-height: 118%;'>&#8226;&nbsp;<b>Parent</b></p><p style='margin-top: 11px; margin-bottom: 7px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;child</p><p style='margin-top: 7px; margin-bottom: 7px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;grandchild</p><p style='margin-top: 7px; margin-bottom: 12px; margin-left: 88px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;leaf</p><p style='margin-top: 7px; margin-bottom: 22px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;sibling</p><p style='margin-top: 10px; margin-bottom: 10px; margin-left: 28px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;next</p><p style='margin-top: 11px; margin-bottom: 9px; margin-left: 0px; font-size: 20px; font-weight: 500; line-height: 118%;'>v0</p><p style='margin-top: 9px; margin-bottom: 11px; line-height: 118%;'>old</p>",
+    "sections": [
+      {
+        "title": "v1 (2026-10-19)",
+        "body": "- **Parent**\n  - child\n    - grandchild\n      - leaf\n  - sibling\n- next"
+      },
+      {
+        "title": "v0",
+        "body": "old"
+      }
+    ]
+  },
+  {
+    "source": "# Title\n## v1 (2026-10-19)\n- **Parent**\n  - child\n    - grandchild\n      - leaf\n  - sibling\n- next\n\n## v0\nold",
+    "scale": 1.1,
+    "html": "<p style='margin-top: 12px; margin-bottom: 10px; margin-left: 0px; font-size: 29px; font-weight: 500; line-height: 118%;'>Title</p><p style='margin-top: 12px; margin-bottom: 10px; margin-left: 0px; font-size: 22px; font-weight: 500; line-height: 118%;'>v1 (2026-10-19)</p><p style='margin-top: 11px; margin-bottom: 11px; margin-left: 28px; text-indent: -14px; font-size: 18px; line-height: 118%;'>&#8226;&nbsp;<b>Parent</b></p><p style='margin-top: 12px; margin-bottom: 7px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;child</p><p style='margin-top: 7px; margin-bottom: 7px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;grandchild</p><p style='margin-top: 7px; margin-bottom: 14px; margin-left: 88px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;leaf</p><p style='margin-top: 7px; margin-bottom: 25px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;sibling</p><p style='margin-top: 11px; margin-bottom: 11px; margin-left: 28px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;next</p><p style='margin-top: 12px; margin-bottom: 10px; margin-left: 0px; font-size: 22px; font-weight: 500; line-height: 118%;'>v0</p><p style='margin-top: 10px; margin-bottom: 12px; line-height: 118%;'>old</p>",
+    "sections": [
+      {
+        "title": "v1 (2026-10-19)",
+        "body": "- **Parent**\n  - child\n    - grandchild\n      - leaf\n  - sibling\n- next"
+      },
+      {
+        "title": "v0",
+        "body": "old"
+      }
+    ]
+  },
+  {
+    "source": "# Title\n## v1 (2026-10-19)\n- **Parent**\n  - child\n    - grandchild\n      - leaf\n  - sibling\n- next\n\n## v0\nold",
+    "scale": 1.375,
+    "html": "<p style='margin-top: 15px; margin-bottom: 12px; margin-left: 0px; font-size: 36px; font-weight: 500; line-height: 118%;'>Title</p><p style='margin-top: 15px; margin-bottom: 12px; margin-left: 0px; font-size: 28px; font-weight: 500; line-height: 118%;'>v1 (2026-10-19)</p><p style='margin-top: 14px; margin-bottom: 14px; margin-left: 28px; text-indent: -14px; font-size: 22px; line-height: 118%;'>&#8226;&nbsp;<b>Parent</b></p><p style='margin-top: 15px; margin-bottom: 9px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;child</p><p style='margin-top: 9px; margin-bottom: 9px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;grandchild</p><p style='margin-top: 9px; margin-bottom: 17px; margin-left: 88px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;leaf</p><p style='margin-top: 9px; margin-bottom: 31px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;sibling</p><p style='margin-top: 14px; margin-bottom: 14px; margin-left: 28px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;next</p><p style='margin-top: 15px; margin-bottom: 12px; margin-left: 0px; font-size: 28px; font-weight: 500; line-height: 118%;'>v0</p><p style='margin-top: 12px; margin-bottom: 15px; line-height: 118%;'>old</p>",
+    "sections": [
+      {
+        "title": "v1 (2026-10-19)",
+        "body": "- **Parent**\n  - child\n    - grandchild\n      - leaf\n  - sibling\n- next"
+      },
+      {
+        "title": "v0",
+        "body": "old"
+      }
+    ]
+  },
+  {
+    "source": "# Title\n## v1 (2026-10-19)\n- **Parent**\n  - child\n    - grandchild\n      - leaf\n  - sibling\n- next\n\n## v0\nold",
+    "scale": 1.65,
+    "html": "<p style='margin-top: 18px; margin-bottom: 15px; margin-left: 0px; font-size: 43px; font-weight: 500; line-height: 118%;'>Title</p><p style='margin-top: 18px; margin-bottom: 15px; margin-left: 0px; font-size: 33px; font-weight: 500; line-height: 118%;'>v1 (2026-10-19)</p><p style='margin-top: 17px; margin-bottom: 17px; margin-left: 28px; text-indent: -14px; font-size: 26px; line-height: 118%;'>&#8226;&nbsp;<b>Parent</b></p><p style='margin-top: 18px; margin-bottom: 11px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;child</p><p style='margin-top: 11px; margin-bottom: 11px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;grandchild</p><p style='margin-top: 11px; margin-bottom: 20px; margin-left: 88px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;leaf</p><p style='margin-top: 11px; margin-bottom: 37px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;sibling</p><p style='margin-top: 17px; margin-bottom: 17px; margin-left: 28px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;next</p><p style='margin-top: 18px; margin-bottom: 15px; margin-left: 0px; font-size: 33px; font-weight: 500; line-height: 118%;'>v0</p><p style='margin-top: 15px; margin-bottom: 18px; line-height: 118%;'>old</p>",
+    "sections": [
+      {
+        "title": "v1 (2026-10-19)",
+        "body": "- **Parent**\n  - child\n    - grandchild\n      - leaf\n  - sibling\n- next"
+      },
+      {
+        "title": "v0",
+        "body": "old"
+      }
+    ]
+  },
+  {
+    "source": "# Heading\n## Heading 2\n### Heading 3\n###### Heading 6\nplain <tag> & **bold** and `code`",
+    "scale": 1,
+    "html": "<p style='margin-top: 11px; margin-bottom: 9px; margin-left: 0px; font-size: 26px; font-weight: 500; line-height: 118%;'>Heading</p><p style='margin-top: 11px; margin-bottom: 9px; margin-left: 0px; font-size: 20px; font-weight: 500; line-height: 118%;'>Heading 2</p><p style='margin-top: 11px; margin-bottom: 9px; margin-left: 0px; font-size: 18px; font-weight: 500; line-height: 118%;'>Heading 3</p><p style='margin-top: 11px; margin-bottom: 9px; margin-left: 0px; font-size: 18px; font-weight: 500; line-height: 118%;'>Heading 6</p><p style='margin-top: 9px; margin-bottom: 11px; line-height: 118%;'>plain &lt;tag&gt; &amp; <b>bold</b> and <code style='background-color: rgba(127,127,127,0.20); padding: 1px 4px; border-radius: 3px;'>code</code></p>",
+    "sections": [
+      {
+        "title": "Heading 2",
+        "body": "### Heading 3\n###### Heading 6\nplain <tag> & **bold** and `code`"
+      }
+    ]
+  },
+  {
+    "source": "# Heading\n## Heading 2\n### Heading 3\n###### Heading 6\nplain <tag> & **bold** and `code`",
+    "scale": 1.1,
+    "html": "<p style='margin-top: 12px; margin-bottom: 10px; margin-left: 0px; font-size: 29px; font-weight: 500; line-height: 118%;'>Heading</p><p style='margin-top: 12px; margin-bottom: 10px; margin-left: 0px; font-size: 22px; font-weight: 500; line-height: 118%;'>Heading 2</p><p style='margin-top: 12px; margin-bottom: 10px; margin-left: 0px; font-size: 20px; font-weight: 500; line-height: 118%;'>Heading 3</p><p style='margin-top: 12px; margin-bottom: 10px; margin-left: 0px; font-size: 20px; font-weight: 500; line-height: 118%;'>Heading 6</p><p style='margin-top: 10px; margin-bottom: 12px; line-height: 118%;'>plain &lt;tag&gt; &amp; <b>bold</b> and <code style='background-color: rgba(127,127,127,0.20); padding: 1px 4px; border-radius: 3px;'>code</code></p>",
+    "sections": [
+      {
+        "title": "Heading 2",
+        "body": "### Heading 3\n###### Heading 6\nplain <tag> & **bold** and `code`"
+      }
+    ]
+  },
+  {
+    "source": "# Heading\n## Heading 2\n### Heading 3\n###### Heading 6\nplain <tag> & **bold** and `code`",
+    "scale": 1.375,
+    "html": "<p style='margin-top: 15px; margin-bottom: 12px; margin-left: 0px; font-size: 36px; font-weight: 500; line-height: 118%;'>Heading</p><p style='margin-top: 15px; margin-bottom: 12px; margin-left: 0px; font-size: 28px; font-weight: 500; line-height: 118%;'>Heading 2</p><p style='margin-top: 15px; margin-bottom: 12px; margin-left: 0px; font-size: 25px; font-weight: 500; line-height: 118%;'>Heading 3</p><p style='margin-top: 15px; margin-bottom: 12px; margin-left: 0px; font-size: 25px; font-weight: 500; line-height: 118%;'>Heading 6</p><p style='margin-top: 12px; margin-bottom: 15px; line-height: 118%;'>plain &lt;tag&gt; &amp; <b>bold</b> and <code style='background-color: rgba(127,127,127,0.20); padding: 1px 4px; border-radius: 3px;'>code</code></p>",
+    "sections": [
+      {
+        "title": "Heading 2",
+        "body": "### Heading 3\n###### Heading 6\nplain <tag> & **bold** and `code`"
+      }
+    ]
+  },
+  {
+    "source": "# Heading\n## Heading 2\n### Heading 3\n###### Heading 6\nplain <tag> & **bold** and `code`",
+    "scale": 1.65,
+    "html": "<p style='margin-top: 18px; margin-bottom: 15px; margin-left: 0px; font-size: 43px; font-weight: 500; line-height: 118%;'>Heading</p><p style='margin-top: 18px; margin-bottom: 15px; margin-left: 0px; font-size: 33px; font-weight: 500; line-height: 118%;'>Heading 2</p><p style='margin-top: 18px; margin-bottom: 15px; margin-left: 0px; font-size: 30px; font-weight: 500; line-height: 118%;'>Heading 3</p><p style='margin-top: 18px; margin-bottom: 15px; margin-left: 0px; font-size: 30px; font-weight: 500; line-height: 118%;'>Heading 6</p><p style='margin-top: 15px; margin-bottom: 18px; line-height: 118%;'>plain &lt;tag&gt; &amp; <b>bold</b> and <code style='background-color: rgba(127,127,127,0.20); padding: 1px 4px; border-radius: 3px;'>code</code></p>",
+    "sections": [
+      {
+        "title": "Heading 2",
+        "body": "### Heading 3\n###### Heading 6\nplain <tag> & **bold** and `code`"
+      }
+    ]
+  },
+  {
+    "source": "| Name | Value |\n| :--- | ---: |\n| **one** | `two` |\n| three | <four> |\nend",
+    "scale": 1,
+    "html": "<table width='100%' border='1' cellspacing='0' cellpadding='5' style='border-color: #7f7f7f;'><tr><td><b>Name</b></td><td><b>Value</b></td></tr><tr><td><b>one</b></td><td><code style='background-color: rgba(127,127,127,0.20); padding: 1px 4px; border-radius: 3px;'>two</code></td></tr><tr><td>three</td><td>&lt;four&gt;</td></tr></table><p style='margin-top: 9px; margin-bottom: 11px; line-height: 118%;'>end</p>",
+    "sections": []
+  },
+  {
+    "source": "| Name | Value |\n| :--- | ---: |\n| **one** | `two` |\n| three | <four> |\nend",
+    "scale": 1.1,
+    "html": "<table width='100%' border='1' cellspacing='0' cellpadding='5' style='border-color: #7f7f7f;'><tr><td><b>Name</b></td><td><b>Value</b></td></tr><tr><td><b>one</b></td><td><code style='background-color: rgba(127,127,127,0.20); padding: 1px 4px; border-radius: 3px;'>two</code></td></tr><tr><td>three</td><td>&lt;four&gt;</td></tr></table><p style='margin-top: 10px; margin-bottom: 12px; line-height: 118%;'>end</p>",
+    "sections": []
+  },
+  {
+    "source": "| Name | Value |\n| :--- | ---: |\n| **one** | `two` |\n| three | <four> |\nend",
+    "scale": 1.375,
+    "html": "<table width='100%' border='1' cellspacing='0' cellpadding='5' style='border-color: #7f7f7f;'><tr><td><b>Name</b></td><td><b>Value</b></td></tr><tr><td><b>one</b></td><td><code style='background-color: rgba(127,127,127,0.20); padding: 1px 4px; border-radius: 3px;'>two</code></td></tr><tr><td>three</td><td>&lt;four&gt;</td></tr></table><p style='margin-top: 12px; margin-bottom: 15px; line-height: 118%;'>end</p>",
+    "sections": []
+  },
+  {
+    "source": "| Name | Value |\n| :--- | ---: |\n| **one** | `two` |\n| three | <four> |\nend",
+    "scale": 1.65,
+    "html": "<table width='100%' border='1' cellspacing='0' cellpadding='5' style='border-color: #7f7f7f;'><tr><td><b>Name</b></td><td><b>Value</b></td></tr><tr><td><b>one</b></td><td><code style='background-color: rgba(127,127,127,0.20); padding: 1px 4px; border-radius: 3px;'>two</code></td></tr><tr><td>three</td><td>&lt;four&gt;</td></tr></table><p style='margin-top: 15px; margin-bottom: 18px; line-height: 118%;'>end</p>",
+    "sections": []
+  },
+  {
+    "source": "```diff\n-old\n+new\n same\n\n```\n```cpp\n<a>&b\n```",
+    "scale": 1,
+    "html": "<p style='margin-top: 4px; margin-bottom: 4px; line-height: 118%; color: #df6464;'><code>-old</code></p><p style='margin-top: 4px; margin-bottom: 4px; line-height: 118%; color: #399c63;'><code>+new</code></p><p style='margin-top: 4px; margin-bottom: 4px; line-height: 118%;'><code> same</code></p><p style='margin-top: 4px; margin-bottom: 4px; line-height: 118%;'><code>&nbsp;</code></p><p style='margin-top: 4px; margin-bottom: 4px; line-height: 118%;'><code>&lt;a&gt;&amp;b</code></p>",
+    "sections": []
+  },
+  {
+    "source": "```diff\n-old\n+new\n same\n\n```\n```cpp\n<a>&b\n```",
+    "scale": 1.1,
+    "html": "<p style='margin-top: 5px; margin-bottom: 5px; line-height: 118%; color: #df6464;'><code>-old</code></p><p style='margin-top: 5px; margin-bottom: 5px; line-height: 118%; color: #399c63;'><code>+new</code></p><p style='margin-top: 5px; margin-bottom: 5px; line-height: 118%;'><code> same</code></p><p style='margin-top: 5px; margin-bottom: 5px; line-height: 118%;'><code>&nbsp;</code></p><p style='margin-top: 5px; margin-bottom: 5px; line-height: 118%;'><code>&lt;a&gt;&amp;b</code></p>",
+    "sections": []
+  },
+  {
+    "source": "```diff\n-old\n+new\n same\n\n```\n```cpp\n<a>&b\n```",
+    "scale": 1.375,
+    "html": "<p style='margin-top: 6px; margin-bottom: 6px; line-height: 118%; color: #df6464;'><code>-old</code></p><p style='margin-top: 6px; margin-bottom: 6px; line-height: 118%; color: #399c63;'><code>+new</code></p><p style='margin-top: 6px; margin-bottom: 6px; line-height: 118%;'><code> same</code></p><p style='margin-top: 6px; margin-bottom: 6px; line-height: 118%;'><code>&nbsp;</code></p><p style='margin-top: 6px; margin-bottom: 6px; line-height: 118%;'><code>&lt;a&gt;&amp;b</code></p>",
+    "sections": []
+  },
+  {
+    "source": "```diff\n-old\n+new\n same\n\n```\n```cpp\n<a>&b\n```",
+    "scale": 1.65,
+    "html": "<p style='margin-top: 7px; margin-bottom: 7px; line-height: 118%; color: #df6464;'><code>-old</code></p><p style='margin-top: 7px; margin-bottom: 7px; line-height: 118%; color: #399c63;'><code>+new</code></p><p style='margin-top: 7px; margin-bottom: 7px; line-height: 118%;'><code> same</code></p><p style='margin-top: 7px; margin-bottom: 7px; line-height: 118%;'><code>&nbsp;</code></p><p style='margin-top: 7px; margin-bottom: 7px; line-height: 118%;'><code>&lt;a&gt;&amp;b</code></p>",
+    "sections": []
+  },
+  {
+    "source": "- parent\n\n\t- tab child\n        - deep\n  - child parent\n    + child\n  * sibling\nparagraph\n- last",
+    "scale": 1,
+    "html": "<p style='margin-top: 10px; margin-bottom: 10px; margin-left: 28px; text-indent: -14px; font-size: 16px; line-height: 118%;'>&#8226;&nbsp;parent</p><p style='margin-top: 7px; margin-bottom: 7px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;tab child</p><p style='margin-top: 7px; margin-bottom: 7px; margin-left: 88px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;deep</p><p style='margin-top: 11px; margin-bottom: 7px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;child parent</p><p style='margin-top: 7px; margin-bottom: 12px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;child</p><p style='margin-top: 7px; margin-bottom: 22px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;sibling</p><p style='margin-top: 9px; margin-bottom: 11px; line-height: 118%;'>paragraph</p><p style='margin-top: 10px; margin-bottom: 10px; margin-left: 28px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;last</p>",
+    "sections": []
+  },
+  {
+    "source": "- parent\n\n\t- tab child\n        - deep\n  - child parent\n    + child\n  * sibling\nparagraph\n- last",
+    "scale": 1.1,
+    "html": "<p style='margin-top: 11px; margin-bottom: 11px; margin-left: 28px; text-indent: -14px; font-size: 18px; line-height: 118%;'>&#8226;&nbsp;parent</p><p style='margin-top: 7px; margin-bottom: 7px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;tab child</p><p style='margin-top: 7px; margin-bottom: 7px; margin-left: 88px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;deep</p><p style='margin-top: 12px; margin-bottom: 7px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;child parent</p><p style='margin-top: 7px; margin-bottom: 14px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;child</p><p style='margin-top: 7px; margin-bottom: 25px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;sibling</p><p style='margin-top: 10px; margin-bottom: 12px; line-height: 118%;'>paragraph</p><p style='margin-top: 11px; margin-bottom: 11px; margin-left: 28px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;last</p>",
+    "sections": []
+  },
+  {
+    "source": "- parent\n\n\t- tab child\n        - deep\n  - child parent\n    + child\n  * sibling\nparagraph\n- last",
+    "scale": 1.375,
+    "html": "<p style='margin-top: 14px; margin-bottom: 14px; margin-left: 28px; text-indent: -14px; font-size: 22px; line-height: 118%;'>&#8226;&nbsp;parent</p><p style='margin-top: 9px; margin-bottom: 9px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;tab child</p><p style='margin-top: 9px; margin-bottom: 9px; margin-left: 88px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;deep</p><p style='margin-top: 15px; margin-bottom: 9px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;child parent</p><p style='margin-top: 9px; margin-bottom: 17px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;child</p><p style='margin-top: 9px; margin-bottom: 31px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;sibling</p><p style='margin-top: 12px; margin-bottom: 15px; line-height: 118%;'>paragraph</p><p style='margin-top: 14px; margin-bottom: 14px; margin-left: 28px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;last</p>",
+    "sections": []
+  },
+  {
+    "source": "- parent\n\n\t- tab child\n        - deep\n  - child parent\n    + child\n  * sibling\nparagraph\n- last",
+    "scale": 1.65,
+    "html": "<p style='margin-top: 17px; margin-bottom: 17px; margin-left: 28px; text-indent: -14px; font-size: 26px; line-height: 118%;'>&#8226;&nbsp;parent</p><p style='margin-top: 11px; margin-bottom: 11px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;tab child</p><p style='margin-top: 11px; margin-bottom: 11px; margin-left: 88px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;deep</p><p style='margin-top: 18px; margin-bottom: 11px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;child parent</p><p style='margin-top: 11px; margin-bottom: 20px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;child</p><p style='margin-top: 11px; margin-bottom: 37px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;sibling</p><p style='margin-top: 15px; margin-bottom: 18px; line-height: 118%;'>paragraph</p><p style='margin-top: 17px; margin-bottom: 17px; margin-left: 28px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;last</p>",
+    "sections": []
+  },
+  {
+    "source": "preamble\r\n## first  \r\n body  \r\n## \r\nignored\r\n## second\r\nend",
+    "scale": 1,
+    "html": "<p style='margin-top: 9px; margin-bottom: 11px; line-height: 118%;'>preamble</p><p style='margin-top: 11px; margin-bottom: 9px; margin-left: 0px; font-size: 20px; font-weight: 500; line-height: 118%;'>first</p><p style='margin-top: 9px; margin-bottom: 11px; line-height: 118%;'> body</p><p style='margin-top: 9px; margin-bottom: 11px; line-height: 118%;'>##</p><p style='margin-top: 9px; margin-bottom: 11px; line-height: 118%;'>ignored</p><p style='margin-top: 11px; margin-bottom: 9px; margin-left: 0px; font-size: 20px; font-weight: 500; line-height: 118%;'>second</p><p style='margin-top: 9px; margin-bottom: 11px; line-height: 118%;'>end</p>",
+    "sections": [
+      {
+        "title": "first",
+        "body": "body\n##\nignored"
+      },
+      {
+        "title": "second",
+        "body": "end"
+      }
+    ]
+  },
+  {
+    "source": "preamble\r\n## first  \r\n body  \r\n## \r\nignored\r\n## second\r\nend",
+    "scale": 1.1,
+    "html": "<p style='margin-top: 10px; margin-bottom: 12px; line-height: 118%;'>preamble</p><p style='margin-top: 12px; margin-bottom: 10px; margin-left: 0px; font-size: 22px; font-weight: 500; line-height: 118%;'>first</p><p style='margin-top: 10px; margin-bottom: 12px; line-height: 118%;'> body</p><p style='margin-top: 10px; margin-bottom: 12px; line-height: 118%;'>##</p><p style='margin-top: 10px; margin-bottom: 12px; line-height: 118%;'>ignored</p><p style='margin-top: 12px; margin-bottom: 10px; margin-left: 0px; font-size: 22px; font-weight: 500; line-height: 118%;'>second</p><p style='margin-top: 10px; margin-bottom: 12px; line-height: 118%;'>end</p>",
+    "sections": [
+      {
+        "title": "first",
+        "body": "body\n##\nignored"
+      },
+      {
+        "title": "second",
+        "body": "end"
+      }
+    ]
+  },
+  {
+    "source": "preamble\r\n## first  \r\n body  \r\n## \r\nignored\r\n## second\r\nend",
+    "scale": 1.375,
+    "html": "<p style='margin-top: 12px; margin-bottom: 15px; line-height: 118%;'>preamble</p><p style='margin-top: 15px; margin-bottom: 12px; margin-left: 0px; font-size: 28px; font-weight: 500; line-height: 118%;'>first</p><p style='margin-top: 12px; margin-bottom: 15px; line-height: 118%;'> body</p><p style='margin-top: 12px; margin-bottom: 15px; line-height: 118%;'>##</p><p style='margin-top: 12px; margin-bottom: 15px; line-height: 118%;'>ignored</p><p style='margin-top: 15px; margin-bottom: 12px; margin-left: 0px; font-size: 28px; font-weight: 500; line-height: 118%;'>second</p><p style='margin-top: 12px; margin-bottom: 15px; line-height: 118%;'>end</p>",
+    "sections": [
+      {
+        "title": "first",
+        "body": "body\n##\nignored"
+      },
+      {
+        "title": "second",
+        "body": "end"
+      }
+    ]
+  },
+  {
+    "source": "preamble\r\n## first  \r\n body  \r\n## \r\nignored\r\n## second\r\nend",
+    "scale": 1.65,
+    "html": "<p style='margin-top: 15px; margin-bottom: 18px; line-height: 118%;'>preamble</p><p style='margin-top: 18px; margin-bottom: 15px; margin-left: 0px; font-size: 33px; font-weight: 500; line-height: 118%;'>first</p><p style='margin-top: 15px; margin-bottom: 18px; line-height: 118%;'> body</p><p style='margin-top: 15px; margin-bottom: 18px; line-height: 118%;'>##</p><p style='margin-top: 15px; margin-bottom: 18px; line-height: 118%;'>ignored</p><p style='margin-top: 18px; margin-bottom: 15px; margin-left: 0px; font-size: 33px; font-weight: 500; line-height: 118%;'>second</p><p style='margin-top: 15px; margin-bottom: 18px; line-height: 118%;'>end</p>",
+    "sections": [
+      {
+        "title": "first",
+        "body": "body\n##\nignored"
+      },
+      {
+        "title": "second",
+        "body": "end"
+      }
+    ]
+  },
+  {
+    "source": "- parent\n  - middle\n    - leaf\n  - next\n    - leaf\n- other\n  - leaf",
+    "scale": 1,
+    "html": "<p style='margin-top: 10px; margin-bottom: 10px; margin-left: 28px; text-indent: -14px; font-size: 16px; line-height: 118%;'>&#8226;&nbsp;parent</p><p style='margin-top: 11px; margin-bottom: 7px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;middle</p><p style='margin-top: 7px; margin-bottom: 12px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;leaf</p><p style='margin-top: 11px; margin-bottom: 7px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;next</p><p style='margin-top: 7px; margin-bottom: 22px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;leaf</p><p style='margin-top: 10px; margin-bottom: 10px; margin-left: 28px; text-indent: -14px; font-size: 16px; line-height: 118%;'>&#8226;&nbsp;other</p><p style='margin-top: 7px; margin-bottom: 22px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;leaf</p>",
+    "sections": []
+  },
+  {
+    "source": "- parent\n  - middle\n    - leaf\n  - next\n    - leaf\n- other\n  - leaf",
+    "scale": 1.1,
+    "html": "<p style='margin-top: 11px; margin-bottom: 11px; margin-left: 28px; text-indent: -14px; font-size: 18px; line-height: 118%;'>&#8226;&nbsp;parent</p><p style='margin-top: 12px; margin-bottom: 7px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;middle</p><p style='margin-top: 7px; margin-bottom: 14px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;leaf</p><p style='margin-top: 12px; margin-bottom: 7px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;next</p><p style='margin-top: 7px; margin-bottom: 25px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;leaf</p><p style='margin-top: 11px; margin-bottom: 11px; margin-left: 28px; text-indent: -14px; font-size: 18px; line-height: 118%;'>&#8226;&nbsp;other</p><p style='margin-top: 7px; margin-bottom: 25px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;leaf</p>",
+    "sections": []
+  },
+  {
+    "source": "- parent\n  - middle\n    - leaf\n  - next\n    - leaf\n- other\n  - leaf",
+    "scale": 1.375,
+    "html": "<p style='margin-top: 14px; margin-bottom: 14px; margin-left: 28px; text-indent: -14px; font-size: 22px; line-height: 118%;'>&#8226;&nbsp;parent</p><p style='margin-top: 15px; margin-bottom: 9px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;middle</p><p style='margin-top: 9px; margin-bottom: 17px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;leaf</p><p style='margin-top: 15px; margin-bottom: 9px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;next</p><p style='margin-top: 9px; margin-bottom: 31px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;leaf</p><p style='margin-top: 14px; margin-bottom: 14px; margin-left: 28px; text-indent: -14px; font-size: 22px; line-height: 118%;'>&#8226;&nbsp;other</p><p style='margin-top: 9px; margin-bottom: 31px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;leaf</p>",
+    "sections": []
+  },
+  {
+    "source": "- parent\n  - middle\n    - leaf\n  - next\n    - leaf\n- other\n  - leaf",
+    "scale": 1.65,
+    "html": "<p style='margin-top: 17px; margin-bottom: 17px; margin-left: 28px; text-indent: -14px; font-size: 26px; line-height: 118%;'>&#8226;&nbsp;parent</p><p style='margin-top: 18px; margin-bottom: 11px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;middle</p><p style='margin-top: 11px; margin-bottom: 20px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;leaf</p><p style='margin-top: 18px; margin-bottom: 11px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;next</p><p style='margin-top: 11px; margin-bottom: 37px; margin-left: 68px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;leaf</p><p style='margin-top: 17px; margin-bottom: 17px; margin-left: 28px; text-indent: -14px; font-size: 26px; line-height: 118%;'>&#8226;&nbsp;other</p><p style='margin-top: 11px; margin-bottom: 37px; margin-left: 48px; text-indent: -14px; line-height: 118%;'>&#8226;&nbsp;leaf</p>",
+    "sections": []
+  }
+]

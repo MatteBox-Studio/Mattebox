@@ -1,0 +1,2 @@
+# Imported decoder inputs are hash-pinned; checkout must preserve their bytes.
+dev/third_party/expat-preview/** -text

@@ -1,0 +1,6 @@
+7-Zip 26.04, Copyright (C) 1999-2026 Igor Pavlov.
+MatteBox 使用未修改的 7-Zip 命令行程序和动态库处理压缩包。
+7-Zip 按 GNU LGPL 许可发布，部分文件适用其他条款及 unRAR 限制。
+完整条款见 License.txt、copying.txt 和 unRarLicense.txt。
+官方网站 https://www.7-zip.org/
+对应版本源码 https://github.com/ip7z/7zip/releases/download/26.04/7z2604-src.tar.xz

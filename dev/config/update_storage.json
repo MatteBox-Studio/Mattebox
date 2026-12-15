@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "profiles": ["win-x64", "linux-x64"],
+  "version_pattern": "[0-9]+(?:\\.[0-9]+){1,3}(?:-(?:alpha|beta)-[0-9]+(?:\\.[0-9]+)*|-release)?",
+  "canonical_pattern": "^(win-x64|linux-x64)/(?:(metadata)/)?{product}(-update|-baseline|-manifest)?-v({version})-\\1(-cumulative)?-([a-f0-9]{12})(\\.zip|\\.7z|\\.tar\\.xz|\\.json)$",
+  "legacy_pattern": "^(releases|snapshots)/(win-x64|linux-x64)/([a-f0-9]{64})\\.(zip|json)$",
+  "digest_prefix_length": 12
+}

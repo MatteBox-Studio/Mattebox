@@ -1,0 +1,512 @@
+# -*- coding: utf-8 -*-
+"""桥的公共底座：路径、错误、参数校验、NDJSON 发送、模型/模块查找、帧号展开。
+
+只放被多个模块共用的、无业务状态的小东西。
+不放任务状态（那是 task_control.py）、不放日志（error_log.py）、
+不放任何一个方法的业务逻辑。
+CC 2026-12-10：一个文件只干一件事，1809 行堆一个文件是错的，
+拆了之后任何一个桥文件都不许再超过 1000 行（测试里有回归断言）。"""
+from __future__ import annotations
+
+import glob
+import json
+import os
+import re
+import sys
+import threading
+
+BRIDGE_DIR = os.path.dirname(os.path.abspath(__file__))
+APP_DIR = os.path.dirname(BRIDGE_DIR)
+MODELS_DIR = os.path.join(APP_DIR, "models")
+MODULES_DIR = os.path.join(APP_DIR, "modules")
+
+sys.path.insert(0, BRIDGE_DIR)
+
+from models_catalog import MODELS, by_id, by_module, recommended_id  # noqa: E402
+
+VERSION = "0.1.0"
+
+
+def log(*args):
+    print("[bridge]", *args, file=sys.stderr, flush=True)
+
+
+class BridgeError(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+DEFAULTS = {
+    "sam": {
+        "model": "sam2.1_hiera_base_plus", "threshold": 0.0,
+        "fill_hole": True, "non_overlap_masks": True,
+        "track_direction": "both",
+    },
+    "matanyone2": {
+        "model": "matanyone2", "warmup": 10, "erode": 10, "dilate": 10,
+        "max_size": 1080, "memory_frames": 8, "long_term_memory": True,
+        "anchor_every_n_frames": 48, "temporal_smooth": True,
+        "temporal_smooth_strength": 0.55, "deflicker_radius": 1,
+    },
+    "corridorkey": {
+        "model": "corridorkey_green", "despill_strength": 0.5,
+        "auto_despeckle": True, "despeckle_size": 400,
+        "image_size": 2048, "input_is_linear": False,
+    },
+    "vitmatte": {
+        "model": "vitmatte_base", "threshold": 0.5,
+        "core_erode": 10, "outer_dilate": 10,
+        "despill": False, "despill_strength": 50,
+        "feather": 0, "blur_radius": 0, "shrink_expand": 0,
+    },
+    "export": {
+        "format": "png_sequence", "exr_bit_depth": "16f",
+        "exr_compression": "ZIP", "dwa_quality": 45, "fps": 25,
+    },
+}
+
+# 预设：专业用户一键套参数，套完所有参数还能再单项改，不藏起来。
+PRESETS = [
+    {"id": "1080p_fast", "name": "1080p 快速",
+     "remark": "先看效果：max-size 720，warmup 5",
+     "params": {"matanyone2": {"max_size": 720, "warmup": 5},
+                "export": {"format": "png_sequence"}}},
+    {"id": "1080p_quality", "name": "1080p 画质",
+     "remark": "默认推荐：max-size 1080，warmup 10，时间平滑 0.55",
+     "params": {"matanyone2": {"max_size": 1080, "warmup": 10},
+                "export": {"format": "png_sequence"}}},
+    {"id": "4k_proxy", "name": "4K 代理",
+     "remark": "4K 先降到 1280 出 alpha 再套回原片，显存稳",
+     "params": {"matanyone2": {"max_size": 1280, "warmup": 10},
+                "export": {"format": "exr_sequence", "exr_compression": "ZIP"}}},
+    {"id": "archive", "name": "存档",
+     "remark": "EXR 16f + PIZ（有颗粒）或 ZIP，长期存档用",
+     "params": {"export": {"format": "exr_sequence", "exr_bit_depth": "16f",
+                           "exr_compression": "PIZ"}}},
+]
+
+
+def module_dir(module):
+    return os.path.join(MODULES_DIR, module)
+
+
+_module_installed_cache = {}
+
+
+def module_installed(module):
+    """模块装没装：runner.py 在、非空、且能解析（空文件/坏语法
+    以前也报已装，进 runner 才炸）。
+    结果按 (路径,大小,mtime) 缓存：getModelStatus 对 19 个模型
+    各问一次，以前每次都重读+compile runner.py，单次状态查询
+    中位数 56ms；文件变了缓存自动失效。"""
+    path = os.path.join(module_dir(module), "runner.py")
+    try:
+        st = os.stat(path)
+        key = (path, st.st_size, st.st_mtime_ns)
+    except OSError:
+        return False
+    cached = _module_installed_cache.get(key)
+    if cached is not None:
+        return cached
+    try:
+        if st.st_size == 0:
+            result = False
+        else:
+            with open(path, "r", encoding="utf-8") as handle:
+                compile(handle.read(), path, "exec")
+            result = True
+    except (OSError, SyntaxError, UnicodeDecodeError, ValueError):
+        result = False
+    for old in [k for k in _module_installed_cache if k[0] == path]:
+        del _module_installed_cache[old]
+    _module_installed_cache[key] = result
+    return result
+
+
+def model_path(model):
+    return os.path.join(MODELS_DIR, model["module"], model["file"])
+
+
+def require_module(module):
+    if not module_installed(module):
+        raise BridgeError(
+            "MODULE_NOT_INSTALLED",
+            "模块 %s 没装：modules/%s/ 文件夹里没有 runner.py。\n"
+            "去模型管理里看缺什么，或从安装包里把 modules/%s/ 拷回来。" % (module, module, module))
+
+
+def require_model(model_id):
+    model = by_id(model_id)
+    if model is None:
+        raise BridgeError("MODEL_UNKNOWN", "不认识这个模型：%s" % model_id)
+    if not model_supported(model):
+        # B19：MEMatte / BiRefNet / EfficientTAM / SAM3 这些在 Phase 1
+        # 的 runner 里跑不了——别等进了 runner 才报“不认识这个权重文件”，
+        # 在这里就讲清楚，界面下拉里也不列它们。
+        raise BridgeError(
+            "MODEL_UNSUPPORTED",
+            "模型 %s 在 Phase 1 里还跑不了：%s\n"
+            "请换同模块里推荐的模型（下拉里只列能跑的）。"
+            % (model["name"], model["remark"]))
+    path = model_path(model)
+    if not os.path.isfile(path):
+        raise BridgeError(
+            "MODEL_NOT_INSTALLED",
+            "模型 %s 没下载：models/%s/%s 不存在。\n"
+            "打开模型管理，下载 %s（%s）再试；也可以只拷这个文件过来。" % (
+                model["name"], model["module"], model["file"],
+                model["name"], model["remark"]))
+    # 文件在不等于文件对：复用 download_manager.check_installed
+    # 的大小/SHA/文件头口径（截断/稀疏假文件/随机字节/文本权重
+    # 在这里中文拒绝，不进 runner 炸 torch 英文错）。
+    from download_manager import check_installed
+    _ok, _why = check_installed(model, path)
+    if not _ok:
+        raise BridgeError(
+            "MODEL_CORRUPT",
+            "模型 %s 的文件不对：%s\n%s\n删掉它，在模型管理里"
+            "重新下载 %s（%s）再试。"
+            % (model["name"], _why, path, model["name"],
+               model["remark"]))
+    return model, path
+
+
+def _short(value):
+    """报错里引用用户给的值：截断，别把一万位数字/超长字符串整段
+    塞进错误消息（界面弹框会被撑爆，日志也刷屏）。"""
+    text = repr(value)
+    return text if len(text) <= 60 else text[:57] + "…"
+
+
+def _as_int(params, key, default, minimum, maximum, label):
+    """取整型参数：不是数字、超出范围都报清楚错，不让它在后面炸成
+    INTERNAL_ERROR 或静默变成别的值。
+    第 27 轮（A-L3/D-7）：bool 和非整数浮点不再静默截断——True 会被
+    int() 变成 1、25.9 会被截成 25，都是悄悄改用户参数，必须报错。"""
+    raw = params.get(key, default)
+    if isinstance(raw, bool) or isinstance(raw, str):
+        # 数字字符串（"25"）也不认：参数类型错了要当场报，
+        # 不能靠 int() 静默吞掉（工程/界面传错类型时最难查）。
+        raise BridgeError("PARAM_INVALID",
+                          "参数 %s 不是整数：收到的是 %s，请改成 %d 到 %d 之间的整数。"
+                          % (label, _short(raw), minimum, maximum))
+    if isinstance(raw, float) and not (raw == raw and abs(raw) != float("inf")):
+        raise BridgeError("PARAM_INVALID",
+                          "参数 %s 不是有限数字：%s，请改成 %d 到 %d 之间的整数。"
+                          % (label, _short(raw), minimum, maximum))
+    if isinstance(raw, float) and not raw.is_integer():
+        raise BridgeError("PARAM_INVALID",
+                          "参数 %s 必须是整数，收到的是小数 %s，请改成 %d 到 %d 之间的整数。"
+                          % (label, _short(raw), minimum, maximum))
+    try:
+        value = int(raw)
+    except (TypeError, ValueError, OverflowError):
+        raise BridgeError("PARAM_INVALID",
+                          "参数 %s 不是数字：%s，请改成 %d 到 %d 之间的整数。"
+                          % (label, _short(raw), minimum, maximum))
+    if value < minimum or value > maximum:
+        raise BridgeError("PARAM_INVALID",
+                          "参数 %s 超出范围：%s，只能在 %d 到 %d 之间。"
+                          % (label, _short(value), minimum, maximum))
+    return value
+
+
+def _as_float(params, key, default, minimum, maximum, label):
+    raw = params.get(key, default)
+    if isinstance(raw, bool) or isinstance(raw, str):
+        # 与 _as_int 一致：数字字符串（"0.5"）也不认，类型错当场报。
+        raise BridgeError("PARAM_INVALID",
+                          "参数 %s 不是数字：收到的是 %s，请改成 %s 到 %s 之间的数字。"
+                          % (label, _short(raw), minimum, maximum))
+    try:
+        value = float(raw)
+    except (TypeError, ValueError, OverflowError):
+        # OverflowError：10**400 这种极大整数 float() 会溢出，
+        # 以前冒泡成英文 INTERNAL_ERROR，现在报中文人话。
+        raise BridgeError("PARAM_INVALID",
+                          "参数 %s 不是数字（或大得离谱）：%s，请改成 %s 到 %s 之间的数字。"
+                          % (label, _short(raw), minimum, maximum))
+    if value != value or abs(value) == float("inf"):
+        raise BridgeError("PARAM_INVALID",
+                          "参数 %s 不是有限数字：%s，请改成 %s 到 %s 之间的数字。"
+                          % (label, _short(raw), minimum, maximum))
+    if value < minimum or value > maximum:
+        raise BridgeError("PARAM_INVALID",
+                          "参数 %s 超出范围：%s，只能在 %s 到 %s 之间。"
+                          % (label, _short(value), minimum, maximum))
+    return value
+
+
+
+def _as_bool(params, key, default, label):
+    """取布尔参数：只认 true/false、0/1、"true"/"false"/"1"/"0"/
+    "yes"/"no"。以前 "banana" 这类字符串被当成 False 静默吞掉——
+    用户勾了前景却导不出，还不知道为什么。认不出来就报 PARAM_INVALID。"""
+    raw = params.get(key, default)
+    if isinstance(raw, bool):
+        return raw
+    if isinstance(raw, int) and raw in (0, 1):
+        return bool(raw)
+    if isinstance(raw, str) and raw.strip().lower() in (
+            "1", "true", "yes", "0", "false", "no"):
+        return raw.strip().lower() in ("1", "true", "yes")
+    raise BridgeError("PARAM_INVALID",
+                      "参数 %s 必须是开/关（true/false），收到的是：%s。"
+                      % (label, _short(raw)))
+
+
+def _check_str(value, label, code="PARAM_INVALID"):
+    """路径/名字类参数必须是字符串：列表/数字传进来时 os.path.*
+    会抛英文 TypeError 冒泡成 INTERNAL_ERROR，先在这里讲清楚。"""
+    if not isinstance(value, str):
+        raise BridgeError(code, "%s 必须是文字路径，收到的是：%s。"
+                          % (label, _short(value)))
+    return value
+
+
+_emit_lock = threading.Lock()
+
+
+def _sanitize_json(obj):
+    """NaN/Infinity 不是合法 JSON：json.dumps 默认会写出 NaN 字面量，
+    C++ 侧解析整行失败、回包丢失。非有限浮点一律换成 None。"""
+    if isinstance(obj, float):
+        return obj if (obj == obj and abs(obj) != float("inf")) else None
+    if isinstance(obj, dict):
+        return {k: _sanitize_json(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_sanitize_json(v) for v in obj]
+    return obj
+
+
+def _emit(obj):
+    # 多线程都会调（下载回调 + runner 进度转发）：加锁，别让两行 JSON
+    # 交错写坏一行，界面解析不到就丢事件。
+    with _emit_lock:
+        sys.stdout.write(json.dumps(_sanitize_json(obj), ensure_ascii=False,
+                                    allow_nan=False) + "\n")
+        sys.stdout.flush()
+
+
+# 进程工具（_pid_alive / _remove_quiet）已搬到 process_tools.py，
+# 这里不再定义；需要的地方直接从那里 import。
+
+
+_RUNNABLE_FILES = {
+    "vitmatte": {"vitmatte_s_dis.pth", "vitmatte_b_dis.pth"},
+    "corridorkey": {"corridorkey_v1.0.safetensors",
+                    "corridorkeyblue_1.0.safetensors"},
+}
+
+
+def model_supported(model):
+    """这个模型在 Phase 1 里能不能跑（不只是能不能下）。"""
+    if model["module"] == "vitmatte":
+        return model["file"].lower() in _RUNNABLE_FILES["vitmatte"]
+    if model["module"] == "corridorkey":
+        # 只认绿/蓝两份官方 safetensors；同模块塞别的权重不假装能跑。
+        return model["file"].lower() in _RUNNABLE_FILES["corridorkey"]
+    if model["module"] == "sam2":
+        return "efficienttam" not in model["id"] and "sam3" not in model["id"]
+    if model["module"] == "rvm":
+        return False
+    if model["id"] == "videomama":
+        return False
+    return True
+
+
+def _expand_pattern(pattern):
+    """把 fg_%04d.png 这种通配符展开成排好序的文件列表。
+    只认纯数字帧号的文件：R20——帧文件夹里混进一个
+    frame_0005_backup.png，`frame_*.png` 也会把它匹配进来，
+    多算一帧，导出报帧数对不上。%04d 还原成“纯数字”的正则再过一遍，
+    位数不限（MatAnyone2 输出也可能是 5 位数）。"""
+    import glob
+    import re
+    if "%" in pattern:
+        # R14-4：目录部分先 escape——视频名里有 [ ] * ? 时，
+        # glob 会把它们当通配符，文件明明在却一个都找不回来。
+        # 只 escape 目录，文件名里的 %04d 还是要换成 *。
+        d, f = os.path.split(pattern)
+        # 只有最后一个 %04d 是帧号占位；前缀里自带的 %/[ ] 是
+        # 字面字符，要 escape，不然 clip%04d 前缀会误删
+        # clip1234_fg_0007、clip[ab] 前缀的旧帧又清不掉。
+        head, sep, tail = f.rpartition("%")
+        if sep and re.fullmatch(r"\d*d.*", tail, re.S):
+            m = re.match(r"(\d*d)(.*)", tail, re.S)
+            glob_name = glob.escape(head) + "*" + glob.escape(m.group(2))
+            name_re = re.compile(
+                "^" + re.escape(head) + r"(\d+)"
+                + re.escape(m.group(2)) + "$")
+        else:
+            glob_name = glob.escape(f)
+            name_re = re.compile("^" + re.escape(f) + "$")
+        files = glob.glob(os.path.join(glob.escape(d), glob_name))
+        files = [p for p in files
+                 if name_re.match(os.path.basename(p))]
+        # 第三轮：不能按文件名字典序排——帧数过 9999 后文件名变 5 位，
+        # frame_10000.png 字典序排在 frame_9999.png 前面，导出按列表
+        # 顺序重命名会把帧序打乱、入点切片也切错帧。按帧号数值排
+        # （捕获组就是 %04d 那段，前缀里自带的数字不算帧号）。
+        def _frame_key(p):
+            m = name_re.match(os.path.basename(p))
+            return (int(m.group(1)) if m and m.groups() else 0, p)
+        files.sort(key=_frame_key)
+    else:
+        files = [pattern] if os.path.isfile(pattern) else []
+    return files
+
+
+
+def _frame_number_of(path, pattern=None):
+    """从帧文件名里取帧号：给了 pattern 就按 %04d 捕获组取，
+    没给就取扩展名前最后一串数字。取不到回 None。"""
+    name = os.path.basename(path)
+    if pattern and "%" in os.path.basename(pattern):
+        f = os.path.basename(pattern)
+        name_re = re.compile(
+            "^" + re.sub(r"%\d*d", lambda m: r"(\d+)", re.escape(f)) + "$")
+        match = name_re.match(name)
+        return int(match.group(1)) if match else None
+    stem = os.path.splitext(name)[0]
+    match = re.search(r"(\d+)$", stem)
+    return int(match.group(1)) if match else None
+
+
+def _check_sequence_contiguous(files, label, pattern=None):
+    """查一串帧的帧号连续性，返回帧号列表（取不到帧号回 None 不拦）。
+
+    中间缺号绝不能静默重编号：缺 0002 时后面的帧会整体错位一帧，
+    和另一路/时间线就对不上了，还假装成功。缺哪帧就指明哪帧。"""
+    numbers = [_frame_number_of(f, pattern) for f in files]
+    if any(n is None for n in numbers):
+        return None
+    seen = set()
+    for n in numbers:
+        if n in seen:
+            raise BridgeError(
+                "SEQUENCE_FRAME_MISMATCH",
+                "%s有重复帧号：第 %04d 帧出现两次，没法确定帧序。"
+                "检查输入序列，把重复文件移走再跑。" % (label, n))
+        seen.add(n)
+    if numbers:
+        # 只收集前 10 个缺号、总数用跨度算：帧号从 0 跳到一亿时
+        # 以前把整个缺口展开成列表，桥卡死/爆内存（导出侧同坑）。
+        ordered = sorted(seen)
+        missing_total = (ordered[-1] - ordered[0] + 1) - len(ordered)
+        missing = []
+        for prev, cur in zip(ordered, ordered[1:]):
+            for n in range(prev + 1, min(cur, prev + 11)):
+                missing.append(n)
+                if len(missing) >= 10:
+                    break
+            if len(missing) >= 10:
+                break
+        if missing_total > 0:
+            raise BridgeError(
+                "MISSING_FRAMES",
+                "%s缺帧：缺第 %s 帧（共缺 %d 帧），不能跳过缺号直接"
+                "重编号，后面的帧会整体错位。\n补齐缺帧，或重新跑"
+                "上游节点把这一段补出来。"
+                % (label, "、".join("%04d" % n for n in missing[:10]),
+                   missing_total))
+    return numbers
+
+
+def _check_frame_numbers_match(pairs):
+    """多路序列逐帧配对前查帧号一致：pairs=[(label, files, pattern)]。
+    只查帧数相等不够——背景 0000-0002、前景 0001-0003 帧数一样
+    却整体错位一帧，合成出来是错的还不报错。"""
+    checked = []
+    for label, files, pattern in pairs:
+        numbers = _check_sequence_contiguous(files, label, pattern)
+        if numbers:
+            checked.append((label, numbers))
+    for (label_a, nums_a), (label_b, nums_b) in zip(checked, checked[1:]):
+        if nums_a != nums_b:
+            raise BridgeError(
+                "SEQUENCE_FRAME_MISMATCH",
+                "%s和%s帧号对不上：%s是第 %04d–%04d 帧，%s是第 "
+                "%04d–%04d 帧，逐帧配对会错位。\n检查两个口接的是"
+                "不是同一段素材（Trim/Global 范围对齐）。"
+                % (label_a, label_b, label_a, nums_a[0], nums_a[-1],
+                   label_b, nums_b[0], nums_b[-1]))
+
+
+# node_params 已知键（桥各方法真读的键 + 调色动态键前缀）。
+# 打错参数名以前静默忽略，用户以为调了其实没生效；现在未知键
+# 记进 _unknown_node_param_keys，调用方回 warning 明说。
+KNOWN_NODE_PARAM_KEYS = {
+    "add_curve", "alpha_pattern", "auto_despeckle",
+    "background_pattern", "blur_radius", "box", "color_type",
+    "config", "config_path", "conversion", "core_erode",
+    "custom_primaries", "depth", "despill", "despill_strength",
+    "dilate", "dwa_quality", "effect_mask_pattern", "end_frame",
+    "erode", "export_alpha", "export_fg", "exr_bit_depth",
+    "exr_compression", "feather", "fg_pattern", "fill_hole",
+    "foreground_pattern", "format", "fps", "frame_dir",
+    "frame_idx", "frames", "gain", "global_in", "global_out",
+    "histogram_mode", "hold_first", "hold_last", "image",
+    "image_pattern", "image_size", "in_frame", "input_dir",
+    "input_files", "input_is_linear", "input_name",
+    "input_pattern", "invert_alpha", "invert_effect_mask",
+    "labels", "level_black", "level_gamma", "level_out_high",
+    "level_out_low", "level_white", "look", "loop", "make_alpha_solid",
+    "mask", "mask_pattern", "max_size", "memory_frames",
+    "missing_frames", "model", "model_id", "node_id",
+    "non_overlap_masks", "obj_id", "offset_x", "offset_y",
+    "operator", "out", "out_dir", "out_frame", "outer_dilate",
+    "output_curve", "output_space", "path", "pixel_aspect",
+    "points", "post_multiply", "pre_divide", "prefix",
+    "preview_mp4", "proxy", "range_highlight_start",
+    "range_shadow_end", "reference_pattern", "refined_dir",
+    "remove_curve", "reverse", "sequence_files", "shrink_expand",
+    "source_curve", "source_gamma", "source_space", "start_frame",
+    "temporal_smooth", "temporal_smooth_strength", "threshold",
+    "track_direction", "trim_in", "trim_out", "video",
+    "video_height", "video_width", "warmup", "white_adaptation",
+    "window", "long_term_memory", "anchor_every_n_frames",
+    "deflicker_radius", "sequence_files",
+}
+KNOWN_NODE_PARAM_KEYS |= {
+    "%s_%s" % (range_name, key)
+    for range_name in ("master", "shadows", "midtones", "highlights")
+    for key in ("tint_r", "tint_g", "tint_b", "hue", "saturation",
+                "contrast", "gain", "lift", "gamma", "brightness")}
+KNOWN_NODE_PARAM_KEYS |= {
+    "suppress_%s" % color for color in
+    ("red", "yellow", "green", "cyan", "blue", "magenta")}
+
+
+def unknown_node_params_warning(merged):
+    unknown = merged.get("_unknown_node_param_keys") or []
+    if not unknown:
+        return ""
+    return ("注意：参数 %s 不认识（可能是名字打错了），这次没有"
+            "生效；检查参数名再跑。" % "、".join(unknown))
+
+
+def _merged_node_params(params):
+    """节点参数平铺或放 node_params 里（工程文件透传），统一合并。
+    node_params 不是对象（比如传了字符串）必须报错——以前静默忽略，
+    用户调的参数全没生效还以为跑的是新参数。"""
+    merged = {}
+    nested = params.get("node_params")
+    if nested is not None:
+        if not isinstance(nested, dict):
+            raise BridgeError(
+                "PARAM_INVALID",
+                "node_params 必须是参数对象，收到的是：%s。"
+                "检查工程文件/调用方传参。" % _short(nested))
+        merged.update(nested)
+        unknown = sorted(
+            k for k in nested
+            if k not in KNOWN_NODE_PARAM_KEYS)
+        if unknown:
+            merged["_unknown_node_param_keys"] = unknown
+    for key, value in params.items():
+        if key != "node_params":
+            merged[key] = value
+    return merged

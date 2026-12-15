@@ -1,0 +1,98 @@
+{
+  "diagnosticOnly": true,
+  "inputCount": 20,
+  "inputSha256": "c987cd75d1fc5c2a69bdf7c3d1139f8b770c1cc3fde9ebbdcb2b244310c2d744",
+  "binarySha256": "f7ffee88cc102362173a3d9a8621e1cdf49794c8458d0210d52749a2fd62ed68",
+  "sampleIntervalMs": 5,
+  "runs": [
+    {
+      "elapsedNs": 86534000,
+      "classifierNs": 19702900,
+      "peakPrivateResidentBytes": 4714496,
+      "missingSamples": 0,
+      "flags": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "elapsedNs": 60841100,
+      "classifierNs": 12878200,
+      "peakPrivateResidentBytes": 5578752,
+      "missingSamples": 0,
+      "flags": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "elapsedNs": 78689000,
+      "classifierNs": 21385900,
+      "peakPrivateResidentBytes": 4272128,
+      "missingSamples": 0,
+      "flags": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "limitations": [
+    "disposable helper only",
+    "sampled peak is a lower bound",
+    "does not measure a browser first frame or process-tree total"
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "pid": 6936,
+  "counts": {
+    "FileBrowser": 1,
+    "LocalFiles": 1,
+    "WindowFolderTabs": 1,
+    "LocalFileSnapshot": 7
+  },
+  "tabs": [
+    {
+      "decodedBudgetBytes": 1164184,
+      "tabCount": 6
+    }
+  ],
+  "models": [
+    {
+      "nodes": 156,
+      "retired": false
+    }
+  ],
+  "uniqueSnapshotRowCounts": [
+    23,
+    13,
+    13,
+    102,
+    86,
+    39,
+    23
+  ],
+  "backings": [
+    {
+      "width": 999,
+      "height": 1108,
+      "bytes": 4427568,
+      "pixelAddress": "0x1ec69f10000"
+    }
+  ],
+  "fontEngines": [
+    {
+      "kind": 1,
+      "pixelSize": 20.0,
+      "nominalCostBytes": 200000,
+      "kerningPairs": 0
+    },
+    {
+      "kind": 1,
+      "pixelSize": 13.0,
+      "nominalCostBytes": 98000,
+      "kerningPairs": 0
+    },
+    {
+      "kind": 1,
+      "pixelSize": 16.0,
+      "nominalCostBytes": 128000,
+      "kerningPairs": 0
+    },
+    {
+      "kind": 1,
+      "pixelSize": 16.0,
+      "nominalCostBytes": 128000,
+      "kerningPairs": 0
+    },
+    {
+      "kind": 1,
+      "pixelSize": 13.0,
+      "nominalCostBytes": 98000,
+      "kerningPairs": 0
+    },
+    {
+      "kind": 1,
+      "pixelSize": 15.0,
+      "nominalCostBytes": 128000,
+      "kerningPairs": 0
+    },
+    {
+      "kind": 1,
+      "pixelSize": 15.0,
+      "nominalCostBytes": 128000,
+      "kerningPairs": 0
+    },
+    {
+      "kind": 8,
+      "pixelSize": 16.0,
+      "nominalCostBytes": 128000,
+      "kerningPairs": 8292
+    },
+    {
+      "kind": 8,
+      "pixelSize": 16.0,
+      "nominalCostBytes": 162000,
+      "kerningPairs": 583
+    },
+    {
+      "kind": 8,
+      "pixelSize": 13.0,
+      "nominalCostBytes": 98000,
+      "kerningPairs": 8292
+    },
+    {
+      "kind": 8,
+      "pixelSize": 15.0,
+      "nominalCostBytes": 128000,
+      "kerningPairs": 583
+    },
+    {
+      "kind": 1,
+      "pixelSize": 20.0,
+      "nominalCostBytes": 200000,
+      "kerningPairs": 0
+    },
+    {
+      "kind": 8,
+      "pixelSize": 13.0,
+      "nominalCostBytes": 98000,
+      "kerningPairs": 583
+    },
+    {
+      "kind": 8,
+      "pixelSize": 15.0,
+      "nominalCostBytes": 128000,
+      "kerningPairs": 8292
+    },
+    {
+      "kind": 8,
+      "pixelSize": 20.0,
+      "nominalCostBytes": 242000,
+      "kerningPairs": 583
+    },
+    {
+      "kind": 8,
+      "pixelSize": 20.0,
+      "nominalCostBytes": 200000,
+      "kerningPairs": 8292
+    }
+  ],
+  "fontFailures": 4,
+  "visited": 347,
+  "metadataOnly": true,
+  "limits": "QObject-owned graph and widget-reachable fonts only; sizes are budget estimates, not measured resident bytes.",
+  "collectedUtc": "2026-11-27T09:51:47.515523+00:00",
+  "limitationsAdditional": "Qt backing-store chain verified against matching SDK headers; source pixels not read. QImage data pointer correlates to VMMap region; unrelated private regions remain unattributed."
+}

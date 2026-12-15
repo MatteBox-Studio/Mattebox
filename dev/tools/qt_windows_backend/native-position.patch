@@ -1,0 +1,26 @@
+diff --git a/src/plugins/platforms/windows/qwindowsbackingstore.cpp b/src/plugins/platforms/windows/qwindowsbackingstore.cpp
+--- a/src/plugins/platforms/windows/qwindowsbackingstore.cpp
++++ b/src/plugins/platforms/windows/qwindowsbackingstore.cpp
+@@ -61,12 +61,20 @@ void QWindowsBackingStore::flush(QWindow *window, const QRegion &region,
+         QRect dirtyRect = br.translated(offset + QPoint(frameMargins.left(), frameMargins.top()));
++        // Maximized custom frames can report negative margins (Win11 at 125%).
++        // Layered presentation rejects dirty rectangles outside its surface.
++        dirtyRect &= QRect(QPoint(), r.size()) & m_image->image().rect();
++        if (dirtyRect.isEmpty())
++            return;
+ 
+         SIZE size = {r.width(), r.height()};
+-        POINT ptDst = {r.x(), r.y()};
+         POINT ptSrc = {0, 0};
+         BLENDFUNCTION blend = {AC_SRC_OVER, 0, BYTE(qRound(255.0 * rw->opacity())), AC_SRC_ALPHA};
+         RECT dirty = {dirtyRect.x(), dirtyRect.y(),
+                       dirtyRect.x() + dirtyRect.width(), dirtyRect.y() + dirtyRect.height()};
+-        UPDATELAYEREDWINDOWINFO info = {sizeof(info), nullptr, &ptDst, &size,
++        // Painting must not move the native window. Converting the integer
++        // logical frame position back to physical pixels loses precision at
++        // fractional DPI after native caption moves. The native move owner
++        // already committed its exact position; a null destination retains it.
++        UPDATELAYEREDWINDOWINFO info = {sizeof(info), nullptr, nullptr, &size,
+                                         m_image->hdc(), &ptSrc, 0, &blend, ULW_ALPHA, &dirty};
+         const BOOL result = UpdateLayeredWindowIndirect(rw->handle(), &info);
+         if (!result)

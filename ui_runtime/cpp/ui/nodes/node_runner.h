@@ -1,0 +1,123 @@
+#pragma once
+
+// 节点执行器（节点化第三阶段，规格见 docs/NODE_DESIGN.md「数据流与
+// 执行模型」）：点哪个节点只跑哪个节点，不连带上游/下游；上游没跑/
+// 脏/失败就中文说清缺什么，不假跑。负责：
+//   - 上游 outputs → 下游桥 params 映射（每种节点一行，见 .cpp）
+//   - 每节点独立输出目录 <工程目录>/mattebox_out/<节点id>_<类型>/
+//   - taskProgress 按 node_id 回填节点进度条+百分比
+//   - 暂停/取消真接桥 pauseTask/resumeTask/stopTask
+//   - 算完绿标（Done）、脏橙、失败红+中文原因（状态在 GraphModel）
+//   - 防重复跑：同一时间一个节点任务（桥本身也互斥，这里先拦）
+// 精修节点是两步：vitmatteRefine 修关键帧 →（apply_to_sequence 时）
+// applyRefined 把精修帧合并进上游 alpha 序列，和老精修页同一套桥方法。
+
+#include "graph_model.h"
+
+#include <QImage>
+#include <QJsonObject>
+#include <QObject>
+#include <QString>
+
+class MatteboxBridgeClient;
+
+namespace mattebox::nodes {
+
+class NodeRunner final : public QObject {
+    Q_OBJECT
+public:
+    NodeRunner(GraphModel *model, MatteboxBridgeClient *bridge,
+               QObject *parent = nullptr);
+
+    // 工程目录（工程文件所在目录）；没存过工程时用文档目录下的
+    // MatteBox 文件夹，节点输出不写到素材旁边乱放。
+    void setProjectBaseDir(const QString &dir);
+    QString projectBaseDir() const { return m_baseDir; }
+    // 某节点的独立输出目录（不创建，桥/执行时建）。
+    QString nodeOutDir(const QString &nodeId) const;
+    // 某节点素材口（原片）在某一帧用的帧文件夹和图：当前帧预览要
+    // 用它，和跑任务走同一条直通解析，界面不另写一份上游查找。
+    // 失败返回 false，problem 是给用户看的中文原因（没接上游等）。
+    bool inputFrameInfo(const NodeInstance &node, int frame,
+                        QString *frameDir, QImage *frameImage,
+                        QString *problem) const;
+
+    // 时间线入/出点（工作区同步进来）：抠像 start/end 和
+    // 导出 in/out 都按这个范围，不再整段跑。
+    void setTimelineRange(int inFrame, int outFrame, bool hasRange);
+    bool isRunning() const { return !m_runningNodeId.isEmpty(); }
+    QString runningNodeId() const { return m_runningNodeId; }
+    bool isPaused() const { return m_paused; }
+    void runTracking(const QString &id, int frame, const QString &direction, bool step);
+
+public slots:
+    // 只跑这一个节点。暂停中的同一节点点开始 = 继续。
+    void runNode(const QString &nodeId);
+    void pauseNode(const QString &nodeId);
+    void cancelNode(const QString &nodeId);
+
+signals:
+    // 状态栏文案（中文）；error=true 时主窗口用错误样式显示。
+    void statusMessage(const QString &text, bool error);
+    void nodeRunFinished(const QString &nodeId, bool ok);
+    void runningChanged(bool running);
+    void trackedFrame(int frame, const QString &mask);
+
+private:
+    struct Upstream {
+        QString nodeId;
+        QString nodeName;
+        QString fromPort;
+        QJsonObject entry;   // outputs 里的那一路 {dir,pattern,files}
+        QString pattern;     // 完整 pattern（dir + pattern）
+        QStringList files;
+        int origin = 0;
+        double fps = 0;
+        QJsonObject source() const { return entry.value(QStringLiteral("source")).toObject(); }
+        int count() const { return entry.value(QStringLiteral("frame_count")).toInt(int(files.size())); }
+        bool connected = false;
+    };
+
+    Upstream upstreamFor(const NodeInstance &node,
+                         const QString &portId) const;
+    // 直通解析：上游是直通节点时，按端口语义找到它对应的
+    // 输入上游，递归解析（防环），下游直接用那份结果。
+    Upstream resolveUpstream(const NodeInstance &node,
+                             const QString &portId,
+                             QStringList *visited) const;
+    // 校验必填输入口：没连/上游没跑/脏/失败/结果缺路/缺帧 → 中文
+    // 原因；查出上游缺帧时把上游标脏（非 const 就是为这个）。
+    QString validateInputs(const NodeInstance &node,
+                           QHash<QString, Upstream> *inputs);
+    bool buildParams(const NodeInstance &node,
+                     const QHash<QString, Upstream> &inputs,
+                     QString *method, QJsonObject *params,
+                     QString *error);
+    void sendStage(const QString &method, const QJsonObject &params,
+                   int timeoutMs);
+    void finishRun(bool ok, const QJsonObject &payload);
+    void onRequestFinished(int id, bool ok, const QJsonObject &payload);
+    void onBridgeEvent(const QString &name, const QJsonObject &data);
+    void onPauseFinished(bool ok, const QJsonObject &payload);
+    void onStopFinished(bool ok, const QJsonObject &payload);
+    void setRunning(const QString &nodeId);
+
+    GraphModel *m_model = nullptr;
+    MatteboxBridgeClient *m_bridge = nullptr;
+    QString m_baseDir;
+    QString m_runningNodeId;
+    int m_pendingRequest = -1;
+    int m_stage = 0; // 精修：1 修关键帧，2 合并到序列；其余节点恒 1
+    bool m_paused = false;
+    bool m_cancelRequested = false;
+    // 精修第二步要用的上下文（第一步发请求时记下）。
+    QJsonObject m_refineContext;
+    QJsonObject m_trackOptions;
+    int m_outputOrigin = 0;
+    double m_inputFps = 0;
+    int m_timelineIn = 0;
+    int m_timelineOut = -1;
+    bool m_timelineHasRange = false;
+};
+
+} // namespace mattebox::nodes

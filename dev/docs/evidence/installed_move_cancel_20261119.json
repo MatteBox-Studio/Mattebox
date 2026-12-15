@@ -1,0 +1,54 @@
+{
+  "scope": "read-only attribution of the already-running installed process; no target memory contents retained",
+  "installed_exe_sha256": "0cc54bb240a605d2b97be425dd2403959b80661bafe0686d993e3db5245a2acd",
+  "relinked_text_sha256": "2bd70a971ac98f453a06255376cc1f190dd697b31df7fec82e9ba691ad4c52fe",
+  "text_matches_installed": true,
+  "sampled_worker_tid": 10316,
+  "sampled_application_frames": [
+    {
+      "rva": "0x2e8172",
+      "symbol": "NativeFileOperations::transfer",
+      "offset": "0x9f2"
+    },
+    {
+      "rva": "0x168116",
+      "symbol": "FileOperations::runTransfer worker closure",
+      "offset": "0x396"
+    },
+    {
+      "rva": "0x16cb58",
+      "symbol": "QGenericRunnable helper",
+      "offset": "0x58"
+    }
+  ],
+  "instruction_evidence": "return RVA 0x2e8172 follows COM vtable call +0xa8; the following COM call is +0xb0. These correspond to IFileOperation PerformOperations and GetAnyOperationsAborted.",
+  "observed_native_window": "hidden OperationStatusWindow; cancelling at 66 percent",
+  "process_io_sample": {
+    "duration_seconds": 4,
+    "read_ops": 0,
+    "write_ops": 0,
+    "other_ops": 143072,
+    "read_bytes": 0,
+    "write_bytes": 0,
+    "other_bytes": 10000422
+  },
+  "process_io_limit": "process-wide; not all operations can be assigned to the sampled thread",
+  "owned_undo_enabled_probe": {
+    "entries": 25740,
+    "broken_junction": true,
+    "one_locked_file": true,
+    "progress_at_close_percent": 66,
+    "cancelled": true,
+    "sampled_peak_private_resident_mib": 65.88,
+    "last_sample_private_resident_mib": 9.84,
+    "sample_interval_ms": 200,
+    "test_log": "build/undo-cancel-owned.txt",
+    "memory_samples": "build/undo-cancel-memory-samples.json"
+  },
+  "limitations": [
+    "Sampled call stack does not establish why Shell remains in PerformOperations.",
+    "The owned fixture did not reproduce the installed hang.",
+    "The observed exr name and a matching dangling junction are related evidence, not proof of the current in-flight path.",
+    "The installed process was not terminated and the installed runtime was not replaced."
+  ]
+}

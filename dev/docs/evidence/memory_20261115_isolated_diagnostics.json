@@ -1,0 +1,969 @@
+{
+  "status": "historical isolated diagnostics; NOT production acceptance",
+  "recorded": "2026-11-15",
+  "sources": [
+    {
+      "path": "build/browser-page-resize-report.txt",
+      "sha256": "cdacf9df495260e59bebb3a9bc9b796d4f13644a2bbfb65fe11acb5691a51c82",
+      "samples": [
+        {
+          "stage": "source-pages-cold",
+          "privateBytes": 24727552,
+          "privateWorkingSetBytes": 19984384,
+          "totalWorkingSetBytes": 63668224,
+          "shadowCpuBytes": 5480688,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-page-0",
+          "privateBytes": 25731072,
+          "privateWorkingSetBytes": 20860928,
+          "totalWorkingSetBytes": 65413120,
+          "shadowCpuBytes": 5480688,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-local-browser",
+          "privateBytes": 22315008,
+          "privateWorkingSetBytes": 17772544,
+          "totalWorkingSetBytes": 62533632,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 256
+        },
+        {
+          "stage": "source-tree",
+          "privateBytes": 22315008,
+          "privateWorkingSetBytes": 17588224,
+          "totalWorkingSetBytes": 62357504,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 256
+        },
+        {
+          "stage": "source-tree-3-tabs",
+          "privateBytes": 22843392,
+          "privateWorkingSetBytes": 17801216,
+          "totalWorkingSetBytes": 62734336,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 269
+        },
+        {
+          "stage": "source-preview-text",
+          "privateBytes": 26951680,
+          "privateWorkingSetBytes": 22142976,
+          "totalWorkingSetBytes": 67858432,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 302
+        },
+        {
+          "stage": "source-preview-image",
+          "privateBytes": 28565504,
+          "privateWorkingSetBytes": 23592960,
+          "totalWorkingSetBytes": 72851456,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 287
+        },
+        {
+          "stage": "source-mode-details",
+          "privateBytes": 29323264,
+          "privateWorkingSetBytes": 24162304,
+          "totalWorkingSetBytes": 74125312,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 305
+        },
+        {
+          "stage": "source-mode-tiles",
+          "privateBytes": 29978624,
+          "privateWorkingSetBytes": 25157632,
+          "totalWorkingSetBytes": 74862592,
+          "shadowCpuBytes": 0,
+          "previewBytes": 66560,
+          "windowObjects": 271
+        },
+        {
+          "stage": "source-mode-tree",
+          "privateBytes": 30474240,
+          "privateWorkingSetBytes": 25219072,
+          "totalWorkingSetBytes": 75173888,
+          "shadowCpuBytes": 0,
+          "previewBytes": 66560,
+          "windowObjects": 287
+        },
+        {
+          "stage": "source-pages-active-resize-0-0-1500x850",
+          "privateBytes": 39284736,
+          "privateWorkingSetBytes": 33509376,
+          "totalWorkingSetBytes": 80392192,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 66560,
+          "windowObjects": 287
+        },
+        {
+          "stage": "source-pages-active-resize-0-1-760x520",
+          "privateBytes": 35844096,
+          "privateWorkingSetBytes": 30076928,
+          "totalWorkingSetBytes": 74678272,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 66560,
+          "windowObjects": 287
+        },
+        {
+          "stage": "source-pages-active-resize-0-2-1380x800",
+          "privateBytes": 38567936,
+          "privateWorkingSetBytes": 32858112,
+          "totalWorkingSetBytes": 78974976,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 66560,
+          "windowObjects": 287
+        },
+        {
+          "stage": "source-pages-active-resize-0-3-820x560",
+          "privateBytes": 35979264,
+          "privateWorkingSetBytes": 30277632,
+          "totalWorkingSetBytes": 75251712,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 66560,
+          "windowObjects": 287
+        },
+        {
+          "stage": "source-pages-active-resize-0-4-1536x900",
+          "privateBytes": 40108032,
+          "privateWorkingSetBytes": 34443264,
+          "totalWorkingSetBytes": 81809408,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 66560,
+          "windowObjects": 287
+        },
+        {
+          "stage": "source-pages-active-resize-0-5-989x704",
+          "privateBytes": 37355520,
+          "privateWorkingSetBytes": 31703040,
+          "totalWorkingSetBytes": 78733312,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 66560,
+          "windowObjects": 287
+        },
+        {
+          "stage": "source-pages-active-resize-exit",
+          "privateBytes": 28897280,
+          "privateWorkingSetBytes": 24231936,
+          "totalWorkingSetBytes": 71266304,
+          "shadowCpuBytes": 0,
+          "previewBytes": 66560,
+          "windowObjects": 287
+        },
+        {
+          "stage": "source-preview-retired",
+          "privateBytes": 26054656,
+          "privateWorkingSetBytes": 13680640,
+          "totalWorkingSetBytes": 23715840,
+          "shadowCpuBytes": 0,
+          "previewBytes": 66560,
+          "windowObjects": 269
+        },
+        {
+          "stage": "source-pages-retired-resize-0-0-1500x850",
+          "privateBytes": 36790272,
+          "privateWorkingSetBytes": 24363008,
+          "totalWorkingSetBytes": 40157184,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 66560,
+          "windowObjects": 269
+        },
+        {
+          "stage": "source-pages-retired-resize-0-1-760x520",
+          "privateBytes": 33398784,
+          "privateWorkingSetBytes": 20987904,
+          "totalWorkingSetBytes": 34553856,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 66560,
+          "windowObjects": 269
+        },
+        {
+          "stage": "source-pages-retired-resize-0-2-1380x800",
+          "privateBytes": 36155392,
+          "privateWorkingSetBytes": 23883776,
+          "totalWorkingSetBytes": 39063552,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 66560,
+          "windowObjects": 269
+        },
+        {
+          "stage": "source-pages-retired-resize-0-3-820x560",
+          "privateBytes": 33574912,
+          "privateWorkingSetBytes": 21323776,
+          "totalWorkingSetBytes": 35459072,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 66560,
+          "windowObjects": 269
+        },
+        {
+          "stage": "source-pages-retired-resize-0-4-1536x900",
+          "privateBytes": 37830656,
+          "privateWorkingSetBytes": 25632768,
+          "totalWorkingSetBytes": 42160128,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 66560,
+          "windowObjects": 269
+        },
+        {
+          "stage": "source-pages-retired-resize-0-5-989x704",
+          "privateBytes": 35082240,
+          "privateWorkingSetBytes": 22900736,
+          "totalWorkingSetBytes": 39251968,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 66560,
+          "windowObjects": 269
+        },
+        {
+          "stage": "source-pages-retired-resize-exit",
+          "privateBytes": 26619904,
+          "privateWorkingSetBytes": 15429632,
+          "totalWorkingSetBytes": 31850496,
+          "shadowCpuBytes": 0,
+          "previewBytes": 66560,
+          "windowObjects": 269
+        },
+        {
+          "stage": "source-pages-idle-32s",
+          "privateBytes": 26591232,
+          "privateWorkingSetBytes": 13799424,
+          "totalWorkingSetBytes": 22986752,
+          "shadowCpuBytes": 0,
+          "previewBytes": 66560,
+          "windowObjects": 269
+        }
+      ]
+    },
+    {
+      "path": "build/combined-page-resize-report.txt",
+      "sha256": "7ff8088038de11091ed596aae17ad524efaeb16e33410c3e86ac9abaf429f2b4",
+      "samples": [
+        {
+          "stage": "source-pages-cold",
+          "privateBytes": 23695360,
+          "privateWorkingSetBytes": 19148800,
+          "totalWorkingSetBytes": 66584576,
+          "shadowCpuBytes": 5480688,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-page-1",
+          "privateBytes": 25276416,
+          "privateWorkingSetBytes": 20369408,
+          "totalWorkingSetBytes": 71041024,
+          "shadowCpuBytes": 5480688,
+          "previewBytes": 0,
+          "windowObjects": 192
+        },
+        {
+          "stage": "source-page-2",
+          "privateBytes": 21385216,
+          "privateWorkingSetBytes": 16142336,
+          "totalWorkingSetBytes": 63156224,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 136
+        },
+        {
+          "stage": "source-library-0",
+          "privateBytes": 21823488,
+          "privateWorkingSetBytes": 16662528,
+          "totalWorkingSetBytes": 63758336,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 277
+        },
+        {
+          "stage": "source-library-1",
+          "privateBytes": 22122496,
+          "privateWorkingSetBytes": 16916480,
+          "totalWorkingSetBytes": 68427776,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 233
+        },
+        {
+          "stage": "source-library-2",
+          "privateBytes": 21659648,
+          "privateWorkingSetBytes": 16777216,
+          "totalWorkingSetBytes": 68296704,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 144
+        },
+        {
+          "stage": "source-library-3",
+          "privateBytes": 22028288,
+          "privateWorkingSetBytes": 17170432,
+          "totalWorkingSetBytes": 68702208,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 257
+        },
+        {
+          "stage": "source-library-4",
+          "privateBytes": 22695936,
+          "privateWorkingSetBytes": 17838080,
+          "totalWorkingSetBytes": 69509120,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 125
+        },
+        {
+          "stage": "source-library-5",
+          "privateBytes": 23998464,
+          "privateWorkingSetBytes": 18780160,
+          "totalWorkingSetBytes": 71049216,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 200
+        },
+        {
+          "stage": "source-library-6",
+          "privateBytes": 24543232,
+          "privateWorkingSetBytes": 19333120,
+          "totalWorkingSetBytes": 71716864,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 244
+        },
+        {
+          "stage": "source-library-7",
+          "privateBytes": 25825280,
+          "privateWorkingSetBytes": 20488192,
+          "totalWorkingSetBytes": 73019392,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 384
+        },
+        {
+          "stage": "source-library-8",
+          "privateBytes": 25845760,
+          "privateWorkingSetBytes": 20398080,
+          "totalWorkingSetBytes": 72982528,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 117
+        },
+        {
+          "stage": "source-page-3",
+          "privateBytes": 25845760,
+          "privateWorkingSetBytes": 20459520,
+          "totalWorkingSetBytes": 73043968,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 117
+        },
+        {
+          "stage": "source-page-4",
+          "privateBytes": 27148288,
+          "privateWorkingSetBytes": 21405696,
+          "totalWorkingSetBytes": 74129408,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 208
+        },
+        {
+          "stage": "source-page-0",
+          "privateBytes": 27160576,
+          "privateWorkingSetBytes": 21446656,
+          "totalWorkingSetBytes": 74207232,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 281
+        },
+        {
+          "stage": "source-local-browser",
+          "privateBytes": 29511680,
+          "privateWorkingSetBytes": 24195072,
+          "totalWorkingSetBytes": 77283328,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 253
+        },
+        {
+          "stage": "source-tree",
+          "privateBytes": 29511680,
+          "privateWorkingSetBytes": 24195072,
+          "totalWorkingSetBytes": 77287424,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 253
+        },
+        {
+          "stage": "source-tree-3-tabs",
+          "privateBytes": 30044160,
+          "privateWorkingSetBytes": 24514560,
+          "totalWorkingSetBytes": 77746176,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 272
+        },
+        {
+          "stage": "source-preview-text",
+          "privateBytes": 34299904,
+          "privateWorkingSetBytes": 28729344,
+          "totalWorkingSetBytes": 82280448,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 305
+        },
+        {
+          "stage": "source-preview-image",
+          "privateBytes": 35901440,
+          "privateWorkingSetBytes": 30015488,
+          "totalWorkingSetBytes": 83587072,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 291
+        },
+        {
+          "stage": "source-mode-details",
+          "privateBytes": 36032512,
+          "privateWorkingSetBytes": 30187520,
+          "totalWorkingSetBytes": 83767296,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 306
+        },
+        {
+          "stage": "source-mode-tiles",
+          "privateBytes": 36126720,
+          "privateWorkingSetBytes": 30515200,
+          "totalWorkingSetBytes": 84189184,
+          "shadowCpuBytes": 0,
+          "previewBytes": 66560,
+          "windowObjects": 272
+        },
+        {
+          "stage": "source-mode-tree",
+          "privateBytes": 36237312,
+          "privateWorkingSetBytes": 30617600,
+          "totalWorkingSetBytes": 84299776,
+          "shadowCpuBytes": 0,
+          "previewBytes": 66560,
+          "windowObjects": 288
+        },
+        {
+          "stage": "source-pages-active-resize-0-0-1500x850",
+          "privateBytes": 44900352,
+          "privateWorkingSetBytes": 38379520,
+          "totalWorkingSetBytes": 93700096,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 66560,
+          "windowObjects": 288
+        },
+        {
+          "stage": "source-pages-active-resize-0-1-760x520",
+          "privateBytes": 41623552,
+          "privateWorkingSetBytes": 35090432,
+          "totalWorkingSetBytes": 83021824,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 66560,
+          "windowObjects": 288
+        },
+        {
+          "stage": "source-pages-active-resize-0-2-1380x800",
+          "privateBytes": 44400640,
+          "privateWorkingSetBytes": 37900288,
+          "totalWorkingSetBytes": 91766784,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 66560,
+          "windowObjects": 288
+        },
+        {
+          "stage": "source-pages-active-resize-0-3-820x560",
+          "privateBytes": 41865216,
+          "privateWorkingSetBytes": 35336192,
+          "totalWorkingSetBytes": 83640320,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 66560,
+          "windowObjects": 288
+        },
+        {
+          "stage": "source-pages-active-resize-0-4-1536x900",
+          "privateBytes": 46059520,
+          "privateWorkingSetBytes": 39530496,
+          "totalWorkingSetBytes": 95752192,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 66560,
+          "windowObjects": 288
+        },
+        {
+          "stage": "source-pages-active-resize-0-5-989x704",
+          "privateBytes": 43298816,
+          "privateWorkingSetBytes": 36794368,
+          "totalWorkingSetBytes": 87150592,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 66560,
+          "windowObjects": 288
+        },
+        {
+          "stage": "source-pages-active-resize-exit",
+          "privateBytes": 34836480,
+          "privateWorkingSetBytes": 29323264,
+          "totalWorkingSetBytes": 79679488,
+          "shadowCpuBytes": 0,
+          "previewBytes": 66560,
+          "windowObjects": 288
+        },
+        {
+          "stage": "source-preview-retired",
+          "privateBytes": 32342016,
+          "privateWorkingSetBytes": 14462976,
+          "totalWorkingSetBytes": 24248320,
+          "shadowCpuBytes": 0,
+          "previewBytes": 66560,
+          "windowObjects": 270
+        },
+        {
+          "stage": "source-pages-retired-resize-0-0-1500x850",
+          "privateBytes": 43040768,
+          "privateWorkingSetBytes": 25268224,
+          "totalWorkingSetBytes": 45891584,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 66560,
+          "windowObjects": 270
+        },
+        {
+          "stage": "source-pages-retired-resize-0-1-760x520",
+          "privateBytes": 39469056,
+          "privateWorkingSetBytes": 21979136,
+          "totalWorkingSetBytes": 35459072,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 66560,
+          "windowObjects": 270
+        },
+        {
+          "stage": "source-pages-retired-resize-0-2-1380x800",
+          "privateBytes": 42242048,
+          "privateWorkingSetBytes": 24748032,
+          "totalWorkingSetBytes": 44187648,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 66560,
+          "windowObjects": 270
+        },
+        {
+          "stage": "source-pages-retired-resize-0-3-820x560",
+          "privateBytes": 39641088,
+          "privateWorkingSetBytes": 22208512,
+          "totalWorkingSetBytes": 36163584,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 66560,
+          "windowObjects": 270
+        },
+        {
+          "stage": "source-pages-retired-resize-0-4-1536x900",
+          "privateBytes": 43880448,
+          "privateWorkingSetBytes": 26476544,
+          "totalWorkingSetBytes": 48353280,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 66560,
+          "windowObjects": 270
+        },
+        {
+          "stage": "source-pages-retired-resize-0-5-989x704",
+          "privateBytes": 41209856,
+          "privateWorkingSetBytes": 23867392,
+          "totalWorkingSetBytes": 39948288,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 66560,
+          "windowObjects": 270
+        },
+        {
+          "stage": "source-pages-retired-resize-exit",
+          "privateBytes": 32747520,
+          "privateWorkingSetBytes": 16412672,
+          "totalWorkingSetBytes": 32727040,
+          "shadowCpuBytes": 0,
+          "previewBytes": 66560,
+          "windowObjects": 270
+        },
+        {
+          "stage": "source-pages-idle-32s",
+          "privateBytes": 27160576,
+          "privateWorkingSetBytes": 13721600,
+          "totalWorkingSetBytes": 23506944,
+          "shadowCpuBytes": 0,
+          "previewBytes": 66560,
+          "windowObjects": 270
+        }
+      ]
+    },
+    {
+      "path": "build/native-resize-memory-report.txt",
+      "sha256": "68de042969c4a90e793276cbef2dcd24252e1d024d6eff9f8fbdf7e6d2a92fa3",
+      "samples": [
+        {
+          "stage": "source-resize-small-baseline",
+          "privateBytes": 25231360,
+          "privateWorkingSetBytes": 20594688,
+          "totalWorkingSetBytes": 69488640,
+          "shadowCpuBytes": 5480688,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-0-0-1500x850",
+          "privateBytes": 29323264,
+          "privateWorkingSetBytes": 23527424,
+          "totalWorkingSetBytes": 74051584,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-0-1-760x520",
+          "privateBytes": 25473024,
+          "privateWorkingSetBytes": 19746816,
+          "totalWorkingSetBytes": 62902272,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-0-2-1380x800",
+          "privateBytes": 28659712,
+          "privateWorkingSetBytes": 22634496,
+          "totalWorkingSetBytes": 71725056,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-0-3-820x560",
+          "privateBytes": 26071040,
+          "privateWorkingSetBytes": 20078592,
+          "totalWorkingSetBytes": 63639552,
+          "shadowCpuBytes": 7918044,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-0-4-1536x900",
+          "privateBytes": 30298112,
+          "privateWorkingSetBytes": 24297472,
+          "totalWorkingSetBytes": 75780096,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-0-5-989x704",
+          "privateBytes": 27267072,
+          "privateWorkingSetBytes": 21536768,
+          "totalWorkingSetBytes": 67174400,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-1-0-1500x850",
+          "privateBytes": 29560832,
+          "privateWorkingSetBytes": 23842816,
+          "totalWorkingSetBytes": 74444800,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-1-1-760x520",
+          "privateBytes": 26091520,
+          "privateWorkingSetBytes": 20406272,
+          "totalWorkingSetBytes": 63619072,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-1-2-1380x800",
+          "privateBytes": 28663808,
+          "privateWorkingSetBytes": 23003136,
+          "totalWorkingSetBytes": 72151040,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-1-3-820x560",
+          "privateBytes": 25919488,
+          "privateWorkingSetBytes": 20324352,
+          "totalWorkingSetBytes": 63909888,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-1-4-1536x900",
+          "privateBytes": 29622272,
+          "privateWorkingSetBytes": 24002560,
+          "totalWorkingSetBytes": 75505664,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-1-5-989x704",
+          "privateBytes": 26873856,
+          "privateWorkingSetBytes": 21245952,
+          "totalWorkingSetBytes": 66883584,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-2-0-1500x850",
+          "privateBytes": 29204480,
+          "privateWorkingSetBytes": 23560192,
+          "totalWorkingSetBytes": 74166272,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-2-1-760x520",
+          "privateBytes": 25735168,
+          "privateWorkingSetBytes": 20127744,
+          "totalWorkingSetBytes": 63348736,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-2-2-1380x800",
+          "privateBytes": 28372992,
+          "privateWorkingSetBytes": 22818816,
+          "totalWorkingSetBytes": 71974912,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-2-3-820x560",
+          "privateBytes": 25784320,
+          "privateWorkingSetBytes": 20275200,
+          "totalWorkingSetBytes": 63868928,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-2-4-1536x900",
+          "privateBytes": 29622272,
+          "privateWorkingSetBytes": 24014848,
+          "totalWorkingSetBytes": 75526144,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-2-5-989x704",
+          "privateBytes": 26873856,
+          "privateWorkingSetBytes": 21262336,
+          "totalWorkingSetBytes": 66908160,
+          "shadowCpuBytes": 8440180,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-native-exit",
+          "privateBytes": 18276352,
+          "privateWorkingSetBytes": 13737984,
+          "totalWorkingSetBytes": 59387904,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-0-0-1500x850",
+          "privateBytes": 22781952,
+          "privateWorkingSetBytes": 5152768,
+          "totalWorkingSetBytes": 9203712,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-0-1-760x520",
+          "privateBytes": 17731584,
+          "privateWorkingSetBytes": 9068544,
+          "totalWorkingSetBytes": 22364160,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-0-2-1380x800",
+          "privateBytes": 22310912,
+          "privateWorkingSetBytes": 13590528,
+          "totalWorkingSetBytes": 29560832,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-0-3-820x560",
+          "privateBytes": 18288640,
+          "privateWorkingSetBytes": 9674752,
+          "totalWorkingSetBytes": 24268800,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-0-4-1536x900",
+          "privateBytes": 24723456,
+          "privateWorkingSetBytes": 15777792,
+          "totalWorkingSetBytes": 33992704,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-0-5-989x704",
+          "privateBytes": 20410368,
+          "privateWorkingSetBytes": 11370496,
+          "totalWorkingSetBytes": 29196288,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-1-0-1500x850",
+          "privateBytes": 23531520,
+          "privateWorkingSetBytes": 15020032,
+          "totalWorkingSetBytes": 32538624,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-1-1-760x520",
+          "privateBytes": 18001920,
+          "privateWorkingSetBytes": 9510912,
+          "totalWorkingSetBytes": 23330816,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-1-2-1380x800",
+          "privateBytes": 22446080,
+          "privateWorkingSetBytes": 13983744,
+          "totalWorkingSetBytes": 30343168,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-1-3-820x560",
+          "privateBytes": 18419712,
+          "privateWorkingSetBytes": 9961472,
+          "totalWorkingSetBytes": 24662016,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-1-4-1536x900",
+          "privateBytes": 24596480,
+          "privateWorkingSetBytes": 15724544,
+          "totalWorkingSetBytes": 33992704,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-1-5-989x704",
+          "privateBytes": 19877888,
+          "privateWorkingSetBytes": 11431936,
+          "totalWorkingSetBytes": 29298688,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-2-0-1500x850",
+          "privateBytes": 23535616,
+          "privateWorkingSetBytes": 15077376,
+          "totalWorkingSetBytes": 32632832,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-2-1-760x520",
+          "privateBytes": 18001920,
+          "privateWorkingSetBytes": 9539584,
+          "totalWorkingSetBytes": 23392256,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-2-2-1380x800",
+          "privateBytes": 22564864,
+          "privateWorkingSetBytes": 14032896,
+          "totalWorkingSetBytes": 30408704,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-2-3-820x560",
+          "privateBytes": 18419712,
+          "privateWorkingSetBytes": 9998336,
+          "totalWorkingSetBytes": 24711168,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-2-4-1536x900",
+          "privateBytes": 24592384,
+          "privateWorkingSetBytes": 15781888,
+          "totalWorkingSetBytes": 34066432,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-2-5-989x704",
+          "privateBytes": 19881984,
+          "privateWorkingSetBytes": 11481088,
+          "totalWorkingSetBytes": 29360128,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-settled-2s",
+          "privateBytes": 19755008,
+          "privateWorkingSetBytes": 11440128,
+          "totalWorkingSetBytes": 29327360,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        },
+        {
+          "stage": "source-resize-idle-32s",
+          "privateBytes": 19881984,
+          "privateWorkingSetBytes": 11603968,
+          "totalWorkingSetBytes": 30494720,
+          "shadowCpuBytes": 0,
+          "previewBytes": 0,
+          "windowObjects": 280
+        }
+      ]
+    }
+  ]
+}
