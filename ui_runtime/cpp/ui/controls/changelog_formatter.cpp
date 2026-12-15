@@ -1,4 +1,5 @@
 #include "changelog_formatter.h"
+#include "../theme/theme.h"
 #include <QRegularExpression>
 #include <QStringList>
 #include <cmath>
@@ -121,7 +122,7 @@ QString ChangelogFormatter::html(const QString &text,qreal scale,bool alignProse
         const auto head=heading.match(line);
         if(head.hasMatch()) {
             int level=0;while(level<line.size()&&line[level]=='#')++level;
-            const int size=level==1?26:level==2?20:18;
+            const int size=Theme::headingFontPixels();
             output.append("<p style='margin-top: "+spaced(10)+"px; margin-bottom: "+spaced(8)
                 +"px; margin-left: "+QString(alignProse?"28":"0")+"px; font-size: "+QString::number(qRound(size*scale))
                 +"px; font-weight: 500; line-height: 118%;'>"+inlined(line.mid(head.capturedLength()))+"</p>");
@@ -134,7 +135,7 @@ QString ChangelogFormatter::html(const QString &text,qreal scale,bool alignProse
             const int top=current==1&&next>current?10:normal;
             const int bottom=current>0&&next<=0&&ancestor(lines,i-1,0)?20:
                 current>1&&next<=1&&ancestor(lines,i-1,1)?11:normal;
-            const QString font=current==0&&next>current?" font-size: "+QString::number(qRound(16*scale))+"px;":QString();
+            const QString font=current==0&&next>current?" font-size: "+QString::number(qRound(Theme::bodyFontPixels()*scale))+"px;":QString();
             output.append("<p style='margin-top: "+spaced(top)+"px; margin-bottom: "+spaced(bottom)
                 +"px; margin-left: "+QString::number(28+current*20)+"px; text-indent: -14px;"
                 +font+" line-height: 118%;'>&#8226;&nbsp;"+inlined(item.captured(2))+"</p>");

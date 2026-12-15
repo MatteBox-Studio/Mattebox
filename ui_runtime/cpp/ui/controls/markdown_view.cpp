@@ -71,7 +71,7 @@ QSize MarkdownView::minimumSizeHint() const{
 void MarkdownView::refreshDocumentStyle() {
     if(m_refreshing)return;m_refreshing=true;
     if(m_zoomSteps)QTextBrowser::zoomOut(m_zoomSteps);
-    const auto body=Theme::fontF(14);document()->setDefaultFont(body);
+    const auto body=Theme::fontF(Theme::bodyFontPixels());document()->setDefaultFont(body);
     document()->setDocumentMargin(Theme::dp(8));
     document()->setDefaultStyleSheet(QStringLiteral(
         "a { color: %1; } code, pre { font-family: monospace; } "

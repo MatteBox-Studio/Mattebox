@@ -425,6 +425,30 @@ bool GraphModel::setParam(const QString &nodeId, const QString &key,
     m_lastParamKey = key;
     m_lastParamEditMs = now;
     instance->params.insert(key, value);
+    if (instance->typeId == "loader" && key == "path") {
+        // 换素材和清理旧提示共用一次撤销快照。沿图像路径查找，跳过蒙版支路。
+        QSet<QString> affected{nodeId};
+        QStringList pending{nodeId};
+        while (!pending.isEmpty()) {
+            const auto from = pending.takeLast();
+            for (const auto &edge : std::as_const(m_connections)) {
+                if (edge.fromNode != from || affected.contains(edge.toNode)
+                    || edge.toPort == "effect_mask" || edge.toPort == "mask") continue;
+                auto *target = node(edge.toNode);
+                if (!target || target->typeId == "loader") continue;
+                affected.insert(edge.toNode);
+                if (target->typeId != "select") {
+                    pending.append(edge.toNode);
+                    continue;
+                }
+                for (const auto *legacy : {"points", "labels", "box", "reference_frame"})
+                    target->params.remove(legacy);
+                target->params["prompts"] = QJsonArray();
+                target->params["frame_idx"] = 0;
+                target->outputs = {};
+            }
+        }
+    }
     markDirtyFrom(nodeId);
     emit nodeChanged(nodeId);
     emit graphChanged();
@@ -1153,7 +1177,7 @@ bool GraphModel::fromJson(const QJsonObject &graph, QString *error)
             0.2, obj.value(QStringLiteral("brightness")).toDouble(1.0),
             2.5);
         frame.fontSize = qBound(
-            10, obj.value(QStringLiteral("font_size")).toInt(14), 36);
+            10, obj.value(QStringLiteral("font_size")).toInt(12), 36);
         for (const QJsonValue &member
              : obj.value(QStringLiteral("node_ids")).toArray()) {
             const QString memberId = member.toString();

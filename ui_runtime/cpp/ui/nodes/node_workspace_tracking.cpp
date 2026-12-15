@@ -1,9 +1,11 @@
 #include "node_workspace.h"
+#include "../controls/surface.h"
 #include "node_param_panel.h"
 #include "node_prompts.h"
 #include "../pages/mattebox_compare_viewer.h"
 #include "../pages/mattebox_timeline_bar.h"
 #include "../controls/action_button.h"
+#include "../theme/theme.h"
 #include "../../runtime/mattebox_bridge_client.h"
 #include <QAction>
 #include <QFileInfo>
@@ -15,6 +17,11 @@ QJsonObject NodeWorkspace::currentTrack(const NodeInstance &node) const
 {
     const auto track = node.outputs.value("tracking").toObject();
     if (track.isEmpty()) return {};
+    const auto settings = track.value("settings").toObject();
+    const auto fallback = QStringLiteral("sam2.1_hiera_base_plus");
+    if (settings.value("model").toString(fallback) != node.params.value("model").toString(fallback)
+        || (supportsTextPrompt(node.params) && settings.value("text_confidence").toDouble(.5)
+                != node.params.value("text_confidence").toDouble(.5))) return {};
     auto key = videoSource(node).value("id").toString();
     if (key.isEmpty()) {
         const auto file = upstreamFile(node, "image", 0);
@@ -26,9 +33,9 @@ QJsonObject NodeWorkspace::currentTrack(const NodeInstance &node) const
 void NodeWorkspace::setupTrackingBar()
 {
     using Viewer = PageShared::CompareViewer;
-    m_trackingBar = new QWidget(m_viewer);
+    m_trackingBar = new Surface(Surface::Kind::TrackingBar, m_viewer);
     auto *row = new QHBoxLayout(m_trackingBar);
-    row->setContentsMargins(0, 0, 0, 0);
+    row->setContentsMargins(4, 5, 4, 4);
     row->setSpacing(2);
     row->addStretch();
     auto add = [this, row](QString id, QString label, QString tip, auto callback) {
@@ -39,6 +46,8 @@ void NodeWorkspace::setupTrackingBar()
             id == "both" ? ActionButton::Appearance::Primary : ActionButton::Appearance::Plain,
             ActionButton::Density::Compact);
         button->setObjectName("track-" + id);
+        button->setProperty("labelPixels", Theme::bodyFontPixels());
+        button->setDesignHeight(29);
         row->addWidget(button);
         connect(action, &QAction::triggered, this, callback);
     };
@@ -67,6 +76,10 @@ void NodeWorkspace::setupTrackingBar()
     row->addStretch();
     m_viewer->layout()->addWidget(m_trackingBar);
     m_trackingBar->hide();
+    connect(m_viewer, &Viewer::pointSelected, this, [this](int index, bool foreground) {
+        showStatus(tr("已选中第 %1 个点（%2）。按 Delete 或点「删除点」删除，按 Esc 取消选中。")
+                       .arg(index + 1).arg(foreground ? tr("绿点，加选") : tr("红点，减选")));
+    });
     connect(m_viewer, &Viewer::pointMoved, this, &NodeWorkspace::onPointMoved);
     connect(m_viewer, &Viewer::deletePointRequested, this, [this]{ onToolActivated("delete-point"); });
     connect(m_viewer, &Viewer::undoPointRequested, this, &NodeWorkspace::undoPointEdit);
@@ -81,7 +94,7 @@ void NodeWorkspace::setupTrackingBar()
             [this](const QString &name, const QJsonObject &data) {
         if (name != "previewPhase" || data.value("node_id").toString() != m_previewNodeId
             || data.value("frame").toInt(-1) != m_previewRequestFrame) return;
-        showStatus(data.value("phase").toString() == "loading" ? tr("正在加载预览模型并预热…")
+        showStatus(data.value("phase").toString() == "loading" ? tr("正在加载模型…")
             : tr("正在计算第 %1 帧选区…").arg(m_previewRequestFrame + m_timeline->origin()));
     });
 }
@@ -101,10 +114,11 @@ void NodeWorkspace::updateTracking()
         m_timeline->setTracking({}, {}, -1, {});
         return;
     }
-    const auto prompts = promptsOf(node->params);
+    const auto prompts = activePrompts(node->params);
     const auto track = currentTrack(*node);
     const int frame = m_timeline->localFrame();
     const int count = m_timeline->totalFrames();
+    m_paramPanel->setPromptFrame(frame >= 0 && frame < count ? frame : -1);
     const bool running = m_runner->isRunning();
     QList<int> marks, tracked;
     int previous = -1, next = -1;

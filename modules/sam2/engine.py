@@ -16,6 +16,7 @@ from __future__ import annotations
 import contextlib
 import os
 import shutil
+import sys
 import tempfile
 
 try:
@@ -72,11 +73,10 @@ def resolve_config(model_path, config=""):
     if config:
         return config
     name = os.path.basename(model_path).lower()
-    if "efficienttam" in name or "sam3" in name:
-        raise EngineError(
-            "这个权重不是 SAM2 格式，不能用 SAM2 跟踪：%s\n"
-            "EfficientTAM / SAM3 各有自己的推理代码，现在只接了 SAM2.1，"
-            "换一个 SAM2.1 的模型。" % model_path)
+    if name == 'efficienttam_s_512x512.pt':
+        return "configs/efficienttam/efficienttam_s_512x512.yaml"
+    if name in ('sam3.pt', 'sam3.1_multiplex.pt'):
+        return name[:-3]
     size = ("t" if "tiny" in name else "s" if "small" in name else
             "l" if "large" in name else "b+" if "base_plus" in name else "")
     if not size:
@@ -129,12 +129,11 @@ def init_options(payload):
 def _require_torch():
     try:
         import torch
-        from sam2.build_sam import build_sam2_video_predictor
     except ImportError as e:
         raise EngineError(
             "SAM2 没装好：%s\n装法见 README「离线装 Python 环境」"
             "（torch + pip install sam2 源码）。" % e)
-    return torch, build_sam2_video_predictor
+    return torch
 
 
 def build_predictor(model_path, config, device, options):
@@ -144,24 +143,36 @@ def build_predictor(model_path, config, device, options):
     后处理开关（fill_hole_area=8 等），hydra 里再塞一遍容易被后加
     的盖掉，属性覆盖才是所见即所得。这些都只是推理开关，不动权重。
     """
-    torch, build_sam2_video_predictor = _require_torch()
     if not os.path.isfile(model_path):
         raise EngineError("SAM2 权重不存在：%s\n去模型管理里下载对应模型再试。"
                           % model_path)
+    name = os.path.basename(model_path).lower()
     try:
-        predictor = build_sam2_video_predictor(config, model_path,
-                                               device=device)
+        with contextlib.redirect_stdout(sys.stderr):
+            if name in ('sam3.pt', 'sam3.1_multiplex.pt'):
+                from sam3_adapter import Sam3Adapter
+                predictor = Sam3Adapter(model_path, device, name == 'sam3.1_multiplex.pt')
+                target = predictor.tracker
+            elif name == 'efficienttam_s_512x512.pt':
+                from efficient_track_anything.build_efficienttam import build_efficienttam_video_predictor
+                predictor = target = build_efficienttam_video_predictor(
+                    config, model_path, device=device,
+                    hydra_overrides_extra=['++model.compile_image_encoder=False'])
+            else:
+                from sam2.build_sam import build_sam2_video_predictor
+                predictor = target = build_sam2_video_predictor(config, model_path, device=device)
+    except ImportError as exc:
+        raise EngineError('粗选模型 %s 缺少依赖，请按 modules/sam2/README.md 安装。%s' % (name, exc)) from exc
     except Exception as e:  # noqa: BLE001 - 英文堆栈用户看不懂
         raise EngineError(
-            "SAM2 模型建不起来：%s\n权重可能下坏了或和配置对不上，"
-            "删掉重下一次；显存不够也会这样，换小一档模型试试。" % e)
+            "粗选模型 %s 加载失败：%s" % (name, e)) from e
     for key in BOOL_OPTIONS:
         if key in options:
-            setattr(predictor, key, _option_bool(options, key, False))
+            setattr(target, key, _option_bool(options, key, False))
     # 官方的小洞填充（fill_hole_area）要编译 _C 扩展，离线装的这包
     # 没编（每次推理还会打一条警告 + 跳过）：关掉它，填洞统一走
     # engine.mask_from_logits 的轮廓填洞，行为一样可见、不假报。
-    predictor.fill_hole_area = 0
+    target.fill_hole_area = 0
     ranges = {
         "max_cond_frames_in_attn": (-1, 256),
         "memory_temporal_stride_for_eval": (1, 128),
@@ -170,7 +181,7 @@ def build_predictor(model_path, config, device, options):
     for key in INT_OPTIONS:
         if key in options:
             low, high = ranges[key]
-            setattr(predictor, key, _option_int(options, key, 0, low, high))
+            setattr(target, key, _option_int(options, key, 0, low, high))
     return predictor
 
 
@@ -193,6 +204,15 @@ def autocast(torch, device, name):
         yield
 
 
+def _image_tensor(image, size):
+    import torch
+    from PIL import Image
+    image = image.resize((size, size), Image.BILINEAR)
+    pixels = torch.from_numpy(np.array(image)).permute(2, 0, 1).float().div_(255.)
+    return pixels.sub_(torch.tensor([.485, .456, .406])[:, None, None]).div_(
+        torch.tensor([.229, .224, .225])[:, None, None])
+
+
 class VideoFrames:
     """SAM2 按帧号索引输入，直接从原片取图并按模型要求归一化。"""
     def __init__(self, source):
@@ -213,22 +233,40 @@ class VideoFrames:
         return len(self.reader.mapping)
 
     def __getitem__(self, index):
-        import torch
-        from PIL import Image
-        image = self.reader.image(index, proxy=True).convert('RGB').resize((self.size, self.size), Image.BILINEAR)
-        pixels = torch.from_numpy(np.array(image)).permute(2, 0, 1).float().div_(255.)
-        return pixels.sub_(torch.tensor([.485, .456, .406])[:, None, None]).div_(
-            torch.tensor([.229, .224, .225])[:, None, None])
+        return _image_tensor(self.reader.image(index, proxy=True).convert('RGB'), self.size)
+
+
+class DetailFrames:
+    """以原片分辨率读取跟随补选细节移动的窗口，保持模型输入尺寸不变。"""
+    def __init__(self, frames, count, window):
+        self.frames = frames
+        self.count = count
+        self.window = window
+
+    def load(self, image_size, **kwargs):
+        self.size = image_size
+        return self, self.window.side, self.window.side
+
+    def __len__(self):
+        return self.count
+
+    def __getitem__(self, index):
+        import corrections
+        image = corrections.source_image(self.frames, index)
+        return _image_tensor(image.crop(self.window.box(index)), self.size)
 
 
 def init_state(predictor, frames, options):
-    if isinstance(frames, VideoFrames):
+    if hasattr(predictor, 'init_frames'):
+        return predictor.init_frames(frames, options)
+    if isinstance(frames, (VideoFrames, DetailFrames)):
         # 每个 SAM2 会话是独立子进程，仅在初始化期间替换官方读盘入口。
-        from sam2 import sam2_video_predictor as module
+        module = sys.modules[type(predictor).__module__]
         original = module.load_video_frames
         try:
             module.load_video_frames = frames.load
-            return predictor.init_state(video_path=frames.reader.source['path'], **options)
+            path = frames.reader.source['path'] if isinstance(frames, VideoFrames) else 'detail'
+            return predictor.init_state(video_path=path, **options)
         finally:
             module.load_video_frames = original
     return predictor.init_state(video_path=frames, **options)
@@ -362,9 +400,12 @@ def prompt_sets(payload, total_frames=None, frame_size=None):
         points = raw.get("points") or None
         labels = raw.get("labels") or None
         box = raw.get("box") or None
-        pts, labs, box_arr = prompt_arrays(points, labels, box, size)
-        return {"frame": frame, "points": pts, "labels": labs,
-                "box": box_arr}
+        text = (raw.get('text') or '').strip()
+        pts, labs, box_arr = (None, None, None) if text and not points and not box else prompt_arrays(points, labels, box, size)
+        entry = {"frame": frame, "points": pts, "labels": labs, "box": box_arr}
+        if text:
+            entry.update(text=text, confidence=payload.get('text_confidence', .5))
+        return entry
 
     raw_prompts = payload.get("prompts")
     if raw_prompts is not None and raw_prompts != []:
@@ -391,6 +432,8 @@ def prompt_sets(payload, total_frames=None, frame_size=None):
         if (merged and merged[-1]["frame"] == entry["frame"]
                 and merged[-1]["obj_id"] == entry["obj_id"]):
             target = merged[-1]
+            if entry.get('text'):
+                target.update(text=entry['text'], confidence=entry['confidence'])
             if entry["points"] is not None:
                 import numpy as _np
                 if target["points"] is None:
@@ -408,19 +451,43 @@ def prompt_sets(payload, total_frames=None, frame_size=None):
     return merged
 
 
-def apply_prompts(predictor, state, prompts, seed_masks=None):
+def apply_prompts(predictor, state, prompts, seed_masks=None, *, frames=None, threshold=0.,
+                  detail_only=False):
     # 上次跟踪结果先作为同帧输入，SAM2 会把它的 logits 用于补点。
     anchors = {}
+    exact = {}
+    edited = {s['obj_id'] for s in seed_masks or [] if s.get('add_points')}
     for seed in seed_masks or []:
-        from PIL import Image
-        with Image.open(seed['path']) as image:
-            mask = np.asarray(image.convert('L')) > 0
+        if detail_only and seed['obj_id'] in edited and not seed.get('add_points'):
+            continue
+        import corrections
+        size = state['video_width'], state['video_height']
+        mask = corrections.read_mask(seed['path'], size)
+        key = seed['frame'], seed['obj_id']
+        if 'add_points' in seed:
+            previous = mask.copy() if detail_only and seed['add_points'] else None
+            try:
+                corrections.add_detail(predictor, state, frames, seed, mask, threshold)
+            except ValueError as exc:
+                raise EngineError(str(exc)) from exc
+            exact[key] = mask
+            if previous is not None:
+                mask = mask & ~previous
         result = predictor.add_new_mask(state, seed['frame'], seed['obj_id'], mask)
-        if mask.any():
+        if key not in exact and mask.any():
             import cv2
             distance = cv2.distanceTransform(mask.astype(np.uint8), cv2.DIST_L2, 5)
             anchors[seed['frame'], seed['obj_id']] = cv2.minMaxLoc(distance)[3]
     for prompt in prompts:
+        if ((prompt['frame'], prompt['obj_id']) in exact
+                or (detail_only and prompt['obj_id'] in edited)):
+            continue  # 重新提交原来的点会覆盖已修正的条件帧。
+        if prompt.get('text'):
+            if not hasattr(predictor, 'text_mask'):
+                raise EngineError('文字提示需要选择 SAM3 或 SAM3.1。')
+            mask = predictor.text_mask(state, prompt, threshold)
+            result = predictor.add_new_mask(state, prompt['frame'], prompt['obj_id'], mask)
+            continue
         points, labels = prompt['points'], prompt['labels']
         if prompt['box'] is None and labels is not None and not labels.any() and seed_masks:
             # 仅减选时用已有选区内部的点保持目标，避免负点被当作空目标。
@@ -433,7 +500,7 @@ def apply_prompts(predictor, state, prompts, seed_masks=None):
             inference_state=state, frame_idx=prompt["frame"],
             obj_id=prompt["obj_id"], points=points,
             labels=labels, box=prompt["box"])
-    return result
+    return result, exact
 
 
 def object_masks(ids, logits, threshold, fill_hole, exclusive):

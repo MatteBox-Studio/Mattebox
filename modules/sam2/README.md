@@ -9,6 +9,13 @@
 - 入口：`runner.py`（桥用子进程调它，stdin 传 JSON，stdout 最后一行回 JSON）。
 - 缺这个文件夹：粗选页置灰，软件照常打开，不影响其他页。
 
+## 其他粗选模型
+
+以下版本在 Windows、Python 3.10、torch 2.9.1+cu128、torchvision 0.24.1+cu128 环境验证。使用应用自带 Python 执行安装命令。
+
+- SAM3 和 SAM3.1 分别读取 `sam3.pt` 和 `sam3.1_multiplex.pt`。在 Hugging Face 获得官方授权后手动下载。需要 NVIDIA 显卡。安装 `python -m pip install -r modules/sam2/requirements-sam3.txt`，再安装 [SAM3 官方源码](https://github.com/facebookresearch/sam3/tree/e5c4f025d249bee7882e25251e6c331f3830d101) `python -m pip install --no-deps --no-build-isolation ./sam3-main`。分词词表随源码安装。
+- EfficientTAM S 512 使用 `efficienttam_s_512x512.pt`。使用 [官方源码](https://github.com/yformer/EfficientTAM/tree/abcd061ebd3cc6e7527d152d75b890126aaa53f6)，在源码根目录的 `MANIFEST.in` 加入 `recursive-include efficient_track_anything/configs *.yaml`，确保打包配置文件。在已装 SAM2 的环境中设置 PowerShell 环境变量 `$env:Efficient_Track_Anything_BUILD_CUDA='0'` 后执行 `python -m pip install --no-build-isolation --no-deps ./EfficientTAM-main`。
+
 ## 帧格式（改过，别退回去）
 
 官方 `init_state(video_path=文件夹)` 只枚举「纯数字名 + .jpg/.jpeg」

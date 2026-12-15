@@ -471,11 +471,10 @@ bool NodeRunner::buildParams(const NodeInstance &node,
         if (input("mask").connected)
             return unsupported(QStringLiteral("初始蒙版口"));
         const Upstream image = input("image");
-        const QVector<PromptFrame> prompts = promptsOf(p);
+        const QVector<PromptFrame> prompts = activePrompts(p);
         if (prompts.isEmpty()) {
             *error = QStringLiteral(
-                         "「%1」还没打点/框选：选中它，在查看器上点一下"
-                         "要抠的人（或拖一个框），再点开始。")
+                         "「%1」缺少提示。请在查看器打点、框选，或选用 SAM3 系列输入文字。")
                          .arg(node.name);
             return false;
         }

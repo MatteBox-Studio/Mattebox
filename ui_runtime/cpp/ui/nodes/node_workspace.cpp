@@ -7,6 +7,7 @@
 #include "node_prompts.h"
 #include "../controls/action_button.h"
 #include "../controls/navigation_splitter.h"
+#include "../controls/surface.h"
 #include "../pages/mattebox_compare_viewer.h"
 #include "../pages/mattebox_page_utils.h"
 #include "../pages/mattebox_param_card.h"
@@ -67,7 +68,8 @@ QPixmap tintMaskPixmap(const QImage &mask, const QColor &color,
 bool affectsPointPreview(const QString &key)
 {
     static const QStringList keys = {
-        QStringLiteral("model"), QStringLiteral("frame_idx"),
+        QStringLiteral("model"), QStringLiteral("frame_idx"), QStringLiteral("text_confidence"),
+        QStringLiteral("prompts"),
         QStringLiteral("obj_id"), QStringLiteral("threshold"),
         QStringLiteral("fill_hole"), QStringLiteral("non_overlap_masks"),
         QStringLiteral("multimask_on_first_click"),
@@ -101,16 +103,20 @@ NodeWorkspace::NodeWorkspace(MatteboxBridgeClient *bridge, QWidget *parent)
     m_splitter->setChildrenCollapsible(false);
     m_splitter->addWidget(m_viewer);
     m_splitter->addWidget(m_canvas);
+    m_splitter->setHandleWidth(Theme::dp(6));
+    m_splitter->handle(1)->installEventFilter(this);
     m_splitter->setStretchFactor(0, 3);
     m_splitter->setStretchFactor(1, 2);
     m_splitter->setSizes({620, 320});
     auto *centreWidget = new QWidget(this);
     auto *centre = new QVBoxLayout(centreWidget);
-    centre->setContentsMargins(8, 8, 0, 8);
-    centre->setSpacing(6);
+    centre->setContentsMargins(0, 0, 0, 0);
+    centre->setSpacing(0);
     centre->addWidget(m_splitter, 1);
+    auto *edge = new Surface(Surface::Kind::Groove, centreWidget);
+    edge->setFixedHeight(Theme::dp(6));
+    centre->addWidget(edge);
     centre->addWidget(m_timeline);
-    centre->addWidget(m_statusLabel);
     // 右侧参数面板宽度可拖（CC 2026-12-12，和节点面板高度
     // 分隔条同款 QSplitter）：拖动查看器随之变宽/变窄，窗口
     // 缩放只动中间区（stretch 1/0），参数宽保持。上下限在
@@ -126,6 +132,7 @@ NodeWorkspace::NodeWorkspace(MatteboxBridgeClient *bridge, QWidget *parent)
             Theme::dp(560));
     }
     m_paramSplitter = NavigationSplitter::workspace(Qt::Horizontal, this);
+    m_paramSplitter->setHandleWidth(Theme::dp(6));
     m_paramSplitter->setChildrenCollapsible(false);
     m_paramSplitter->addWidget(centreWidget);
     m_paramSplitter->addWidget(m_paramPanel);
@@ -145,10 +152,50 @@ NodeWorkspace::NodeWorkspace(MatteboxBridgeClient *bridge, QWidget *parent)
                 }
                 positionFloatingBar();
             });
-    auto *layout = new QHBoxLayout(this);
+    auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
+    m_nodeTools = new Surface(Surface::Kind::WorkspaceBar, this);
+    m_nodeTools->setObjectName("nodeTools");
+    auto *tools = new QHBoxLayout(m_nodeTools);
+    tools->setContentsMargins(8, 5, 8, 5);
+    tools->setSpacing(4);
+    auto addTool = [this, tools](const QString &id, const QString &title) {
+        auto *action = new QAction(title, m_nodeTools);
+        auto *button = new ActionButton(action, id.isEmpty() ? "plus" : "", 0, m_nodeTools,
+            ActionButton::Appearance::Outline, ActionButton::Density::Compact);
+        button->setObjectName("node-add-" + id);
+        button->setProperty("labelPixels", Theme::bodyFontPixels());
+        button->setDesignHeight(29);
+        action->setToolTip(id.isEmpty() ? tr("全部节点（Shift+Space 搜索）")
+            : tr("添加%1，选中单个节点时插入其后").arg(title));
+        tools->addWidget(button);
+        connect(action, &QAction::triggered, this, [this, id, button] {
+            if (!m_canvas->isVisible()) setNodePanelVisible(true);
+            if (id.isEmpty())
+                m_canvas->showAddNodeMenu(button->mapToGlobal(QPoint(0, button->height()+2)));
+            else
+                m_canvas->addFromToolbar(id);
+        });
+    };
+    addTool({}, tr("添加节点"));
+    tools->addSpacing(6);
+    addTool("loader", tr("导入素材"));
+    addTool("select", tr("粗选"));
+    addTool("matte", tr("抠像"));
+    addTool("refine", tr("精修"));
+    addTool("merge", tr("合成"));
+    addTool("ocioColorSpace", tr("色彩空间"));
+    addTool("export", tr("导出"));
+    tools->addStretch();
+    layout->addWidget(m_nodeTools);
     layout->addWidget(m_paramSplitter, 1);
+    auto *status = new Surface(Surface::Kind::WorkspaceBar, this);
+    auto *statusRow = new QHBoxLayout(status);
+    statusRow->setContentsMargins(10, 4, 8, 3);
+    m_statusLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    statusRow->addWidget(m_statusLabel);
+    layout->addWidget(status);
 
     // 视频面板小悬浮操作栏：节点面板藏起来时，左上角这颗按钮再打开。
     auto *showAction = new QAction(QStringLiteral("显示节点面板"), this);
@@ -290,6 +337,8 @@ NodeWorkspace::NodeWorkspace(MatteboxBridgeClient *bridge, QWidget *parent)
                                .arg(outFrame));
                 emit graphEdited();
             });
+    connect(m_viewer, &PageShared::CompareViewer::maskTintChanged, this, &NodeWorkspace::refreshViewer);
+    connect(m_paramPanel, &NodeParamPanel::maskTintStyleChanged, this, &NodeWorkspace::refreshViewer);
     connect(m_viewer, &PageShared::CompareViewer::viewChanged, this,
             [this](int) { refreshViewer(); });
     connect(m_viewer, &PageShared::CompareViewer::toolActivated, this,
@@ -466,7 +515,7 @@ void NodeWorkspace::onParamEditedKey(const QString &nodeId,
         return;
     if (nodeId != m_selectedNodeId)
         return;
-    if (key == QStringLiteral("obj_id")) {
+    if (key == "obj_id" || key == "model" || key == "text_confidence" || key == "prompts") {
         m_viewer->clearPointSelection();
         clearPointPreview();
         refreshViewer();
@@ -524,7 +573,7 @@ void NodeWorkspace::requestPointPreview()
     // 看哪一帧就算哪一帧。
     const int frame = m_timeline->localFrame();
     if (frame < 0 || frame >= m_timeline->totalFrames()) return;
-    QVector<PromptFrame> prompts = promptsOf(node->params);
+    QVector<PromptFrame> prompts = activePrompts(node->params);
     if (promptIndex(prompts, frame, node->params) < 0) {
         clearPointPreview();
         return;
@@ -793,6 +842,13 @@ void NodeWorkspace::saveParamWidth()
 
 bool NodeWorkspace::eventFilter(QObject *watched, QEvent *event)
 {
+    if (event->type() == QEvent::Paint) {
+        if (auto *handle = qobject_cast<QSplitterHandle *>(watched)) {
+            QPainter painter(handle);
+            Surface::paintGroove(painter, handle->rect(), handle->orientation(), handle->underMouse());
+            return true;
+        }
+    }
     // 参数分隔条双击恢复默认 300dp（拖过头不用慢慢拖回来）。
     if (m_paramSplitter && watched == m_paramSplitter->handle(1)
         && event->type() == QEvent::MouseButtonDblClick) {
@@ -810,6 +866,7 @@ void NodeWorkspace::setFullscreen(bool fullscreen)
     if (m_fullscreen == fullscreen)
         return;
     m_fullscreen = fullscreen;
+    m_nodeTools->setVisible(!fullscreen);
     if (fullscreen) {
         m_nodePanelWanted = m_canvas->isVisible();
         m_paramPanelWanted = m_paramPanel->isVisible();
@@ -913,7 +970,7 @@ void NodeWorkspace::positionFloatingBar()
     m_showPanelButton->setVisible(show);
     if (show) {
         // 视频面板左上角小悬浮操作栏（查看器顶栏下面）。
-        const QPoint topLeft = m_viewer->pos() + QPoint(12, 52);
+        const QPoint topLeft = m_viewer->mapTo(this, QPoint(12, 12));
         m_showPanelButton->move(topLeft);
         m_showPanelButton->raise();
     }
@@ -952,8 +1009,8 @@ void NodeWorkspace::viewNode(const QString &nodeId)
         m_viewer->clearPointSelection();
         if (selecting) {
             m_viewer->setMode(PageShared::CompareViewer::Single);
-            m_viewer->setViewMode(3);
-            showStatus(tr("左键加选，右键减选。拖动可移点，选中后按 Delete 删除。"));
+            m_viewer->setViewMode(0);
+            showStatus(tr("左键加选，右键减选。左键点绿点或红点选中，按 Delete 删除。重叠时再点可切换。"));
         }
     }
     m_viewer->setSelectionEditing(selecting);
@@ -1108,7 +1165,7 @@ void NodeWorkspace::refreshViewer()
     const int frame = m_timeline->localFrame();
     // A：上游素材（image/background 口）；B：本节点结果。
     if (frame < 0 || (frame >= m_timeline->totalFrames() && (frame > 0 || m_timeline->totalFrames() > 0))) {
-        m_viewer->setPoints({}, {});
+        m_viewer->setPoints({});
         m_viewer->setTrimapOverlay({});
         m_viewer->setSourceImage({});
         m_viewer->setResultImage({}, {});
@@ -1234,10 +1291,10 @@ void NodeWorkspace::refreshViewer()
             else foreground.setAlphaChannel(mask.convertToFormat(QImage::Format_Grayscale8));
             bPix = QPixmap::fromImage(foreground);
             bLabel = QStringLiteral("前景");
-        } else if (view == 3 && !mask.isNull() && !aPix.isNull()) {
+        } else if (view == 0 && m_viewer->maskTintEnabled() && !mask.isNull() && !aPix.isNull()) {
+            const auto color = m_paramPanel->maskTintColor();
             QPainter painter(&bPix);
-            painter.drawPixmap(bPix.rect(), tintMaskPixmap(mask, QColor(0, 226, 168), 130));
-            bLabel = QStringLiteral("叠加");
+            painter.drawPixmap(bPix.rect(), tintMaskPixmap(mask, color, color.alpha()));
         }
     }
     if (aPix.isNull() && !bPix.isNull())
@@ -1277,8 +1334,7 @@ void NodeWorkspace::refreshViewer()
         emit sourceFrameShown(m_timeline->frame());
     // 粗选打点显示：只画当前这一帧的提示，别的帧的提示不贴在画面上。
     if (node->typeId == QStringLiteral("select")) {
-        QList<QPoint> fgPoints;
-        QList<QPoint> bgPoints;
+        QList<PageShared::CompareViewer::PromptPoint> points;
         for (const PromptFrame &entry : promptsOf(node->params)) {
             if (entry.frame != frame || entry.objId != node->params.value(
                     QStringLiteral("obj_id")).toInt(1))
@@ -1288,17 +1344,13 @@ void NodeWorkspace::refreshViewer()
                 if (pair.size() != 2)
                     continue;
                 const QPoint point(pair.at(0).toInt(), pair.at(1).toInt());
-                if (i < entry.labels.size()
-                    && entry.labels.at(i).toInt() == 0)
-                    bgPoints.append(point);
-                else
-                    fgPoints.append(point);
+                points.append({point, entry.labels.at(i).toInt() != 0});
             }
         }
-        m_viewer->setPoints(fgPoints, bgPoints);
+        m_viewer->setPoints(points);
         m_viewer->setClickable(!aPix.isNull() && !m_runner->isRunning());
     } else {
-        m_viewer->setPoints({}, {});
+        m_viewer->setPoints({});
         m_viewer->setClickable(node->typeId == QStringLiteral("refine")
                                || node->typeId == QStringLiteral("matte"));
     }

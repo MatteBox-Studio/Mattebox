@@ -28,7 +28,7 @@ public:
             m_close=new ActionButton(m_closeAction,"close-action",0,this,ActionButton::Appearance::Danger,ActionButton::Density::Caption);m_close->setObjectName("noticeTipClose");
             connect(m_closeAction,&QAction::triggered,m_owner,[owner=m_owner]{owner->dismissFor(60*60*1000);});
         }else if(!dismissible&&m_close){delete m_close;m_close=nullptr;delete m_closeAction;m_closeAction=nullptr;}
-        m_text=text;setAccessibleName(text);setFont(Theme::font(14));
+        m_text=text;setAccessibleName(text);setFont(Theme::font(Theme::bodyFontPixels()));
         const int margin=Theme::tipShadowMargin(),leading=Theme::dp(10),gap=Theme::dp(4),trailing=gap;
         // Full-width punctuation has invisible trailing advance. Align to its
         // ink edge; retain the complete text rectangle so native shaping is intact.

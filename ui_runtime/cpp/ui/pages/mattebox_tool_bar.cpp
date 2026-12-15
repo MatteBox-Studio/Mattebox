@@ -122,7 +122,6 @@ void MatteBoxToolBar::paintEvent(QPaintEvent *) {
     // 圆角，不占布局宽度。颜色走 Theme 角色，不写死数值。
     QColor fill = Theme::surface;
     fill.setAlpha(215);
-    // 圆角单列时是半圆（宽/2）；两列时封顶 30dp，不然整条变椭圆。
     PixelPaint::roundedSurface(
         painter, QRectF(rect()),
         qMin(width() / 2.0, double(Theme::dp(kBarWidthDp / 2))), fill,
@@ -182,6 +181,7 @@ void MatteBoxToolBar::setTools(const QList<MatteBoxToolItem> &tools) {
                                         Theme::dp(kButtonSizeDp), this,
                                         ActionButton::Appearance::Plain,
                                         ActionButton::Density::Compact);
+        button->setObjectName("viewer-tool-" + item.id);
         button->setIconOnly(true);
         // 圆形按钮（CC 2026-12-11：方形按钮的四个角会伸出胶囊的圆角边、
         // 看着像被切掉一块；圆形贴着胶囊圆角就不会被切）。

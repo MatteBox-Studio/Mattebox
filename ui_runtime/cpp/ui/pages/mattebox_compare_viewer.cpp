@@ -2,6 +2,9 @@
 
 #include "mattebox_compare_viewer.h"
 #include "mattebox_compare_canvas.h"
+#include "../controls/surface.h"
+#include "mattebox_page_switch.h"
+#include "../../runtime/runtime_paths.h"
 
 #include "mattebox_tool_bar.h"
 #include "../controls/action_button.h"
@@ -38,7 +41,7 @@ CompareViewer::CompareViewer(QWidget *parent) : QWidget(parent) {
     setAcceptDrops(true);
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(4);
+    layout->setSpacing(0);
     auto *bar = new QHBoxLayout();
     bar->setSpacing(6);
     // 全屏按钮在视频面板左上角（窗口操作栏最左）：隐藏参数面板+
@@ -79,7 +82,28 @@ CompareViewer::CompareViewer(QWidget *parent) : QWidget(parent) {
         emit viewChanged(index);
     });
     bar->addWidget(m_viewSeg);
+    m_selectionViews = new SegmentedControl({tr("原片"), tr("前景"), tr("Alpha")}, this);
+    m_selectionViews->hide();
+    connect(m_selectionViews, &SegmentedControl::activated, this, [this](int index) {
+        setViewMode(index);
+        emit viewChanged(index);
+    });
+    bar->addWidget(m_selectionViews);
     bar->addStretch();
+    m_maskTintLabel = new QLabel(tr("蒙版叠加"), this);
+    m_maskTint = new Switch(this);
+    m_maskTint->setObjectName("mask-tint-switch");
+    m_maskTint->setAccessibleName(tr("蒙版叠加"));
+    m_maskTint->setToolTip(tr("仅在粗选原片上显示蒙版颜色，颜色和透明度在参数栏底部调整。"));
+    m_maskTint->setChecked(RuntimePaths::settings().value("nodeWorkspace/maskTint", true).toBool());
+    connect(m_maskTint, &Switch::toggled, this, [this](bool checked) {
+        RuntimePaths::settings().setValue("nodeWorkspace/maskTint", checked);
+        emit maskTintChanged();
+    });
+    bar->addWidget(m_maskTintLabel);
+    bar->addWidget(m_maskTint);
+    m_maskTintLabel->hide();
+    m_maskTint->hide();
     // 右：缩放组（− / 百分比 / 适应 / 1:1 / 设置）。
     // 第 4 轮：全是模板 ActionButton（QAction 驱动），不用手写 QSS 的
     // QPushButton。文字变化（百分比）走 QAction::setText。
@@ -169,8 +193,8 @@ CompareViewer::CompareViewer(QWidget *parent) : QWidget(parent) {
         }
         if (m_viewSegWanted) {
             auto *viewMenu = menu.addSubMenu(tr("预览"));
-            const QStringList views = {tr("原片"), tr("前景"),
-                                       tr("Alpha"), m_canvas->selectionEditing ? tr("叠加") : tr("合成")};
+            QStringList views = {tr("原片"), tr("前景"), tr("Alpha")};
+            if (!m_canvas->selectionEditing) views.append(tr("合成"));
             for (int i = 0; i < views.size(); ++i) {
                 QAction *a = viewMenu->addAction(views.at(i));
                 a->setCheckable(true);
@@ -215,7 +239,16 @@ CompareViewer::CompareViewer(QWidget *parent) : QWidget(parent) {
             QPoint(0, m_moreButton->height())));
     });
     bar->addWidget(m_moreButton);
-    layout->addLayout(bar);
+    auto *controls = new Surface(Surface::Kind::WorkspaceBar, this);
+    controls->setObjectName("viewerControls");
+    bar->setContentsMargins(8, 5, 8, 4);
+    controls->setLayout(bar);
+    for (auto *child : controls->findChildren<QAbstractButton *>()) {
+        auto *button = dynamic_cast<ActionButton *>(child);
+        if (!button) continue;
+        button->setProperty("labelPixels", Theme::bodyFontPixels());
+        button->setDesignHeight(button->parentWidget() == controls ? 29 : 25);
+    }
     // 画布 + 悬浮竖工具栏（参考图：胶囊条浮在画面右侧，不占布局宽度，
     // 查看器恢复满宽）。工具栏是画布的子控件，不进布局；位置在
     // positionToolBar 里按画布大小算。默认隐藏，各页调 setTools
@@ -241,6 +274,7 @@ CompareViewer::CompareViewer(QWidget *parent) : QWidget(parent) {
                 emit currentToolChanged(id);
             });
     layout->addLayout(bodyRow, 1);
+    layout->addWidget(controls);
     updateZoomLabel();
 }
 
@@ -395,12 +429,16 @@ void CompareViewer::adjustTopBar() {
     // 导出日志/全屏永远可达。以前反过来藏关键按钮，小窗+参数
     // 面板最宽时适应/1:1/导出日志全够不着。
     const int w = width();
-    const bool showView = m_viewSegWanted && w >= 980;
-    const bool showMode = w >= 760;
+    const bool selecting = m_canvas && m_canvas->selectionEditing;
+    const bool showView = m_viewSegWanted && w >= (selecting ? 1060 : 980);
+    const bool showMode = w >= (selecting ? 860 : 760);
     const bool showZoom = w >= 640;
     const bool showLabels = w >= 560;
     if (m_viewSeg)
-        m_viewSeg->setVisible(showView);
+        m_viewSeg->setVisible(showView && !selecting);
+    m_selectionViews->setVisible(showView && selecting);
+    m_maskTint->setVisible(selecting);
+    m_maskTintLabel->setVisible(selecting && w >= 640);
     if (m_modeSeg)
         m_modeSeg->setVisible(showMode);
     if (m_zoomOutButton)
@@ -466,27 +504,31 @@ void CompareViewer::setMaskOverlay(const QPixmap &pix) {
     m_canvas->maskOverlay = pix;
     m_canvas->update();
 }
-void CompareViewer::setPoints(const QList<QPoint> &fg, const QList<QPoint> &bg) {
-    m_canvas->fgPoints = fg;
-    m_canvas->bgPoints = bg;
+void CompareViewer::setPoints(const QList<PromptPoint> &points) {
+    const int index = m_canvas->selected;
+    if (index >= 0 && (index >= points.size() || points.size() != m_canvas->points.size()
+        || points[index].pos != m_canvas->points[index].pos
+        || points[index].foreground != m_canvas->points[index].foreground))
+        clearPointSelection();
+    m_canvas->points = points;
     m_canvas->update();
 }
 void CompareViewer::setClickable(bool clickable) { m_canvas->clickable = clickable; }
+bool CompareViewer::maskTintEnabled() const { return m_maskTint->isChecked(); }
 void CompareViewer::setSelectionEditing(bool enabled) {
     if (m_canvas->selectionEditing == enabled) return;
     m_canvas->selectionEditing = enabled;
     m_canvas->setFocusPolicy(enabled ? Qt::ClickFocus : Qt::NoFocus);
     clearPointSelection();
-    m_viewSeg->setLabel(3, enabled ? tr("叠加") : tr("合成"));
-    m_viewSeg->setToolTip(enabled ? tr("B 显示原片、前景、黑白蒙版或叠加选区")
-                                  : tr("B 显示原片、前景、Alpha 或合成"));
+    setViewMode(m_view);
+    adjustTopBar();
 }
 void CompareViewer::clearPointSelection() {
-    m_canvas->selected = QPoint(-1,-1);
+    m_canvas->selected = -1;
     m_canvas->movingPoint = false;
     m_canvas->update();
 }
-QPoint CompareViewer::selectedPoint() const { return m_canvas->selected; }
+int CompareViewer::selectedPointIndex() const { return m_canvas->selected; }
 void CompareViewer::setMode(int mode) {
     m_mode = qBound(0, mode, 3);
     m_canvas->mode = m_mode;
@@ -498,7 +540,10 @@ void CompareViewer::setMode(int mode) {
     m_canvas->update();
 }
 void CompareViewer::setViewMode(int index) {
-    m_view = qBound(0, index, 3);
+    m_view = m_canvas->selectionEditing && index == 3 ? 0 : qBound(0, index, 3);
+    m_selectionViews->setCurrentIndex(qMin(m_view, 2));
+    m_maskTint->setEnabled(m_view == 0);
+    m_maskTintLabel->setEnabled(m_view == 0);
     // 页里代码切视图时（如抠像页初始化），顶栏的预览切换条也要跟着亮。
     if (m_viewSeg) {
         m_viewSeg->setCurrentIndex(m_view);

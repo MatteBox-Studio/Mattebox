@@ -28,6 +28,8 @@ public:
   void setTrailingControl(ActionButton *control);
   void setTrailingControls(const QList<ActionButton *> &controls);
   void setGlyph(const QString &icon);
+  // 标签字号/字重覆盖：卡片标题这类要独立一档时用，默认跟随密度字号。
+  void setLabelFont(int pixels, QFont::Weight weight = QFont::Normal);
   QString glyph()const{return m_icon;}
   void setTrailingGlyph(const QString &icon){m_trailingGlyph=icon;refreshMetrics();}
   void setGlyphSlotEnabled(bool enabled){m_glyphSlot=enabled;refreshMetrics();}

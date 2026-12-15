@@ -142,7 +142,7 @@ def require_model(model_id):
     if model is None:
         raise BridgeError("MODEL_UNKNOWN", "不认识这个模型：%s" % model_id)
     if not model_supported(model):
-        # B19：MEMatte / BiRefNet / EfficientTAM / SAM3 这些在 Phase 1
+        # B19：MEMatte / BiRefNet 这些在 Phase 1
         # 的 runner 里跑不了——别等进了 runner 才报“不认识这个权重文件”，
         # 在这里就讲清楚，界面下拉里也不列它们。
         raise BridgeError(
@@ -309,7 +309,7 @@ def model_supported(model):
         # 只认绿/蓝两份官方 safetensors；同模块塞别的权重不假装能跑。
         return model["file"].lower() in _RUNNABLE_FILES["corridorkey"]
     if model["module"] == "sam2":
-        return "efficienttam" not in model["id"] and "sam3" not in model["id"]
+        return model.get('family') in ('sam2.1', 'efficienttam', 'sam3')
     if model["module"] == "rvm":
         return False
     if model["id"] == "videomama":

@@ -156,7 +156,7 @@ struct Metric {
 QColor Theme::buttonHoverColor(bool onInteractiveRow){const auto color=dark?hover:lightInteractions().hover;return onInteractiveRow?mixColor(color,Qt::white,.18):color;}
 QColor Theme::captionTabHoverColor(){return dark?surface.lighter(112):buttonHoverColor();}
 QColor Theme::captionTabSeparatorColor(){auto color=titleTextColor("caption");color.setAlphaF(.16);return color;}
-int Theme::menuRowHeight(){return qMax(actionHeight(),QFontMetrics(font(14)).height()+2*menuItemVerticalPadding());}
+int Theme::menuRowHeight(){return qMax(actionHeight(),QFontMetrics(font(bodyFontPixels())).height()+2*menuItemVerticalPadding());}
 QColor Theme::disabledButtonFillColor(const QColor &accent){return mixColor(surface,accent,.14);}
 QColor Theme::primaryButtonFill(bool enabled,bool hovered,bool down){
   if(!enabled)return disabledButtonFillColor(accent);
@@ -396,7 +396,7 @@ QFont Theme::latinFont(int pixels, QFont::Weight weight) {
 }
 
 QFont Theme::fontF(qreal pixels, QFont::Weight weight) {
-  auto result=font(12,weight);
+  auto result=font(auxiliaryFontPixels(),weight);
   const qreal pointsPerPixel=72./QFontPrivate::get(result)->dpi;
   result.setPointSizeF(qMax(1.,pixels*scaleFactor())*pointsPerPixel);
   return result;

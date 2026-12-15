@@ -449,7 +449,9 @@ inline QVector<ParamDef> selectParams()
 {
     return {
         pString("model", "粗选模型", "模型", "sam2.1_hiera_base_plus",
-                "SAM2.1 各规格共用跟踪参数。未接入的模型仅供查看。"),
+                "各模型均支持点选、框选和跟踪。SAM3 和 SAM3.1 还可输入文字。"),
+        pDouble("text_confidence", "识别置信度", "模型", 0.5, 0.0, 1.0, 0.01,
+                "文字识别的最低置信度。调高减少误选，调低找回遗漏的目标。"),
         pBool("preview_on_click", "点选即时预览", "预览", true,
               "打点、框选、改阈值后，自动只算当前帧给你看，不用先跑整段。"
               "关掉就只在点节点上的开始时才算。"),

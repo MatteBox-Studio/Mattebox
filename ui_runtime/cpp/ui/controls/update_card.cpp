@@ -176,7 +176,7 @@ void UpdateCard::refresh() {
     m_version->setText(text(u"\u7248\u672c: ") + m_controller->productName() + ' ' + version);
     m_version->setAccessibleName(m_version->text());m_version->setFont(Theme::font(Theme::settingsFontPixels()));
     m_version->setMaximumWidth(m_version->fontMetrics().horizontalAdvance(m_version->text()) + Theme::dp(2));
-    m_status->setFont(Theme::font(Theme::settingsFontPixels())); m_detail->setFont(Theme::font(13));
+    m_status->setFont(Theme::font(Theme::settingsFontPixels())); m_detail->setFont(Theme::font(Theme::bodyFontPixels()));
     m_action->setText(presentation.buttonText); m_action->setEnabled(presentation.buttonEnabled);
     m_actionButton->setVisible(presentation.buttonVisible);
     m_actionButton->setAppearance(presentation.attention ? ActionButton::Appearance::Danger : ActionButton::Appearance::Primary);

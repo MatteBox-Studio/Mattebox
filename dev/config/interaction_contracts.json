@@ -227,12 +227,12 @@
       "inventory": {"events":{"KeyPress":1,"MouseButtonPress":1,"MouseButtonRelease":1,"MouseMove":1,"Resize":1,"ToolTip":1},"handlers":{"event":1,"eventFilter":1,"keyPressEvent":1,"leaveEvent":1,"mouseDoubleClickEvent":1,"mouseMoveEvent":1,"mousePressEvent":1,"mouseReleaseEvent":1,"wheelEvent":1}}
     },
     "nodes/node_workspace.cpp": {
-      "profile":"splitter", "reason":"参数栏分隔条双击恢复默认宽度，拖动由共享分隔条处理。",
-      "inventory":{"events":{"MouseButtonDblClick":1},"handlers":{"eventFilter":1}}
+      "profile":"splitter", "reason":"工作区分隔条绘制明暗槽，参数栏双击恢复默认宽度，拖动由共享分隔条处理。",
+      "inventory":{"events":{"MouseButtonDblClick":1,"Paint":1},"handlers":{"eventFilter":1}}
     },
     "pages/mattebox_compare_canvas.h": {
-      "profile":"image-view", "reason":"查看器按图像坐标拖动提示和对比线。粗选画布聚焦时删除选中点、撤销交给工作区，滚轮交给 PointerInput。",
-      "inventory":{"events":{},"handlers":{"dragEnterEvent":1,"dropEvent":1,"keyPressEvent":1,"mouseMoveEvent":1,"mousePressEvent":1,"mouseReleaseEvent":1,"wheelEvent":1}}
+      "profile":"image-view", "reason":"查看器按图像坐标拖动提示和对比线。粗选画布聚焦且有可编辑的选中点时接收 Delete 和 Backspace，按提示顺序向工作区请求删除。撤销由工作区处理，滚轮交给 PointerInput。",
+      "inventory":{"events":{"ShortcutOverride":1},"handlers":{"dragEnterEvent":1,"dropEvent":1,"event":1,"keyPressEvent":1,"mouseMoveEvent":1,"mousePressEvent":1,"mouseReleaseEvent":1,"wheelEvent":1}}
     },
     "pages/mattebox_compare_viewer.cpp": {
       "profile":"image-view", "reason":"画布调整大小时重新放置工具条，外框接收素材拖放。",
@@ -3183,6 +3183,11 @@
           "ctest": "document_preview_contract",
           "file": "dev/tests/document_preview_test.cpp",
           "method": "imageViewAnchorsZoomPansAndUsesSharedCopyMenu"
+        },
+        {
+          "ctest": "mattebox_viewer_resource",
+          "file": "dev/tests/mattebox_viewer_resource_test.cpp",
+          "method": "deleteIndividualPromptPoints"
         }
       ]
     },

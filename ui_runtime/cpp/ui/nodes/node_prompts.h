@@ -1,11 +1,11 @@
 #pragma once
 
-// 粗选节点的逐帧提示（SAM2 点/框）。
+// 粗选节点的逐帧提示（点、框、文字）。
 //
 // 一份参数里可以给多帧打提示：跟踪时每帧都当条件帧，用来修整段跟踪里
 // 某几帧抠错的地方。存成参数 `prompts`：
 //   [{"frame":5,"points":[[x,y],...],"labels":[1,0,...],"box":[x1,y1,x2,y2]}]
-// 只列有提示的帧，按帧号升序；没有点也没有框的帧不存。
+// 只列有提示的帧，按帧号升序。
 //
 // 老工程存的是顶层 points / labels / box + frame_idx（只有一帧）：
 // promptsOf() 读的时候自动折成一条，界面和 runner 不用分两套；用户再
@@ -23,15 +23,22 @@
 
 namespace mattebox::nodes {
 
+inline bool supportsTextPrompt(const QJsonObject &params)
+{
+    const auto model = params.value("model").toString();
+    return model == "sam3" || model == "sam3.1";
+}
+
 struct PromptFrame {
     int frame = 0;
     int objId = 1;
     QJsonArray points; // [[x, y], ...]
     QJsonArray labels; // [1, 0, ...] 1=前景 0=背景
     QJsonArray box;    // [x1, y1, x2, y2]，没框选就是空数组
+    QString text;
     bool isEmpty() const
     {
-        return points.isEmpty() && box.size() != 4;
+        return points.isEmpty() && box.size() != 4 && text.isEmpty();
     }
     int foregroundCount() const
     {
@@ -90,6 +97,7 @@ inline PromptFrame entryFromObject(const QJsonObject &object, int defaultObjId)
         normalizedLabels(object.value(QStringLiteral("labels")),
                          entry.points.size());
     entry.box = normalizedBox(object.value(QStringLiteral("box")));
+    entry.text = object.value("text").toString().trimmed();
     return entry;
 }
 
@@ -141,6 +149,17 @@ inline QVector<PromptFrame> promptsOf(const QJsonObject &params)
     return prompts;
 }
 
+// 切换到只接受点框的模型时，工程仍保留各帧的文字，推理只送可用提示。
+inline QVector<PromptFrame> activePrompts(const QJsonObject &params)
+{
+    auto prompts = promptsOf(params);
+    if (!supportsTextPrompt(params)) {
+        for (auto &prompt : prompts) prompt.text.clear();
+        prompts.removeIf([](const PromptFrame &prompt) { return prompt.isEmpty(); });
+    }
+    return prompts;
+}
+
 // 写回参数用：丢掉空帧、按帧号排序，同帧合并（点接着排、框后写的算）。
 inline QJsonArray promptsToJson(const QVector<PromptFrame> &promptsIn)
 {
@@ -159,6 +178,7 @@ inline QJsonArray promptsToJson(const QVector<PromptFrame> &promptsIn)
             }
             if (entry.box.size() == 4)
                 target.box = entry.box;
+            if (!entry.text.isEmpty()) target.text = entry.text;
             continue;
         }
         merged.append(entry);
@@ -170,6 +190,7 @@ inline QJsonArray promptsToJson(const QVector<PromptFrame> &promptsIn)
         QJsonObject object;
         object[QStringLiteral("frame")] = entry.frame;
         object[QStringLiteral("obj_id")] = entry.objId;
+        if (!entry.text.isEmpty()) object["text"] = entry.text;
         if (!entry.points.isEmpty()) {
             object[QStringLiteral("points")] = entry.points;
             object[QStringLiteral("labels")] = entry.labels;

@@ -1,0 +1,13 @@
+# 在已有 CUDA torch、torchvision 和 SAM2 的应用环境中安装。
+setuptools==80.9.0
+numpy>=1.26,<2
+timm==1.0.31
+einops
+ftfy
+regex
+huggingface_hub
+scipy
+psutil
+pycocotools
+decord
+triton-windows>=3.5,<3.6; sys_platform == 'win32'

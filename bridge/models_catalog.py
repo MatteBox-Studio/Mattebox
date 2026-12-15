@@ -137,7 +137,7 @@ MODELS = [
         "id": "sam3.1", "module": "sam2",
         "family": "sam3",
         "name": "SAM3.1（facebook/sam3.1）",
-        "file": "sam3.1_multiplex.pt", "size_mb": None,
+        "file": "sam3.1_multiplex.pt", "size_mb": 3503,
         "remark": "多目标复用，单卡一次跟多个目标，须先在 HF 申请权限并登录",
         "license": "SAM License（Meta）",
         "url": "https://huggingface.co/facebook/sam3.1/resolve/main/sam3.1_multiplex.pt",

@@ -31,13 +31,13 @@ ProxySettingsCard::ProxySettingsCard(QWidget *parent):Surface(Surface::Kind::Set
     auto settings=RuntimePaths::settings();const auto current=ProxySettings::readSettings(settings);
     auto *heading=new QHBoxLayout;heading->setSpacing(Theme::dp(Theme::controlSpacing));
     auto *title=new QLabel(QString::fromUtf16(u"\u4ee3\u7406\u8bbe\u7f6e"),this);
-    title->setObjectName("proxySettingsTitle");title->setFont(Theme::font(16,QFont::DemiBold));heading->addWidget(title,0,Qt::AlignTop);
+    title->setObjectName("proxySettingsTitle");title->setFont(Theme::font(Theme::headingFontPixels(),QFont::DemiBold));heading->addWidget(title,0,Qt::AlignTop);
     auto *enabled=new CheckBox({},this);enabled->setObjectName("proxyEnabled");
     enabled->setIndicatorSize(18);
     enabled->setAccessibleName(QString::fromUtf16(u"\u542f\u7528\u4ee3\u7406"));enabled->setChecked(current.enabled);
     enabled->setToolTip(QString::fromUtf16(u"\u5f00\u542f\u540e\uff0c\u6309\u987a\u5e8f\u4f7f\u7528\u5df2\u52fe\u9009\u7684\u4ee3\u7406\uff1b\u8fde\u63a5\u5931\u8d25\u65f6\u81ea\u52a8\u5c1d\u8bd5\u4e0b\u4e00\u6761\u3002\u6ca1\u6709\u53ef\u7528\u4ee3\u7406\u65f6\u4e0d\u4f1a\u81ea\u52a8\u76f4\u8fde\u3002\u5173\u95ed\u540e\u8f6f\u4ef6\u76f4\u63a5\u8054\u7f51\u3002"));
     heading->addWidget(enabled,0,Qt::AlignTop);heading->addStretch();contentLayout()->addLayout(heading);
-    const auto headingMetrics=[title,enabled]{title->setFont(Theme::font(16,QFont::DemiBold));enabled->setFixedHeight(title->sizeHint().height()+Theme::dp(2));};
+    const auto headingMetrics=[title,enabled]{title->setFont(Theme::font(Theme::headingFontPixels(),QFont::DemiBold));enabled->setFixedHeight(title->sizeHint().height()+Theme::dp(2));};
     connect(Theme::notifier(),&Theme::Notifier::scaleChanged,title,[headingMetrics](int){headingMetrics();});headingMetrics();
     auto *rowsContainer=new QWidget(this);rowsContainer->setObjectName("proxyRoutesContainer");
     auto *rowsLayout=new QVBoxLayout(rowsContainer);rowsLayout->setContentsMargins(0,Theme::dp(4),0,0);rowsLayout->setSpacing(0);contentLayout()->addWidget(rowsContainer);

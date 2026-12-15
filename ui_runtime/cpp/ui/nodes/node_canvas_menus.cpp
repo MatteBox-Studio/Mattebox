@@ -122,25 +122,15 @@ void NodeCanvas::buildChrome()
     m_topBar = topSurface;
     auto *topRow = new QHBoxLayout;
     tightenFloatingBar(topSurface, topRow);
-    auto *addButton = makeButton(
-        m_topBar, QStringLiteral("添加节点"), QStringLiteral("plus"),
-        QStringLiteral("添加节点（选中一个节点时自动插入它后面；"
-                       "搜索添加快捷键见设置）"));
     auto *frameButton = makeButton(
         m_topBar, QStringLiteral("画框"), QStringLiteral("frames"),
         QStringLiteral("把选中的节点框成一组（Underlay 框）"));
     auto *settingsButton = makeButton(
         m_topBar, QStringLiteral("视图设置"), QStringLiteral("settings"),
         QStringLiteral("自动对齐 / 居中对齐 / 直线连线 / 吸附网格"));
-    topRow->addWidget(addButton);
     topRow->addWidget(frameButton);
     topRow->addWidget(settingsButton);
     topSurface->ensureContentLayout()->addLayout(topRow);
-    connect(actionOf(addButton),
-            &QAction::triggered, this, [this, addButton] {
-                showAddNodeMenu(addButton->mapToGlobal(
-                    QPoint(0, addButton->height() + 4)));
-            });
     connect(actionOf(frameButton), &QAction::triggered, this,
             [this] { createFrameFromSelection(); });
     connect(actionOf(settingsButton), &QAction::triggered, this,
@@ -243,15 +233,20 @@ void NodeCanvas::showAddNodeMenu(const QPoint &globalPos)
     if (guardEditingLocked())
         return;
     AppMenu menu(this);
-    fillAddNodeMenu(&menu, [this](const QString &typeId) {
-        // 选中单节点时自动插入其后；没选中跟手放置。
-        if (m_selection.size() == 1)
-            insertAfterNode(typeId, m_selection.first());
-        else
-            beginPlacement(typeId);
-    });
+    fillAddNodeMenu(&menu, [this](const QString &typeId) { addFromToolbar(typeId); });
     clampMenuHeight(&menu, globalPos);
     menu.exec(globalPos);
+}
+
+void NodeCanvas::addFromToolbar(const QString &typeId)
+{
+    if (!m_model) return;
+    setFocus();
+    if (isPlacing()) cancelPlacement();
+    if (m_selection.size() == 1)
+        insertAfterNode(typeId, m_selection.first());
+    else
+        beginPlacement(typeId);
 }
 
 void NodeCanvas::showZoomMenu(const QPoint &globalPos)

@@ -63,7 +63,7 @@ struct Slots {
         if(canOpen)open={trailing-(removable?Theme::dp(bookmarkCommandSpacing):0)-button,row.center().y()-button/2,button,button};
         const int end=canOpen?open.left():trailing;
         label={icon.right()+1+gap,row.top(),qMax(0,end-gap-icon.right()-1-gap),row.height()};
-        if(volume){const QFontMetrics metrics(Theme::font(14));label.setWidth(qMax(metrics.horizontalAdvance(name),metrics.boundingRect(name).width())+Theme::dp(2));capacity={label.right()+1+gap,row.top(),qMax(0,end-label.right()-2*gap),row.height()};}
+        if(volume){const QFontMetrics metrics(Theme::font(Theme::bodyFontPixels()));label.setWidth(qMax(metrics.horizontalAdvance(name),metrics.boundingRect(name).width())+Theme::dp(2));capacity={label.right()+1+gap,row.top(),qMax(0,end-label.right()-2*gap),row.height()};}
     }
 };
 class RenameCancel final:public QObject {
@@ -195,7 +195,7 @@ public:
     void setOpenHandler(std::function<void(const QModelIndex &)> handler){m_open=std::move(handler);}
     void setRenameHandler(std::function<void(const QModelIndex &)> handler){m_rename=std::move(handler);}
     QSize sizeHint(const QStyleOptionViewItem &,const QModelIndex &index)const override{
-        const auto entry=index.data(Qt::UserRole).toMap();const int name=QFontMetrics(Theme::font(14)).horizontalAdvance(entry.value("name").toString());
+        const auto entry=index.data(Qt::UserRole).toMap();const int name=QFontMetrics(Theme::font(Theme::bodyFontPixels())).horizontalAdvance(entry.value("name").toString());
         const int chrome=2*AppMenu::contentInset()+Theme::dp(28+22+28+2*Theme::iconTextSpacing+4*Theme::controlSpacing)+Theme::treeIndentation()*entry.value("depth").toInt();
         const int extra=m_open&&(entry.value("kind")!="group"||entry.value("id")=="system-computer")&&!entry.value("protected").toBool()?Theme::dp(28+Theme::iconTextSpacing):0;
         return {name+chrome+extra+(entry.value("parent")=="system-computer"?FileDelegate::volumeCaptionWidth()-Theme::dp(28):0),Theme::menuRowHeight()};
@@ -210,7 +210,7 @@ public:
         if(artwork.isNull())Icons::file(*p,geometry.icon,group||entry.value("folder").toBool(),entry.value("name").toString());
         else {const auto size=QSizeF(artwork.size()).scaled(geometry.icon.size(),Qt::KeepAspectRatio);p->drawImage(QRectF(QRectF(geometry.icon).center()-QPointF(size.width()/2,size.height()/2),size),artwork);}
         if(!m_view->isPersistentEditorOpen(index)){
-            p->setFont(Theme::font(14));p->setPen(Theme::text);
+            p->setFont(Theme::font(Theme::bodyFontPixels()));p->setPen(Theme::text);
             p->drawText(geometry.label,Qt::AlignVCenter,p->fontMetrics().elidedText(entry.value("name").toString(),Qt::ElideMiddle,geometry.label.width()));
             if(group)Icons::paint(*p,geometry.disclosure.adjusted(Theme::dp(6),Theme::dp(6),-Theme::dp(6),-Theme::dp(6)),entry.value("expanded").toBool()?"chevron":"chevron-right");
             if(!geometry.open.isEmpty()&&(entry.value("parent")=="system-computer"||m_view->pointerOver(index)))Icons::paint(*p,actionGlyphBounds(geometry.open,100),"restore");
@@ -227,7 +227,7 @@ public:
     }
     QWidget *createEditor(QWidget *parent,const QStyleOptionViewItem &,const QModelIndex &index)const override{
         auto *row=new QWidget(parent);row->setObjectName("bookmarkRowEditor");
-        auto *label=new QLabel(row);label->setObjectName("bookmarkName");label->setFont(Theme::font(14));label->setAttribute(Qt::WA_TransparentForMouseEvents);label->setAlignment(Qt::AlignVCenter);
+        auto *label=new QLabel(row);label->setObjectName("bookmarkName");label->setFont(Theme::font(Theme::bodyFontPixels()));label->setAttribute(Qt::WA_TransparentForMouseEvents);label->setAlignment(Qt::AlignVCenter);
         label->setMinimumWidth(0);label->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
         auto *layout=new QHBoxLayout(row);layout->setContentsMargins(0,0,0,0);layout->setSpacing(Theme::dp(bookmarkCommandSpacing));layout->addWidget(label,1);layout->addStretch(0);
         const auto entry=m_model->rows[index.row()].toMap();const auto id=entry.value("id").toString();
@@ -359,7 +359,7 @@ MenuList *buildBookmarkList(AppMenu *menu,QWidget *body,QVBoxLayout *layout,QWid
         else activateEntry(index);
     });
     QObject::connect(view,&QAbstractItemView::activated,menu,activateEntry);
-    if(options.openInNewTab)FolderTabHint::install(view,BrowserHints::Kind::MenuTabs,[view](const QModelIndex &index){const auto row=index.data(Qt::UserRole).toMap();auto target=Slots(view->visualRect(index),row.value("depth").toInt(),row.value("parent")=="system-computer",row.value("name").toString()).label;target.setWidth(qMin(target.width(),QFontMetrics(Theme::font(14),view).horizontalAdvance(index.data().toString())));return target;});
+    if(options.openInNewTab)FolderTabHint::install(view,BrowserHints::Kind::MenuTabs,[view](const QModelIndex &index){const auto row=index.data(Qt::UserRole).toMap();auto target=Slots(view->visualRect(index),row.value("depth").toInt(),row.value("parent")=="system-computer",row.value("name").toString()).label;target.setWidth(qMin(target.width(),QFontMetrics(Theme::font(Theme::bodyFontPixels()),view).horizontalAdvance(index.data().toString())));return target;});
     if(options.openInNewTab)QObject::connect(view,&MenuList::middleClicked,menu,[open](const QModelIndex &index){
         const auto row=index.data(Qt::UserRole).toMap();if(row.value("folder").toBool()||row.value("id")=="system-computer")open(index,2);
     });
@@ -439,7 +439,7 @@ AppMenu *showFileBookmarksMenu(QWidget *host,QWidget *anchor,std::function<void(
     const auto refresh=[menu,body,layout,owner,store,activate,openInNewWindow,options,quickAction]{
         const auto rows=store?store->rows():QVariantList{};const bool populated=!rows.isEmpty();
         auto *empty=body->findChild<QLabel *>("emptyBookmarksMessage");
-        if(options.emptyMessage&&!populated&&!empty){empty=new QLabel(text(u"\u6682\u65e0\u6536\u85cf"),body);empty->setObjectName("emptyBookmarksMessage");empty->setFont(Theme::font(14));layout->insertWidget(0,empty);}
+        if(options.emptyMessage&&!populated&&!empty){empty=new QLabel(text(u"\u6682\u65e0\u6536\u85cf"),body);empty->setObjectName("emptyBookmarksMessage");empty->setFont(Theme::font(Theme::bodyFontPixels()));layout->insertWidget(0,empty);}
         else if(empty&&(populated||!options.emptyMessage)){layout->removeWidget(empty);empty->hide();empty->setObjectName("retiringEmptyBookmarkMessage");empty->deleteLater();empty=nullptr;}
         auto *view=body->findChild<MenuList *>("fileBookmarksList");
         if(populated&&!view)view=buildBookmarkList(menu,body,layout,owner,store,activate,openInNewWindow,options,rows);

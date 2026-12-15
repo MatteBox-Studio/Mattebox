@@ -357,7 +357,7 @@ FileBrowser::FileBrowser(FileModel *model,QAbstractItemModel *records,QWidget *p
     if(m_historyButtons)m_historyButtons->layout()->setSpacing(Theme::dp(Theme::controlSpacing/4));
     if(m_addressRow)m_addressRow->setSpacing(Theme::dp(Theme::controlSpacing));
     if(m_zoom)m_zoom->setFixedWidth(Theme::dp(96));
-    if(m_status)m_status->setFont(Theme::font(12));
+    if(m_status)m_status->setFont(Theme::font(Theme::auxiliaryFontPixels()));
   };
   connect(Theme::notifier(), &Theme::Notifier::scaleChanged, this, metrics); metrics();
   if(initialState)m_state=*initialState;

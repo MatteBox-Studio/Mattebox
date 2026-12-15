@@ -171,12 +171,20 @@ def _check_prompts(params, frame_dir, total):
             check = {"points": entry.get("points"),
                      "labels": entry.get("labels"),
                      "box": entry.get("box"), "frame_idx": frame}
-            if not check["points"] and not check["box"]:
+            text = entry.get('text', '')
+            if not isinstance(text, str) or len(text) > 256:
+                raise BridgeError('PARAM_INVALID', '文字提示须为不超过 256 字的文本。')
+            if text.strip():
+                if params.get('model') not in ('sam3', 'sam3.1'):
+                    raise BridgeError('PARAM_INVALID', '文字提示需要选择 SAM3 或 SAM3.1。')
+                _as_float(params, 'text_confidence', .5, 0., 1., '识别置信度')
+            if not check["points"] and not check["box"] and not text.strip():
                 raise BridgeError(
                     "PARAM_INVALID",
                     "%s没给点也没给框：删掉这条多余的提示，或补一个点/框。"
                     % where)
-            _check_points_labels_box(check, frame_dir)
+            if check['points'] or check['box']:
+                _check_points_labels_box(check, frame_dir)
             frames.append(frame)
     if not frames:
         frame = _as_int(params, "frame_idx", 0, 0, 10 ** 9, "起始帧号")
@@ -390,6 +398,7 @@ def do_sam2_preview(params):
     payload["mask_path"] = mask_path
     if params.get('prompts') and 'previous_track' in params:
         payload['seed_masks'] = selection_tracking.seeds(params)
+        payload['base_track'] = selection_tracking.base_track(params, payload['seed_masks'])
     try:
         result = sam2_live.preview(payload)
     except BridgeError:

@@ -97,6 +97,8 @@ Surface *makeParamCard(const QString &title, QWidget *parent,
                                     card, ActionButton::Appearance::Plain,
                                     ActionButton::Density::Compact);
     toggle->setLeadingAligned(true);
+    // 卡片标题用标题档 + DemiBold：层级交给字重，不再靠比正文更大的字号。
+    toggle->setLabelFont(Theme::headingFontPixels(), QFont::DemiBold);
     auto *headerRow = new QHBoxLayout();
     headerRow->setContentsMargins(0, 0, 0, 0);
     headerRow->addWidget(toggle);
@@ -124,8 +126,18 @@ void styleHintLabel(QLabel *label) {
         return;
     }
     label->setWordWrap(true);
-    label->setFont(Theme::font(12));
+    label->setFont(Theme::font(Theme::auxiliaryFontPixels()));
     label->setProperty("themeTextRole", QStringLiteral("secondary"));
+}
+
+// 参数名、数值、开关标签：统一正文档。
+// 以前这几个 QLabel 没设字号，吃的是应用的默认字号（18px），
+// 结果同一张卡里参数名 20px、卡片标题 14px，子项比标题还大。
+void styleBodyLabel(QLabel *label) {
+    if (!label) {
+        return;
+    }
+    label->setFont(Theme::font(Theme::bodyFontPixels()));
 }
 
 QLabel *makeHintLabel(const QString &text, QWidget *parent) {
@@ -172,11 +184,13 @@ QLayout *makeSliderRow(const QString &label, int min, int max, int step,
     text->setToolTip(tooltip);
     text->setWordWrap(true); // 窄面板长标签换行，不撑宽卡片
     text->setMinimumWidth(0);
+    styleBodyLabel(text);
     topRow->addWidget(text, 1);
     topRow->addStretch();
     auto *valueLabel = new QLabel();
     valueLabel->setToolTip(tooltip);
     valueLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    styleBodyLabel(valueLabel);
     auto refresh = [valueLabel, unit, format](int v) {
         valueLabel->setText(format ? format(v)
                                    : QStringLiteral("%1%2").arg(v).arg(unit));
@@ -245,6 +259,7 @@ void makeFullWidthRow(QVBoxLayout *card, const QString &label,
     text->setToolTip(tooltip);
     text->setWordWrap(true); // 窄面板长标签换行，不撑宽卡片
     text->setMinimumWidth(0);
+    styleBodyLabel(text);
     control->setToolTip(tooltip);
     // 下拉/输入框最小宽按最长条目算会撑宽窄面板（240dp 实测
     // 内容 336px 右侧被裁）：横向 Ignored，窄了截自己的字。
@@ -266,6 +281,7 @@ QHBoxLayout *switchRow(const QString &label, Switch *sw,
     // 开关不被挤出面板右缘（240dp 实测被裁）。
     text->setWordWrap(true);
     text->setMinimumWidth(0);
+    styleBodyLabel(text);
     sw->setToolTip(tooltip);
     row->addWidget(text, 1);
     row->addWidget(sw);

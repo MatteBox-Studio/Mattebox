@@ -85,7 +85,7 @@ void FileDrop::showPreview(QPoint point, const QString &destination, bool copy, 
   QString title = accepted ? QString::fromUtf16(copy ? u"\u590d\u5236\u5230 " : u"\u79fb\u52a8\u5230 ") + destination
                            : QString::fromUtf16(u"\u4e0d\u80fd\u653e\u5165\u6b64\u4f4d\u7f6e");
   QStringList lines{title};
-  m_label->setFont(Theme::font(12)); m_label->setText(lines.join('\n'));
+  m_label->setFont(Theme::font(Theme::auxiliaryFontPixels())); m_label->setText(lines.join('\n'));
   auto *screen = QGuiApplication::screenAt(point); if (!screen) screen = m_target->screen(); const auto available = screen->availableGeometry();
   const int shadow=Surface::elevationShadowInset();
   m_panel->setFixedWidth(qMin(Theme::dp(290)+2*(shadow-Theme::tipShadowSpread()),available.width()));

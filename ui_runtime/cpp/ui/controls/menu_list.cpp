@@ -28,7 +28,7 @@ class MenuCommandDelegate final:public QStyledItemDelegate {
     static int commandsWidth(const QModelIndex &index){
         int width=0;for(const auto &action:commands(index))if(action){
             const auto confirmation=action->property("confirmationText").toString();
-            width+=qMax(Theme::dp(28),confirmation.isEmpty()?0:ActionButton::paddedTextWidth(confirmation,Theme::font(14)))+Theme::dp(Theme::iconTextSpacing);
+            width+=qMax(Theme::dp(28),confirmation.isEmpty()?0:ActionButton::paddedTextWidth(confirmation,Theme::font(Theme::bodyFontPixels())))+Theme::dp(Theme::iconTextSpacing);
         }return width;
     }
 public:
@@ -48,7 +48,7 @@ public:
     void setEditorData(QWidget *,const QModelIndex &)const override{}
     QSize sizeHint(const QStyleOptionViewItem &,const QModelIndex &index)const override{
         if(index.data(MenuList::SeparatorRole).toBool())return {0,Theme::dp(13)};
-        return {qMin(Theme::dp(520),QFontMetrics(Theme::font(14)).horizontalAdvance(index.data().toString())+commandsWidth(index)+2*AppMenu::contentInset()+Theme::menuCheckSlot()+Theme::menuCheckTextPadding()/2+Theme::dp(m_view->property("menuIconColumn").toBool()?40:20)),Theme::menuRowHeight()};
+        return {qMin(Theme::dp(520),QFontMetrics(Theme::font(Theme::bodyFontPixels())).horizontalAdvance(index.data().toString())+commandsWidth(index)+2*AppMenu::contentInset()+Theme::menuCheckSlot()+Theme::menuCheckTextPadding()/2+Theme::dp(m_view->property("menuIconColumn").toBool()?40:20)),Theme::menuRowHeight()};
     }
     void paint(QPainter *p,const QStyleOptionViewItem &option,const QModelIndex &index)const override{
         if(index.data(MenuList::SeparatorRole).toBool()){
@@ -66,7 +66,7 @@ public:
         if(index.data(MenuList::SubmenuRole).toBool()){
             const int side=Theme::dp(16);Icons::paint(*p,QRect(text.right()-side,text.center().y()-side/2,side,side),"chevron-right");text.setRight(text.right()-side-Theme::dp(Theme::controlSpacing));
         }
-        p->setFont(Theme::font(14));p->setPen(Theme::text);
+        p->setFont(Theme::font(Theme::bodyFontPixels()));p->setPen(Theme::text);
         const auto title=p->fontMetrics().elidedText(index.data().toString(),Qt::ElideMiddle,text.width());
         if((hover||checked)&&index.data(Qt::CheckStateRole).isValid())PixelPaint::menuCheck(*p,QRect(option.rect.left()+inset,option.rect.top(),Theme::menuCheckSlot(),option.rect.height()),text,p->font(),QString(),option.state&QStyle::State_Enabled,checked);
         p->drawText(text,Qt::AlignVCenter,title);p->restore();

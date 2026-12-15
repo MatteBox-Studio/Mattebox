@@ -22,7 +22,53 @@ def _identity(params):
 
 def _previous(params):
     old = params.get('previous_track') or {}
-    return old if _identity(params) and old.get('source') == _identity(params) else {}
+    if not _identity(params) or old.get('source') != _identity(params):
+        return {}
+    settings = old.get('settings', {})
+    if settings.get('model', 'sam2.1_hiera_base_plus') != params.get('model', 'sam2.1_hiera_base_plus'):
+        return {}
+    if settings.get('text_confidence', .5) != _settings(params).get('text_confidence', .5):
+        return {}
+    return old
+
+
+def _settings(params):
+    settings = {key: params.get(key, default) for key, default in (
+        ('model', 'sam2.1_hiera_base_plus'), ('threshold', 0.0),
+        ('fill_hole', True), ('non_overlap_masks', False))}
+    if settings['model'] in ('sam3', 'sam3.1'):
+        settings['text_confidence'] = params.get('text_confidence', .5)
+    return settings
+
+
+def _additions(params, old, preview):
+    """只识别在已跟踪选区上追加的正点。移点、删点、减选和改框仍交给完整预测。"""
+    if not old or ('settings' in old and old['settings'] != _settings(params)):
+        return None
+    before = {(p['frame'], p['obj_id']): p for p in old.get('prompts', [])
+              if not preview or p['frame'] == params['frame_idx']}
+    added = {}
+    for p in params['prompts']:
+        key = p['frame'], p['obj_id']
+        prev = before.pop(key, {})
+        pts, prior = p.get('points') or [], prev.get('points') or []
+        labels = p.get('labels') or [1] * len(pts)
+        n = len(prior)
+        if (key[1] not in old['objects'] or p.get('text') != prev.get('text')
+                or (p.get('box') or []) != (prev.get('box') or [])
+                or pts[:n] != prior or labels[:n] != (prev.get('labels') or [1] * n)
+                or not all(labels[n:])):
+            return None
+        if pts[n:]:
+            added[key] = dict(add_points=pts[n:])
+    if before:
+        return None
+    if added:
+        return added
+    # 单步或中断后续跟同一批补点时，从当初增选前的遮罩恢复细节。
+    return {(p['frame'], p['obj_id']): dict(add_points=p['add_points'], path=p['path'])
+            for p in old.get('additions', []) if os.path.isfile(p['path'])
+            and (not preview or p['frame'] == params['frame_idx'])} or None
 
 
 def seeds(params, start=None):
@@ -41,8 +87,13 @@ def seeds(params, start=None):
         if path.is_file():
             result.append(dict(frame=frame, obj_id=obj, path=str(path)))
     seeded = {(p['frame'], p['obj_id']) for p in result}
+    additions = _additions(params, old, start is None)
+    if additions is not None and set(additions) <= seeded:
+        for seed in result:
+            key = seed['frame'], seed['obj_id']
+            seed.update(additions.get(key, dict(add_points=[])))
     for prompt in prompts:
-        if (not prompt.get('box') and not any(prompt.get('labels', [1]))
+        if (not prompt.get('text') and not prompt.get('box') and not any(prompt.get('labels', [1]))
                 and (prompt['frame'], prompt['obj_id']) not in seeded):
             raise BridgeError('PARAM_INVALID', '第 %d 帧没有可减选的目标，请先加前景点或框选。'
                               % prompt['frame'])
@@ -57,6 +108,14 @@ def _reuse(src, dest):
         os.link(src, dest)
     except OSError:
         shutil.copyfile(src, dest)
+
+
+def base_track(params, seed_masks):
+    if not any('add_points' in seed for seed in seed_masks):
+        return None
+    old = _previous(params)
+    edited = sorted({seed['obj_id'] for seed in seed_masks if seed.get('add_points')})
+    return dict(dir=old['dir'], frames=old['frames'], objects=old['objects'], edited=edited)
 
 
 def track(params, count, run):
@@ -76,6 +135,10 @@ def track(params, count, run):
     folder = tempfile.mkdtemp(prefix='track-', dir=root)
     payload = dict(params, out_dir=folder, track_bounds=[lo, hi], seed_masks=seed_masks)
     payload.pop('previous_track', None)
+    payload['base_track'] = base_track(params, seed_masks)
+    if payload['base_track']:
+        # 只有每一帧都有旧版时才可只传播新增部分。缺帧时仍需生成完整目标。
+        payload['base_track']['detail_only'] = set(range(lo, hi + 1)) <= set(old['frames'])
     stopped = None
     try:
         result = run(payload, range(lo, hi + 1))
@@ -111,7 +174,8 @@ def track(params, count, run):
     outputs['frame_count'] = count
     outputs['tracking'] = dict(dir=folder, frames=sorted(available), objects=objects,
                                source=_identity(params), prompts=prompts, stopped=bool(stopped),
-                               pending=sorted(pending))
+                               pending=sorted(pending), settings=_settings(params),
+                               additions=[s for s in seed_masks if s.get('add_points')])
     if stopped:
         _set_partial(outputs=outputs)
         raise stopped

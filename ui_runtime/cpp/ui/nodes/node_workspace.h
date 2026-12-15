@@ -110,9 +110,10 @@ private:
     void updateTracking();
     void seekTracking(int frame);
     void undoPointEdit();
-    void onPointMoved(const QPoint &from, const QPoint &to);
+    void onPointMoved(int pointIndex, const QPoint &to);
     QJsonObject currentTrack(const NodeInstance &node) const;
     QWidget *m_trackingBar = nullptr;
+    QWidget *m_nodeTools = nullptr;
     QHash<QString, QAction *> m_trackActions;
     QHash<int, QString> m_liveMasks;
     bool m_followTracking = false;

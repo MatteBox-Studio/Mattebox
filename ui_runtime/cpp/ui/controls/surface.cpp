@@ -219,7 +219,7 @@ qreal Surface::elevationStrength(const QWidget *target){
 
 Surface::Surface(Kind kind,QWidget *parent):QWidget(parent),m_kind(kind){
   setProperty("sharedSurfaceNightGradient",true);
-  if(kind==Kind::Background)setAttribute(Qt::WA_OpaquePaintEvent);
+  if(kind==Kind::Background || kind==Kind::WorkspaceBar || kind==Kind::TrackingBar || kind==Kind::Groove)setAttribute(Qt::WA_OpaquePaintEvent);
   else installElevation(this);
   if(kind==Kind::Settings)ensureContentLayout();
 }
@@ -323,8 +323,31 @@ QBrush Surface::backgroundBrush(const QWidget *child){
   return QBrush(Theme::surface);
 }
 
+void Surface::paintGroove(QPainter &p, const QRect &area, Qt::Orientation split, bool hover) {
+  const bool vertical=split==Qt::Horizontal;
+  const int extent=vertical ? area.width() : area.height();
+  p.fillRect(area,hover ? Theme::accent : QColor(Theme::dark ? "#39393b" : "#dadadd"));
+  auto edge=[&](int offset,const QColor &color){
+    p.fillRect(vertical ? QRect(area.left()+offset,area.top(),1,area.height())
+                        : QRect(area.left(),area.top()+offset,area.width(),1),color);
+  };
+  const QColor shadow(Theme::dark ? "#09090b" : "#a3a3a7");
+  edge(0,shadow);
+  edge(1,Theme::dark ? QColor("#565659") : QColor(Qt::white));
+  edge(extent-2,shadow);
+  edge(extent-1,Theme::dark ? QColor("#858588") : QColor(Qt::white));
+}
 void Surface::paintEvent(QPaintEvent *) {
   QPainter p(this);
+  if(m_kind==Kind::Groove)return paintGroove(p,rect(),Qt::Vertical);
+  if(m_kind==Kind::WorkspaceBar || m_kind==Kind::TrackingBar){
+    p.fillRect(rect(),Theme::dark ? QColor(m_kind==Kind::WorkspaceBar ? "#242426" : "#303033")
+                                   : QColor(m_kind==Kind::WorkspaceBar ? "#eeeeef" : "#f8f8f9"));
+    p.fillRect(0,0,width(),1,QColor(Theme::dark ? "#08080a" : "#aaaaae"));
+    p.fillRect(0,1,width(),1,QColor(Theme::dark ? "#505053" : "#ffffff"));
+    p.fillRect(0,height()-1,width(),1,QColor(Theme::dark ? "#101012" : "#c2c2c5"));
+    return;
+  }
   if(m_kind==Kind::Background){Theme::paintField(p,rect(),this);return;}
   if(isWindow()&&testAttribute(Qt::WA_TranslucentBackground)){
     {QPainterPath outline;outline.addRoundedRect(bodyRect(),cornerRadius(),cornerRadius());

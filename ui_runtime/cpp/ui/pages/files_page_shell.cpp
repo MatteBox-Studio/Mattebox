@@ -157,13 +157,13 @@ void FilesPage::showSystemMenu(){
     if(!anchor)return;
     auto *menu=new AppMenu(this);menu->setObjectName("systemCommandsMenu");menu->setToggleAnchor(anchor);
     auto *body=new QWidget(menu);auto *layout=AppMenu::contentLayout(body);layout->setSpacing(0);
-    auto *hint=new QLabel(QString::fromUtf16(u"\u52fe\u9009\u540e\u663e\u793a\u5230\u53f3\u952e\u83dc\u5355\u4e2d"),body);hint->setObjectName("systemCommandsHint");hint->setFont(Theme::font(12));hint->setWordWrap(true);
+    auto *hint=new QLabel(QString::fromUtf16(u"\u52fe\u9009\u540e\u663e\u793a\u5230\u53f3\u952e\u83dc\u5355\u4e2d"),body);hint->setObjectName("systemCommandsHint");hint->setFont(Theme::font(Theme::auxiliaryFontPixels()));hint->setWordWrap(true);
     hint->setContentsMargins(Theme::dp(4),Theme::dp(4),Theme::dp(4),Theme::dp(6));layout->addWidget(hint);
     auto *special=new CheckBox(QString::fromUtf16(u"\u663e\u793a\u4e13\u7528\u6587\u4ef6\u7c7b\u578b\u547d\u4ee4"),body);special->setObjectName("includeSpecialShellCommands");
     special->setChecked(RuntimePaths::userData("fileBrowser/includeSpecialShellCommands").toBool());layout->addWidget(special);
     auto *view=new MenuList(body);view->setObjectName("systemCommandsList");
     auto *model=new CommandModel(m_shell,view,special->isChecked());view->setCommandModel(model,false);layout->addWidget(view);
-    auto *empty=new QLabel(QString::fromUtf16(u"\u6ca1\u6709\u5176\u4ed6\u7cfb\u7edf\u83dc\u5355\u9879"),body);empty->setFont(Theme::font(14));layout->addWidget(empty);
+    auto *empty=new QLabel(QString::fromUtf16(u"\u6ca1\u6709\u5176\u4ed6\u7cfb\u7edf\u83dc\u5355\u9879"),body);empty->setFont(Theme::font(Theme::bodyFontPixels()));layout->addWidget(empty);
     menu->addContentWidget(body);
     connect(view,&QAbstractItemView::clicked,menu,[this,model](const QModelIndex &index){if(!model->toggle(index))AppToast::show(this,QString::fromUtf16(u"\u65e0\u6cd5\u4fdd\u5b58\u83dc\u5355\u8bbe\u7f6e"),AppToast::Level::Error);});
     struct Preview {QPointer<AppMenu> menu;QPersistentModelIndex row,requested;bool changing=false,queued=false;};

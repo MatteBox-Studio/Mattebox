@@ -87,7 +87,7 @@ protected:
       // 构建从模板仓库复制图标后走下面那条正常路）：图标画不出来
       // 就画两个字，导航不能是空白。图标在时这里不画，不改瘦导航
       // 图标-only 的样子。
-      p.setFont(Theme::font(11, isChecked() ? QFont::DemiBold : QFont::Normal));
+      p.setFont(Theme::font(Theme::auxiliaryFontPixels(), isChecked() ? QFont::DemiBold : QFont::Normal));
       p.setPen(foreground);
       p.drawText(rect(), Qt::AlignCenter, text().left(2));
     } else {
@@ -96,13 +96,13 @@ protected:
     }
     if (compact) {
       // 折叠态：图标下面写中文名，居中，太长截尾巴。
-      p.setFont(Theme::font(13, isChecked() ? QFont::DemiBold : QFont::Normal));
+      p.setFont(Theme::font(Theme::bodyFontPixels(), isChecked() ? QFont::DemiBold : QFont::Normal));
       p.setPen(foreground);
       const QRect labelRect(0, qRound(y+iconSize+d(4)), width(), qRound(labelHeight));
       p.drawText(labelRect, Qt::AlignCenter,
                  p.fontMetrics().elidedText(text(), Qt::ElideRight, width()-d(8)));
     } else {
-      p.setFont(Theme::font(13, isChecked() ? QFont::DemiBold : QFont::Normal));
+      p.setFont(Theme::font(Theme::bodyFontPixels(), isChecked() ? QFont::DemiBold : QFont::Normal));
       p.setPen(foreground);
       const QRect label(d(36), 0, qMax(0, width()-d(44)), height());
       p.drawText(label, Qt::AlignVCenter | Qt::AlignLeft,
@@ -138,11 +138,11 @@ SideNavigation::SideNavigation(QWidget *parent) : QWidget(parent), m_layout(new 
     brandIcon->setToolTip(QStringLiteral("MatteBox 视频抠像"));
     brandLayout->addWidget(brandIcon);
     auto *brandName = new QLabel(QStringLiteral("MatteBox"), brand);
-    brandName->setFont(Theme::font(13, QFont::DemiBold));
+    brandName->setFont(Theme::font(Theme::bodyFontPixels(), QFont::DemiBold));
     brandName->setAlignment(Qt::AlignCenter);
     brandLayout->addWidget(brandName);
     auto *brandSub = new QLabel(QStringLiteral("视频抠像"), brand);
-    brandSub->setFont(Theme::font(11, QFont::Normal));
+    brandSub->setFont(Theme::font(Theme::auxiliaryFontPixels(), QFont::Normal));
     brandSub->setAlignment(Qt::AlignCenter);
     brandLayout->addWidget(brandSub);
     m_layout->addWidget(brand);

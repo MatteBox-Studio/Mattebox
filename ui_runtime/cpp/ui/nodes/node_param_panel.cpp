@@ -3,6 +3,7 @@
 #include "node_param_panel.h"
 
 #include "node_prompts.h"
+#include "../../runtime/runtime_paths.h"
 
 #include "../controls/action_button.h"
 #include "../controls/number_input.h"
@@ -254,8 +255,28 @@ void NodeParamPanel::applyParamTo(const QString &nodeId,
     }
 }
 
+QColor NodeParamPanel::maskTintColor() const
+{
+    return QColor::fromHsv(m_maskHue, 255, 226, qRound(255 * (100 - m_maskTransparency) / 100.));
+}
+
+void NodeParamPanel::setPromptFrame(int frame)
+{
+    const bool moved = frame != m_promptFrame;
+    m_promptFrame = frame;
+    if (!m_promptEdit || (!moved && m_promptEdit->isModified())) return;
+    const auto *node = m_model->node(m_nodeId);
+    if (!node || node->typeId != "select") return;
+    auto prompts = promptsOf(node->params);
+    const int index = promptIndex(prompts, frame, node->params);
+    const QString text = index >= 0 ? prompts[index].text : QString();
+    m_promptEdit->setEnabled(frame >= 0);
+    if (moved || text != m_promptEdit->text()) m_promptEdit->setText(text);
+}
+
 void NodeParamPanel::rebuild()
 {
+    m_promptEdit.clear();
     // 同一节点重建（任务结束/套预设/切页签）保留滚动位置，
     // 不跳回顶部；换节点才从头看。
     const int savedScroll =
@@ -324,7 +345,7 @@ void NodeParamPanel::rebuild()
                 button->setFlexibleWidth(true);
                 button->setMinimumWidth(0);
                 if (labels.size() >= 5)
-                    button->setProperty("labelPixels", 12);
+                    button->setProperty("labelPixels", Theme::auxiliaryFontPixels());
             }
             auto *panelLayout =
                 qobject_cast<QVBoxLayout *>(this->layout());
@@ -362,6 +383,31 @@ void NodeParamPanel::rebuild()
                 buildParamControl(*node, def, card);
         layout->addWidget(box);
     }
+    if (node->typeId == "select") {
+        QVBoxLayout *card = nullptr;
+        auto *box = PageShared::makeParamCard(tr("原片蒙版叠加"), content, &card);
+        auto settings = RuntimePaths::settings();
+        m_maskHue = qBound(0, settings.value("nodeWorkspace/maskHue", 165).toInt(), 359);
+        m_maskTransparency = qBound(0, settings.value("nodeWorkspace/maskTransparency", 49).toInt(), 100);
+        ScaleSlider *hue = nullptr, *transparency = nullptr;
+        card->addLayout(PageShared::makeSliderRow(tr("颜色"), 0, 359, 1, m_maskHue, "°",
+            tr("色相角度，0° 红、60° 黄、120° 绿、180° 青、240° 蓝、300° 品红。"), &hue));
+        card->addLayout(PageShared::makeSliderRow(tr("透明度"), 0, 100, 1, m_maskTransparency, "%",
+            tr("0% 完全覆盖，100% 完全透明。只影响原片预览。"), &transparency));
+        hue->setObjectName("mask-tint-hue");
+        transparency->setObjectName("mask-tint-transparency");
+        connect(hue, &QSlider::valueChanged, this, [this](int value) {
+            m_maskHue = value;
+            RuntimePaths::settings().setValue("nodeWorkspace/maskHue", value);
+            emit maskTintStyleChanged();
+        });
+        connect(transparency, &QSlider::valueChanged, this, [this](int value) {
+            m_maskTransparency = value;
+            RuntimePaths::settings().setValue("nodeWorkspace/maskTransparency", value);
+            emit maskTintStyleChanged();
+        });
+        layout->addWidget(box);
+    }
     layout->addStretch();
     m_content = content;
     m_scroll->setWidget(content);
@@ -391,6 +437,13 @@ QWidget *NodeParamPanel::buildParamControl(const NodeInstance &node,
     const QString nodeId = node.id;
     const QString key = def.key;
     QWidget *control = nullptr;
+
+    if (node.typeId == "select") {
+        const bool textModel = supportsTextPrompt(node.params);
+        if (key == "text_confidence" && !textModel) return nullptr;
+        if (textModel && (key == "async_load_frames" || key == "offload_video_to_cpu"))
+            return nullptr; // SAM3 按需从原片取帧。
+    }
 
     // 粗选试用版保留目录中的全部跟踪候选，切换时不覆盖工程参数。
     if (key == QStringLiteral("model") && node.typeId == QStringLiteral("select")) {
@@ -428,6 +481,40 @@ QWidget *NodeParamPanel::buildParamControl(const NodeInstance &node,
             applyParamTo(nodeId, key, combo->itemData(index).toString());
             QMetaObject::invokeMethod(this, &NodeParamPanel::refresh, Qt::QueuedConnection);
         });
+        if (supportsTextPrompt(node.params)) {
+            auto *edit = new TextInput(card->parentWidget());
+            edit->setObjectName("selection-text-prompt");
+            edit->setMaxLength(256);
+            edit->setPlaceholderText(tr("可选，例 person（人）"));
+            PageShared::makeFullWidthRow(card, tr("当前帧文字提示"), edit,
+                tr("输入英文描述后回车，选中当前帧匹配的目标。可配合点、框修正。清空后回车移除文字。"));
+            m_promptEdit = edit;
+            setPromptFrame(m_promptFrame);
+            connect(edit, &QLineEdit::editingFinished, this, [this, edit, nodeId] {
+                const auto *current = m_model->node(nodeId);
+                if (m_building || m_locked || m_promptEdit != edit || !current || m_nodeId != nodeId
+                    || m_promptFrame < 0 || !supportsTextPrompt(current->params)) return;
+                const QString text = edit->text().trimmed();
+                edit->setText(text);
+                auto prompts = promptsOf(current->params);
+                const int index = promptIndex(prompts, m_promptFrame, current->params, !text.isEmpty());
+                if (index < 0 || prompts[index].text == text) return;
+                prompts[index].text = text;
+                const auto saved = promptsToJson(prompts);
+                m_model->beginUndoGroup();
+                if (prompts.size() == 1 && !saved.isEmpty())
+                    m_model->setParam(nodeId, "reference_frame", m_promptFrame);
+                m_model->setParam(nodeId, "frame_idx", m_promptFrame);
+                m_model->setParam(nodeId, "prompts", saved);
+                for (const auto *legacy : {"points", "labels", "box"})
+                    m_model->setParam(nodeId, legacy, QJsonValue());
+                if (saved.isEmpty()) m_model->setNodeOutputs(nodeId, {});
+                m_model->endUndoGroup();
+                emit paramEdited(nodeId);
+                emit paramEditedKey(nodeId, "prompts");
+                QMetaObject::invokeMethod(this, &NodeParamPanel::refresh, Qt::QueuedConnection);
+            });
+        }
         return combo;
     }
     if (key == QStringLiteral("model")
@@ -779,7 +866,7 @@ QWidget *NodeParamPanel::buildParamControl(const NodeInstance &node,
         } else {
             QString summary;
             if (key == QStringLiteral("prompts")) {
-                const QVector<PromptFrame> prompts = promptsOf(node.params);
+                const QVector<PromptFrame> prompts = activePrompts(node.params);
                 if (prompts.isEmpty()) {
                     summary = QStringLiteral(
                         "还没打点：选中这个节点，在查看器上点要抠的人"
@@ -796,7 +883,7 @@ QWidget *NodeParamPanel::buildParamControl(const NodeInstance &node,
                                 .arg(entry.points.size())
                                 .arg(entry.box.size() == 4
                                          ? QStringLiteral(" + 框")
-                                         : QString()));
+                                         : QString()) + (entry.text.isEmpty() ? QString() : tr(" + 文字")));
                     }
                     summary = QStringLiteral(
                                   "已标 %1 组：%2（共 %3 个前景点）。"

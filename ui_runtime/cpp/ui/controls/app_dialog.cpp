@@ -334,7 +334,7 @@ AppDialog *AppDialog::choice(QWidget *host, const QString &title, const QString 
 void AppDialog::reposition(){
     setGeometry(isWindow()?QRect(parentWidget()->mapToGlobal(QPoint()),parentWidget()->size()):parentWidget()->rect());
     m_content->setFont(Theme::font(Theme::dialogBodyFontPixels()));
-    m_title->setFont(Theme::font(18,QFont::DemiBold));m_message->setFont(Theme::font(Theme::dialogBodyFontPixels()));
+    m_title->setFont(Theme::font(Theme::headingFontPixels(),QFont::DemiBold));m_message->setFont(Theme::font(Theme::dialogBodyFontPixels()));
     m_panel->setPalette(Theme::palette(m_panel));
     const int width=qMax(1,qMin(Theme::dp(430),this->width()-Theme::dp(56)));
     auto *layout=m_panel->layout();

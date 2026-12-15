@@ -227,12 +227,12 @@ bool FileDelegate::editorEvent(QEvent *event,QAbstractItemModel *model,const QSt
   }
   return QStyledItemDelegate::editorEvent(event,model,option,index);
 }
-QFont FileDelegate::rowFont(int zoom){return Theme::font(14.*zoom/100.,QFont::Normal);}
+QFont FileDelegate::rowFont(int zoom){return Theme::font(Theme::bodyFontPixels()*zoom/100.,QFont::Normal);}
 QString FileDelegate::volumeCaption(qint64 available,qint64 total){
   return QString::fromUtf16(u"%1 \u53ef\u7528\uff0c\u5171 %2").arg(QLocale().formattedDataSize(available),QLocale().formattedDataSize(total));
 }
 void FileDelegate::paintVolume(QPainter &p,const QRect &text,qint64 available,qint64 total,int zoom,bool emphasized){
-  if(total<=0)return;p.save();p.setFont(Theme::font(13.*zoom/100.,QFont::Normal));p.setPen(Theme::text);
+  if(total<=0)return;p.save();p.setFont(Theme::font(Theme::bodyFontPixels()*zoom/100.,QFont::Normal));p.setPen(Theme::text);
   const int gap=Theme::dp(1),line=p.fontMetrics().height();
   const QRectF rail(text.left(),text.center().y()-line/2.-gap,text.width(),Theme::dp(Theme::taskProgressTrackHeight));
   TaskProgress::paint(p,rail,total-available,total,double(available)/total<=.10,emphasized);
@@ -241,7 +241,7 @@ void FileDelegate::paintVolume(QPainter &p,const QRect &text,qint64 available,qi
 }
 int FileDelegate::volumeCaptionWidth(int zoom){
   constexpr qint64 example=1073731086582;
-  return QFontMetrics(Theme::font(13.*zoom/100.,QFont::Normal)).horizontalAdvance(volumeCaption(example,example))+Theme::dp(16);
+  return QFontMetrics(Theme::font(Theme::bodyFontPixels()*zoom/100.,QFont::Normal)).horizontalAdvance(volumeCaption(example,example))+Theme::dp(16);
 }
 bool FileDelegate::isHovered(const QAbstractItemView *view,const QModelIndex &index,bool nativeHovered){
   if(!view)return nativeHovered;
@@ -401,7 +401,7 @@ QPixmap FileDelegate::dragPreview(const QStringList &labels,const QList<bool> &f
   for (int row = 0; row < count; ++row) {
     PixelPaint::menuRow(painter, QRectF(0, row * height, width, height), true, false);
     Icons::file(painter, QRectF(Theme::dp(8), row * height + Theme::dp(5), Theme::dp(26), Theme::dp(26)), folders.value(row));
-    painter.setFont(Theme::font(13)); painter.setPen(Theme::text);
+    painter.setFont(Theme::font(Theme::bodyFontPixels())); painter.setPen(Theme::text);
     painter.drawText(QRect(Theme::dp(42),row * height,width - Theme::dp(50),height), Qt::AlignVCenter,
         painter.fontMetrics().elidedText(labels[row], Qt::ElideRight, width - Theme::dp(50)));
   }
@@ -412,7 +412,7 @@ FileDelegate::TileMetrics FileDelegate::tileMetrics(int zoom){
   const int bounded=qBound(TileMinimumZoom,zoom,TileMaximumZoom);
   const qreal t=(qMin(bounded,200)-TileMinimumZoom)/140.;
   TileMetrics result;result.artwork=Theme::dp(40+56*t+qMax(0,bounded-200)*.48);result.padding=Theme::dp(8);
-  result.gap=Theme::dp(4);result.check=Theme::dp(16+4*t);result.font=Theme::fontF(12+3*t);
+  result.gap=Theme::dp(4);result.check=Theme::dp(16+4*t);result.font=Theme::fontF(Theme::auxiliaryFontPixels()+3*t);
   result.fontHeight=QFontMetrics(result.font).height();
   result.item={result.artwork+2*result.padding+Theme::dp(6),result.artwork+2*result.padding+result.gap+2*result.fontHeight+Theme::dp(6)};
   const qreal spatial=qreal(bounded-TileMinimumZoom)/(TileMaximumZoom-TileMinimumZoom);

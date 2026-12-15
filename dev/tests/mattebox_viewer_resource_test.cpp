@@ -21,10 +21,370 @@
 #include <QMimeData>
 #include <QDropEvent>
 #include <QDragEnterEvent>
+#include <QLineEdit>
+#include <QSlider>
+#include <QAbstractButton>
+#include "ui/nodes/node_canvas.h"
+#include "ui/pages/mattebox_page_switch.h"
 
 class MatteboxViewerResourceTests final : public QObject {
     Q_OBJECT
 private slots:
+    void workspaceLayout() {
+        using namespace mattebox::nodes;
+        MatteboxBridgeClient bridge(qEnvironmentVariable("MATTEBOX_TEST_RUNTIME"),
+                                    qEnvironmentVariable("MATTEBOX_PYTHON_EXE"));
+        NodeWorkspace workspace(&bridge);
+        workspace.resize(1640, 960);
+        workspace.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&workspace));
+        auto *tools = workspace.findChild<QWidget *>("nodeTools");
+        auto *controls = workspace.findChild<QWidget *>("viewerControls");
+        auto *screen = workspace.findChild<QWidget *>("compareCanvas");
+        auto *graph = workspace.findChild<NodeCanvas *>();
+        auto *button = workspace.findChild<QAbstractButton *>("node-add-refine");
+        QVERIFY(tools && controls && screen && graph && button);
+        auto top = [&](QWidget *w) { return w->mapTo(&workspace, QPoint()).y(); };
+        QVERIFY(top(tools)+tools->height() <= top(screen));
+        QVERIFY(top(screen)+screen->height() <= top(controls));
+        QVERIFY(top(controls)+controls->height() < top(graph));
+        workspace.setFullscreen(true);
+        QVERIFY(!tools->isVisible() && !graph->isVisible() && controls->isVisible());
+        workspace.setFullscreen(false);
+        workspace.resize(1060, 720);
+        QCoreApplication::processEvents();
+        QVERIFY(tools->isVisible() && graph->isVisible());
+        QVERIFY(tools->rect().contains(button->geometry()));
+        const int count = workspace.model()->nodes().size();
+        QTest::mouseClick(button, Qt::LeftButton);
+        QVERIFY(graph->isPlacing() || workspace.model()->nodes().size() == count+1);
+    }
+    void replaceMaterialClearsSelection() {
+        using namespace mattebox::nodes;
+        GraphModel model;
+        const auto loader = model.addNode("loader", {0, 0});
+        const auto select = model.addNode("select", {220, 0});
+        const auto other = model.addNode("select", {220, 140});
+        QVERIFY(!model.connectNodes(loader, "image", select, "image").isEmpty());
+        model.setParam(loader, "path", "old.mov");
+        const QJsonArray prompts{QJsonObject{{"frame", 4}, {"text", "person"}},
+            QJsonObject{{"frame", 8}, {"points", QJsonArray{QJsonArray{2,3}, QJsonArray{4,5}}},
+                        {"labels", QJsonArray{1,0}}, {"box", QJsonArray{1,2,8,9}}}};
+        for (const auto &id : {select, other}) model.setParam(id, "prompts", prompts);
+        model.setParam(select, "points", QJsonArray{QJsonArray{1,1}});
+        model.setParam(select, "reference_frame", 4);
+        model.setParam(select, "frame_idx", 8);
+        model.setNodeOutputs(select, {{"tracking", QJsonObject{{"frames", QJsonArray{4,8}}}}});
+        model.setParam(loader, "proxy", 2);
+        QVERIFY(!model.setParam(loader, "path", "old.mov"));
+        QCOMPARE(promptsOf(model.node(select)->params).size(), 2);
+        QVERIFY(model.setParam(loader, "path", "new.mov"));
+        QVERIFY(promptsOf(model.node(select)->params).isEmpty());
+        QVERIFY(model.node(select)->outputs.isEmpty());
+        QVERIFY(!model.node(select)->params.contains("reference_frame"));
+        QCOMPARE(model.node(select)->params.value("frame_idx").toInt(), 0);
+        QCOMPARE(promptsOf(model.node(other)->params).size(), 2);
+        QVERIFY(model.undo());
+        QCOMPARE(model.node(loader)->params.value("path").toString(), QString("old.mov"));
+        QCOMPARE(model.node(select)->params.value("prompts").toArray(), prompts);
+    }
+    void textPromptWorkspace() {
+        using namespace mattebox::nodes;
+        const auto clip = qEnvironmentVariable("MATTEBOX_SAM31_CLIP");
+        if (clip.isEmpty()) QSKIP("需要双人序列及 SAM3.1 权重");
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        MatteboxBridgeClient bridge(qEnvironmentVariable("MATTEBOX_TEST_RUNTIME"),
+                                    qEnvironmentVariable("MATTEBOX_PYTHON_EXE"));
+        QVERIFY(bridge.start());
+        NodeWorkspace workspace(&bridge);
+        workspace.setProjectBaseDir(temp.path());
+        workspace.resize(1640, 1000);
+        workspace.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&workspace));
+        auto *model = workspace.model();
+        auto *panel = workspace.findChild<NodeParamPanel *>();
+        auto *timeline = workspace.findChild<PageShared::TimelineBar *>();
+        auto *viewer = workspace.findChild<PageShared::CompareViewer *>();
+        QString loader, select;
+        for (const auto &node : model->nodes()) {
+            if (node.typeId == "loader") loader = node.id;
+            if (node.typeId == "select") select = node.id;
+        }
+        int shown = -1, previews = 0;
+        connect(&workspace, &NodeWorkspace::sourceFrameShown, &workspace, [&](int f){ shown = f; });
+        connect(&workspace, &NodeWorkspace::statusMessage, &workspace, [&](QString text, bool error){
+            if (text.startsWith(tr("当前帧预览："))) ++previews;
+            if (error) qWarning() << text;
+        });
+        workspace.selectNode(loader);
+        model->setParam(loader, "path", clip);
+        panel->paramEditedKey(loader, "path");
+        QTRY_COMPARE_WITH_TIMEOUT(shown, 0, 15000);
+        workspace.selectNode(select);
+        const auto editor = [&] { return panel->findChild<QLineEdit *>("selection-text-prompt"); };
+        QVERIFY(!editor());
+        model->setParam(select, "model", "sam3.1");
+        model->setParam(select, "text_confidence", .85);
+        panel->refresh();
+        timeline->stepFrame(1);
+        QTRY_COMPARE_WITH_TIMEOUT(shown, 1, 10000);
+        QVERIFY(editor() && editor()->isEnabled());
+        QTest::keyClicks(editor(), "person");
+        QTest::keyClick(editor(), Qt::Key_Return);
+        const auto prompts = [&]{ return activePrompts(model->node(select)->params); };
+        QCOMPARE(prompts().size(), 1);
+        QCOMPARE(prompts().first().frame, 1);
+        QCOMPARE(prompts().first().text, QString("person"));
+        QVERIFY(prompts().first().points.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(previews >= 1, 90000);
+        const auto path = workspace.runner()->nodeOutDir(select) + "/preview/preview_mask.png";
+        const QImage both(path);
+        QCOMPARE(both.size(), QSize(1920,1080));
+        QVERIFY(both.pixelColor(932,500).red() > 0);
+        auto *toggle = viewer->findChild<PageShared::Switch *>("mask-tint-switch");
+        auto *hue = panel->findChild<QSlider *>("mask-tint-hue");
+        auto *opacity = panel->findChild<QSlider *>("mask-tint-transparency");
+        auto *canvas = viewer->findChild<QWidget *>("compareCanvas");
+        QVERIFY(toggle && toggle->isVisible() && hue && opacity && canvas);
+        const auto initial = toggle->isChecked();
+        const int oldHue = hue->value(), oldTransparency = opacity->value();
+        toggle->setChecked(false);
+        const auto clean = canvas->grab().toImage();
+        opacity->setValue(0);
+        hue->setValue(0);
+        QCOMPARE(canvas->grab().toImage(), clean);
+        QTest::mouseClick(toggle, Qt::LeftButton);
+        const auto red = canvas->grab().toImage();
+        QVERIFY(red != clean);
+        hue->setValue(240);
+        QVERIFY(canvas->grab().toImage() != red);
+        opacity->setValue(100);
+        QCOMPARE(canvas->grab().toImage(), clean);
+        for (int mode : {1, 2}) {
+            viewer->setViewMode(mode);
+            viewer->viewChanged(mode);
+            QVERIFY(!toggle->isEnabled());
+            const auto display = canvas->grab().toImage();
+            opacity->setValue(mode * 20);
+            QCOMPARE(canvas->grab().toImage(), display);
+        }
+        viewer->setViewMode(0);
+        viewer->viewChanged(0);
+        QVERIFY(toggle->isEnabled() && toggle->isChecked());
+        hue->setValue(oldHue);
+        opacity->setValue(oldTransparency);
+        toggle->setChecked(false);
+        QCOMPARE(PageShared::CompareViewer().maskTintEnabled(), false);
+        toggle->setChecked(initial);
+        viewer->pointClicked(QPoint(932,500), false);
+        QTRY_VERIFY_WITH_TIMEOUT(previews >= 2, 20000);
+        QCOMPARE(QImage(path).pixelColor(932,500).red(), 0);
+        QCOMPARE(prompts().first().text, QString("person"));
+        timeline->stepFrame(1);
+        QTRY_VERIFY(editor()->text().isEmpty());
+        timeline->stepFrame(-1);
+        QTRY_COMPARE(editor()->text(), QString("person"));
+        model->setParam(select, "model", "efficienttam_s_512");
+        panel->refresh();
+        QVERIFY(!editor());
+        QVERIFY(prompts().first().text.isEmpty());
+        QCOMPARE(prompts().first().labels, QJsonArray{0});
+        QCOMPARE(promptsOf(model->node(select)->params).first().text, QString("person"));
+    }
+    void deleteIndividualPromptPoints() {
+        using namespace mattebox::nodes;
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const auto file = temp.filePath("frame_0000.png");
+        QImage frame(480, 270, QImage::Format_RGB32);
+        frame.fill(Qt::darkGray);
+        QVERIFY(frame.save(file));
+        MatteboxBridgeClient bridge(temp.path(), QString());
+        NodeWorkspace workspace(&bridge);
+        workspace.setProjectBaseDir(temp.path());
+        workspace.resize(1440, 900);
+        workspace.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&workspace));
+        auto *model = workspace.model();
+        QString loader, select;
+        for (const auto &node : model->nodes()) {
+            if (node.typeId == "loader") loader = node.id;
+            if (node.typeId == "select") select = node.id;
+        }
+        model->setNodeOutputs(loader, {{"image", QJsonObject{{"files", QJsonArray{file, file}}}}});
+        model->setNodeState(loader, NodeState::Done);
+        model->setParam(select, "preview_on_click", false);
+        workspace.selectNode(select);
+        auto *viewer = workspace.findChild<PageShared::CompareViewer *>();
+        viewer->setZoomPercent(100);
+        auto *canvas = viewer->findChild<QWidget *>("compareCanvas");
+        QVERIFY(canvas);
+        const auto center = canvas->rect().center();
+        const auto click = [&](int x, Qt::MouseButton button = Qt::LeftButton) {
+            QTest::mouseClick(canvas, button, {}, center + QPoint(x, 0));
+        };
+        const auto prompts = [&]{ return promptsOf(model->node(select)->params); };
+        click(-80);
+        click(-45, Qt::RightButton);
+        click(0);
+        click(6, Qt::RightButton);
+        click(75);
+        QCOMPARE(prompts().size(), 1);
+        const auto original = prompts().first();
+        QCOMPARE(original.labels, (QJsonArray{1,0,1,0,1}));
+        click(5); // 红点和绿点的命中范围重叠，选最近的红点。
+        QCOMPARE(viewer->selectedPointIndex(), 3);
+        QTest::keyClick(canvas, Qt::Key_Delete);
+        auto expected = original.points;
+        expected.removeAt(3);
+        QCOMPARE(prompts().first().points, expected);
+        QCOMPARE(prompts().first().labels, (QJsonArray{1,0,1,1}));
+        QTest::keyClick(canvas, Qt::Key_Z, Qt::ControlModifier);
+        QCOMPARE(prompts().first().points, original.points);
+        viewer->setCurrentTool("point-bg");
+        click(0);
+        QCOMPARE(viewer->selectedPointIndex(), 2);
+        const auto removeButton = [&]() -> QWidget * {
+            for (auto *widget : canvas->findChildren<QWidget *>("viewer-tool-delete-point"))
+                if (widget->isVisible()) return widget;
+            return nullptr;
+        };
+        QTRY_VERIFY(removeButton());
+        auto *remove = removeButton();
+        QTest::mouseClick(remove, Qt::LeftButton);
+        expected = original.points;
+        expected.removeAt(2);
+        QCOMPARE(prompts().first().points, expected);
+        QCOMPARE(prompts().first().labels, (QJsonArray{1,0,0,1}));
+        viewer->setCurrentTool("point-fg");
+        click(-80, Qt::RightButton); // 同一位置红绿两点，第二次选中下面的绿点。
+        click(-80);
+        QCOMPARE(viewer->selectedPointIndex(), 4);
+        click(-80);
+        QCOMPARE(viewer->selectedPointIndex(), 0);
+        QTest::keyClick(canvas, Qt::Key_Backspace);
+        QCOMPARE(prompts().first().labels, (QJsonArray{0,0,1,0}));
+        click(-80);
+        QTest::keyClick(canvas, Qt::Key_Escape);
+        QCOMPARE(viewer->selectedPointIndex(), -1);
+        click(-45);
+        workspace.findChild<PageShared::TimelineBar *>()->stepFrame(1);
+        QCOMPARE(viewer->selectedPointIndex(), -1);
+        QCOMPARE(prompts().first().points.size(), 4);
+    }
+    void seekCorrectionAtOutPoint() {
+        PageShared::TimelineBar timeline;
+        timeline.resize(1320, 90);
+        timeline.setFrames(63, {}, 25, 100);
+        timeline.setTracking({0, 62}, {0, 62}, 0, {});
+        timeline.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&timeline));
+        auto *ruler = timeline.findChild<QWidget *>("timelineRuler");
+        QVERIFY(ruler);
+        const auto mark = [&](int f) {
+            return QPoint(qRound(f * (ruler->width()-1) / 999.), ruler->height()-6);
+        };
+        QTest::mouseClick(ruler, Qt::LeftButton, {}, mark(162) - QPoint(2,0));
+        QCOMPARE(timeline.localFrame(), 62);
+        QTest::mouseClick(ruler, Qt::LeftButton, {}, mark(100));
+        QCOMPARE(timeline.localFrame(), 0);
+        QTest::mousePress(ruler, Qt::LeftButton, {}, mark(162));
+        QTest::mouseMove(ruler, mark(152));
+        QTest::mouseRelease(ruler, Qt::LeftButton, {}, mark(152));
+        QCOMPARE(timeline.effectiveOutFrame(), 152);
+        QCOMPARE(timeline.localFrame(), 0);
+    }
+    void reviewLastCorrection() {
+        using namespace mattebox::nodes;
+        const auto clip = qEnvironmentVariable("MATTEBOX_DETAIL_CLIP");
+        const auto baseline = qEnvironmentVariable("MATTEBOX_DETAIL_BASE");
+        if (clip.isEmpty() || baseline.isEmpty()) QSKIP("需指定双人测试序列和原始遮罩目录");
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        MatteboxBridgeClient bridge(qEnvironmentVariable("MATTEBOX_TEST_RUNTIME"),
+                                    qEnvironmentVariable("MATTEBOX_PYTHON_EXE"));
+        QVERIFY(bridge.start());
+        NodeWorkspace workspace(&bridge);
+        workspace.setProjectBaseDir(temp.path());
+        workspace.resize(1640, 1000);
+        workspace.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&workspace));
+        auto *model = workspace.model();
+        auto *viewer = workspace.findChild<PageShared::CompareViewer *>();
+        auto *canvas = viewer->findChild<QWidget *>("compareCanvas");
+        auto *timeline = workspace.findChild<PageShared::TimelineBar *>();
+        auto *ruler = timeline->findChild<QWidget *>("timelineRuler");
+        QString loader, select;
+        for (const auto &node : model->nodes()) {
+            if (node.typeId == "loader") loader = node.id;
+            if (node.typeId == "select") select = node.id;
+        }
+        int shown = -1, previews = 0;
+        connect(&workspace, &NodeWorkspace::sourceFrameShown, &workspace, [&](int f){ shown = f; });
+        connect(&workspace, &NodeWorkspace::statusMessage, &workspace, [&](QString text, bool error){
+            if (text.startsWith(tr("当前帧预览："))) ++previews;
+            if (error) qWarning() << text;
+        });
+        workspace.selectNode(loader);
+        model->setParam(loader, "path", clip);
+        workspace.findChild<NodeParamPanel *>()->paramEditedKey(loader, "path");
+        QTRY_COMPARE_WITH_TIMEOUT(shown, 0, 15000);
+        QCOMPARE(timeline->totalFrames(), 63);
+        const auto src = model->node(loader)->outputs.value("image").toObject().value("source").toObject();
+        const QJsonArray ref{QJsonObject{{"frame",0}, {"obj_id",1}, {"labels", QJsonArray{1,1}},
+            {"points",QJsonArray{QJsonArray{425,550},QJsonArray{930,505}}}}};
+        QJsonArray frames;
+        for (int i=0; i<63; ++i) frames.append(i);
+        model->setParam(select, "prompts", ref);
+        model->setNodeOutputs(select, {{"tracking", QJsonObject{{"dir",baseline}, {"frames",frames},
+            {"source",src.value("id")}, {"objects",QJsonArray{1}}, {"prompts",ref}}}});
+        workspace.selectNode(select);
+        timeline->jumpToRangeEnd();
+        QTRY_COMPARE_WITH_TIMEOUT(shown, 62, 10000);
+        viewer->pointClicked(QPoint(458,625), true);
+        QTRY_COMPARE_WITH_TIMEOUT(previews, 1, 60000);
+        const auto preview = canvas->grab().toImage();
+        const auto output = workspace.runner()->nodeOutDir(select);
+        const QImage mask(output + "/preview/preview_mask.png");
+        QVERIFY(!mask.isNull() && mask.pixelColor(458,625).red() > 0);
+        QTest::mouseClick(workspace.findChild<QWidget *>("track-backward"), Qt::LeftButton);
+        QVERIFY(workspace.runner()->isRunning());
+        QTRY_VERIFY_WITH_TIMEOUT(!workspace.runner()->isRunning(), 150000);
+        QCOMPARE(model->node(select)->state, NodeState::Done);
+        QTRY_COMPARE_WITH_TIMEOUT(shown, 0, 10000);
+        QTest::mouseClick(ruler, Qt::LeftButton, {}, QPoint(qRound(62*(ruler->width()-1)/999.),ruler->height()-6));
+        QTRY_COMPARE_WITH_TIMEOUT(shown, 62, 10000);
+        const auto prompts = promptsOf(model->node(select)->params);
+        QCOMPARE(prompts.size(), 2);
+        QCOMPARE(prompts.last().frame, 62);
+        QCOMPARE(prompts.last().points.size(), 1);
+        QCOMPARE(prompts.last().points.first().toArray(), (QJsonArray{458,625}));
+        const auto dir = model->node(select)->outputs.value("tracking").toObject().value("dir").toString();
+        QCOMPARE(QImage(dir + "/mask_0062.png"), mask);
+        QCOMPARE(canvas->grab().toImage(), preview);
+        int changed = 0;
+        for (int f = 0; f < 63; ++f) {
+            const auto name = QString("/mask_%1.png").arg(f, 4, 10, QChar('0'));
+            const auto before = QImage(baseline + name).convertToFormat(QImage::Format_Grayscale8);
+            const auto after = QImage(dir + name).convertToFormat(QImage::Format_Grayscale8);
+            QCOMPARE(after.size(), QSize(1920,1080));
+            QCOMPARE(before.size(), after.size());
+            int added = 0;
+            for (int y = 0; y < after.height(); ++y) {
+                const auto *a = before.constScanLine(y), *b = after.constScanLine(y);
+                for (int x = 0; x < after.width(); ++x) {
+                    if (a[x] == b[x]) continue;
+                    QVERIFY(b[x] > a[x] && x < 680);
+                    ++added;
+                }
+            }
+            if (f >= 61) QVERIFY(added > 0);
+            if (added) ++changed;
+            if (f >= 59) qInfo() << f << added;
+        }
+        qInfo() << "新增选区帧数" << changed;
+    }
     void trackingControls() {
         using namespace mattebox::nodes;
         using Viewer = PageShared::CompareViewer;
@@ -80,7 +440,7 @@ private slots:
         workspace.selectNode(select);
         seek(reference);
         QCOMPARE(viewer->mode(), int(Viewer::Single));
-        QCOMPARE(viewer->viewMode(), 3);
+        QCOMPARE(viewer->viewMode(), 0);
         const auto pos = [&](double x, double y){
             const auto sz = (arm ? QSize(1280,1080) : QSize(960,720)).scaled(canvas->size(), Qt::KeepAspectRatio);
             return canvas->rect().center()+QPoint(qRound((x-.5)*sz.width()), qRound((y-.5)*sz.height()));
@@ -150,17 +510,17 @@ private slots:
         QCOMPARE(prompts().size(), 2);
         QTRY_VERIFY_WITH_TIMEOUT(previews > before, 35000);
         save("06-correction");
-        const auto overlay = canvas->grab().toImage();
         QImage original;
-        for (int view : {0,1,2,3}) {
+        for (int view : {0,1,2}) {
             viewer->setViewMode(view);
             viewer->viewChanged(view);
             const auto display = canvas->grab().toImage();
             if (view == 0) original = display;
-            if (view != 3) QVERIFY(display != overlay);
             if (view != 0) QVERIFY(display != original);
             if (view == 2) save("07-alpha");
         }
+        viewer->setViewMode(0);
+        viewer->viewChanged(0);
         const auto oldDir = track().value("dir").toString();
         frames.clear();
         click(arm ? "backward" : "forward");

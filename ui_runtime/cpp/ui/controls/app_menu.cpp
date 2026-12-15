@@ -119,7 +119,7 @@ public:
     const auto margins=[factor](QMarginsF value){return QMargins(qRound(value.left()*factor),qRound(value.top()*factor),qRound(value.right()*factor),qRound(value.bottom()*factor));};
     for(auto &entry:m_entries)if(entry.object){
       if(auto *widget=qobject_cast<QWidget *>(entry.object.data())){
-        const qreal fontBase=widget->property("baseFontPixels").isValid()?widget->property("baseFontPixels").toReal():widget->font().pixelSize()/factor;
+          const qreal fontBase=widget->property("baseFontPixels").isValid()?widget->property("baseFontPixels").toReal():widget->font().pixelSize()/factor;
         if(fontBase>0){
           const int role=qMax(1,qRound(fontBase));widget->setProperty("baseFontPixels",role);
           widget->setFont(Theme::font(role,widget->font().weight()));
@@ -254,7 +254,7 @@ AppMenu::AppMenu(QWidget *parent) : QMenu(parent) {
 }
 void AppMenu::setMinimumContentWidth(int designWidth){m_minimumContentWidth=qMax(0,designWidth);refreshMetrics();refreshContentLayout();}
 void AppMenu::refreshMetrics(){
-  setFont(Theme::font(14));
+  setFont(Theme::font(Theme::bodyFontPixels()));
   if(m_dropDownAnchor&&m_matchAnchorWidth)setFixedWidth(m_dropDownAnchor->width()+2*shadowInset());
   else {setMaximumWidth(QWIDGETSIZE_MAX);setMinimumWidth(qMax(Theme::dp(200),Theme::dp(m_minimumContentWidth)+2*shadowInset()));}
   // Embedded TextInput owns its rounded fill; do not let the inherited

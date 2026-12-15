@@ -1,4 +1,5 @@
 #pragma once
+#include "../controls/surface.h"
 
 // CompareViewer 的画布（从 mattebox_compare_viewer.cpp 拆出来：那个
 // 文件超过 1500 行的责任审计上限，而画布本身就是一份完整责任——
@@ -69,8 +70,7 @@ public:
     bool showLabels = true;   // A/B 角标：齿轮按钮可以隐藏
     static constexpr int zoomLevels[] = {25, 50, 100, 200, 400, 600, 800, 1000};
     int zoomPercent = 0;      // 0 = 适应；否则 25 / 50 / 100 / 200
-    QList<QPoint> fgPoints;
-    QList<QPoint> bgPoints;
+    QList<PromptPoint> points;  // 与当前帧、当前目标的提示顺序一致。
     QSize imageSize;
     // 竖工具栏切出来的工具模式（viewer 的 m_toolMode 镜像到这里）。
     int toolMode = CompareViewer::ToolSelect;
@@ -79,7 +79,8 @@ public:
     bool pointForeground = true;
     bool selectionEditing = false;
     bool movingPoint = false;
-    QPoint selected{-1, -1}, dragPoint, pressPoint;
+    int selected = -1;
+    QPoint dragPoint, pressPoint;
     int brushRadius = 24;  // 画笔半径，原图像素
     QPoint panOffset;      // 手形拖出来的平移（只在固定缩放时有效）
     // trimap 遮罩：和原图同尺寸的 ARGB32，透明 = 没画过，
@@ -127,7 +128,8 @@ protected:
             return;
         }
         if (mode == CompareViewer::Dual) {
-            const int gap = 4;
+            const int gap = 6;
+            Surface::paintGroove(painter, QRect(width()/2-gap/2, 0, gap, height()), Qt::Horizontal);
             const QRect left(0, 0, width() / 2 - gap / 2, height());
             const QRect right(width() / 2 + gap / 2, 0,
                               width() - width() / 2 - gap / 2, height());
@@ -247,7 +249,7 @@ protected:
             painter.restore();
             painter.setPen(Theme::dark ? Theme::text
                                        : Theme::secondaryTextColor());
-            painter.setFont(Theme::font(15));
+            painter.setFont(Theme::font(Theme::headingFontPixels()));
             painter.drawText(bBox, Qt::AlignCenter,
                              tr("还没有结果：先跑一遍，这边才能对比"));
         }
@@ -268,7 +270,7 @@ protected:
         PixelPaint::circleSurface(painter, handle, Theme::overlayShade(160), Qt::white);
         painter.save();
         painter.setPen(Qt::white);
-        painter.setFont(Theme::font(20));
+        painter.setFont(Theme::font(Theme::viewerOverlayFontPixels()));
         painter.drawText(handle.toRect(), Qt::AlignCenter, QStringLiteral("↔"));
         painter.restore();
         for (const bool positive : {true, false}) {
@@ -278,7 +280,7 @@ protected:
                                       Theme::overlayInk(210));
             painter.save();
             painter.setPen(Qt::white);
-            painter.setFont(Theme::font(16));
+            painter.setFont(Theme::font(Theme::headingFontPixels()));
             painter.drawText(rotate.toRect(), Qt::AlignCenter,
                              QStringLiteral("⟳"));
             painter.restore();
@@ -428,17 +430,20 @@ protected:
             // 前景、右键永远背景；现在工具栏里前景点/背景点两个按钮
             // 切极性，左键跟当前选的走，右键还是能打另一个）。
             if (selectionEditing) {
-                m_owner->clearPointSelection();
                 if (event->button() == Qt::LeftButton) {
-                    for (const auto &point : fgPoints + bgPoints) {
-                        if (QLineF(pointPixel(point, area), event->pos()).length() > 8) continue;
-                        selected = dragPoint = point;
+                    const int hit = hitPoint(event->pos(), area);
+                    if (hit >= 0) {
+                        setFocus(Qt::MouseFocusReason);
+                        selected = hit;
+                        dragPoint = points[hit].pos;
                         pressPoint = event->pos();
                         movingPoint = true;
                         update();
+                        emit m_owner->pointSelected(hit, points[hit].foreground);
                         return;
                     }
                 }
+                m_owner->clearPointSelection();
             }
             const bool foreground = event->button() == Qt::LeftButton
                                         ? pointForeground
@@ -594,12 +599,27 @@ protected:
         event->accept();
     }
 
+    bool event(QEvent *event) override {
+        // 选中提示点时由画布接收删除键。Esc 仍按全局焦点规则优先退出全屏。
+        if (event->type() == QEvent::ShortcutOverride && selectionEditing && clickable && selected >= 0) {
+            const auto *key = static_cast<QKeyEvent *>(event);
+            if (key->modifiers() == Qt::NoModifier &&
+                (key->key() == Qt::Key_Delete || key->key() == Qt::Key_Backspace)) {
+                event->accept();
+                return true;
+            }
+        }
+        return QWidget::event(event);
+    }
+
     void keyPressEvent(QKeyEvent *event) override {
         if (selectionEditing && event->matches(QKeySequence::Undo)) {
             emit m_owner->undoPointRequested();
-        } else if (selectionEditing && selected.x() >= 0 &&
+        } else if (selectionEditing && clickable && selected >= 0 &&
                    (event->key() == Qt::Key_Delete || event->key() == Qt::Key_Backspace)) {
             emit m_owner->deletePointRequested();
+        } else if (selectionEditing && selected >= 0 && event->key() == Qt::Key_Escape) {
+            m_owner->clearPointSelection();
         } else QWidget::keyPressEvent(event);
     }
 
@@ -697,9 +717,11 @@ protected:
         if (movingPoint && event->button() == Qt::LeftButton) {
             movingPoint = false;
             if (clickable && (pressPoint - event->pos()).manhattanLength() > 2) {
-                const QPoint old = selected;
-                selected = toImageCoords(event->pos(), displayedRect());
-                emit m_owner->pointMoved(old, selected);
+                const QPoint to = toImageCoords(event->pos(), displayedRect());
+                if (to != points[selected].pos) {
+                    points[selected].pos = to;
+                    emit m_owner->pointMoved(selected, to);
+                }
             }
             update();
             return;
@@ -955,7 +977,7 @@ private:
         if (area.isEmpty() || text.isEmpty()) {
             return;
         }
-        const QFont font = Theme::font(15);
+        const QFont font = Theme::font(Theme::headingFontPixels());
         painter.setFont(font);
         const QFontMetrics fm(font);
         // 角标钳在画面内：文字太长先省略号截短，x/y 再钳进
@@ -988,7 +1010,7 @@ private:
         // 工具坐标按 A 实际显示的矩形算：双窗口 A 只占左半格，
         // 按整幅算点会偏一倍；只有 B 时按 B 的矩形算。
         if (mode == CompareViewer::Dual && !source.isNull()) {
-            const int gap = 4;
+            const int gap = 6;
             return displayRectIn(
                 QRect(0, 0, width() / 2 - gap / 2, height()), source);
         }
@@ -1005,26 +1027,44 @@ private:
         return area.topLeft() + QPoint(qRound(pt.x() * double(area.width()) / qMax(1, size.width())),
                                       qRound(pt.y() * double(area.height()) / qMax(1, size.height())));
     }
+    int hitPoint(const QPoint &pos, const QRect &area) const {
+        // 从最上层向下找最近的点。同一屏幕位置重复单击，依次选中被盖住的点。
+        int hit = -1;
+        qreal nearest = 8;
+        for (int i = int(points.size()) - 1; i >= 0; --i) {
+            const qreal distance = QLineF(pointPixel(points[i].pos, area), pos).length();
+            if (distance > nearest || (hit >= 0 && distance == nearest)) continue;
+            hit = i;
+            nearest = distance;
+        }
+        if (hit >= 0 && selected >= 0) {
+            const QPoint center = pointPixel(points[hit].pos, area);
+            if (center == pointPixel(points[selected].pos, area)) {
+                for (int i = selected - 1; i >= 0; --i)
+                    if (pointPixel(points[i].pos, area) == center) return i;
+            }
+        }
+        return hit;
+    }
     void drawPoints(QPainter &painter, const QRect &area) {
         const QSize size = effectiveImageSize();
         if (size.isEmpty() || area.isEmpty()) {
             return;
         }
-        auto draw = [&](const QList<QPoint> &points, const QColor &color) {
-            for (const QPoint &pt : points) {
-                const QPoint pos = pointPixel(movingPoint && selected == pt ? dragPoint : pt, area);
-                const int x = pos.x(), y = pos.y();
-                if (selectionEditing) {
-                    const int r = selected == pt ? 8 : 6;
-                    PixelPaint::circleSurface(painter, QRectF(x-r, y-r, 2*r, 2*r),
-                                              selected == pt ? Qt::white : Qt::black, Qt::black);
-                }
-                PixelPaint::circleSurface(painter, QRectF(x - 5, y - 5, 10, 10),
-                                          color, color);
-            }
+        auto draw = [&](int i) {
+            const auto &point = points[i];
+            const QPoint pos = pointPixel(movingPoint && selected == i ? dragPoint : point.pos, area);
+            const int x = pos.x(), y = pos.y();
+            const auto color = point.foreground ? Theme::foregroundPoint() : Theme::backgroundPoint();
+            if (selected == i)
+                PixelPaint::circleSurface(painter, QRectF(x-10, y-10, 20, 20), Qt::white, Qt::black);
+            if (selectionEditing)
+                PixelPaint::circleSurface(painter, QRectF(x-6, y-6, 12, 12), Qt::black, Qt::black);
+            PixelPaint::circleSurface(painter, QRectF(x-5, y-5, 10, 10), color, color);
         };
-        draw(fgPoints, Theme::foregroundPoint());
-        draw(bgPoints, Theme::backgroundPoint());
+        for (int i = 0; i < points.size(); ++i)
+            if (i != selected) draw(i);
+        if (selected >= 0) draw(selected);
     }
     CompareViewer *m_owner = nullptr;
 };

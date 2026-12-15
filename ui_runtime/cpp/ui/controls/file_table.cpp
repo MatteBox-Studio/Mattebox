@@ -74,7 +74,7 @@ public:
     setSectionsClickable(true);
     setSectionResizeMode(QHeaderView::Interactive);
     setStretchLastSection(true);
-    setFont(Theme::font(14,Theme::commandTextWeight));
+    setFont(Theme::font(Theme::bodyFontPixels(),Theme::commandTextWeight));
     connect(this,&QHeaderView::sectionResized,this,[this](int changed){
       if(property("fittingFileColumns").toBool()||!property("fileColumnsReady").toBool())return;
       if(m_adjustingRecords)return;

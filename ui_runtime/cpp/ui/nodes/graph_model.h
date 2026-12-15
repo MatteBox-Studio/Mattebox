@@ -81,7 +81,7 @@ struct FrameBox {
     QString name;
     QColor color = QColor(0x3a, 0x6e, 0xa5);
     double brightness = 1.0; // 框底色亮度倍数
-    int fontSize = 14;
+    int fontSize = 12;
     QStringList nodeIds;
 };
 

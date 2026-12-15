@@ -34,12 +34,12 @@ QString pinHint(const Version &version){return version.pinned?
     text(u"\u53d6\u6d88\u56fa\u5b9a\uff1a\u5141\u8bb8\u81ea\u52a8\u6e05\u7406\u6b64\u7248\u672c"):
     text(u"\u56fa\u5b9a\u7248\u672c\uff1a\u81ea\u52a8\u6e05\u7406\u65f6\u4fdd\u7559\uff0c\u4ecd\u53ef\u624b\u52a8\u5220\u9664");}
 void paintSelection(QPainter &p,const QRect &slot,const QString &label,bool checked=true){
-    PixelPaint::menuCheck(p,slot,slot,Theme::font(14),label,true,checked);
+    PixelPaint::menuCheck(p,slot,slot,Theme::font(Theme::bodyFontPixels()),label,true,checked);
 }
 struct RowMetrics {
     int inset=0,gap=Theme::dp(Theme::controlSpacing),check=Theme::menuCheckSlot(),pin=Theme::dp(28);
-    int remove=ActionButton::paddedTextWidth(text(u"\u5220\u9664"),Theme::font(14,Theme::commandTextWeight));
-    int date=qCeil(QFontMetricsF(Theme::font(12)).horizontalAdvance("00-00 00:00"));
+    int remove=ActionButton::paddedTextWidth(text(u"\u5220\u9664"),Theme::font(Theme::bodyFontPixels(),Theme::commandTextWeight));
+    int date=qCeil(QFontMetricsF(Theme::font(Theme::auxiliaryFontPixels())).horizontalAdvance("00-00 00:00"));
     int height=Theme::menuRowHeight();
     int reserved()const{return 2*inset+check+Theme::menuCheckTextPadding()+pin+remove+date+3*gap;}
     struct Geometry {QRect mark,label,saved,pinButton,removeButton;};
@@ -107,12 +107,12 @@ public:
     HistoryDelegate(MenuList *view,HistoryModel *model):QStyledItemDelegate(view),m_view(view),m_model(model){}
     std::function<void(const Version &,bool)> command;
     QSize sizeHint(const QStyleOptionViewItem &,const QModelIndex &index)const override{
-        const RowMetrics metrics;const QFontMetricsF font(Theme::font(14));
+        const RowMetrics metrics;const QFontMetricsF font(Theme::font(Theme::bodyFontPixels()));
         return {metrics.reserved()+qCeil(font.horizontalAdvance(index.data().toString())),metrics.height};
     }
     void paint(QPainter *p,const QStyleOptionViewItem &option,const QModelIndex &index)const override{
         const auto &item=m_model->versions[std::size_t(index.row())];
-        p->save();p->setClipRect(option.rect);p->setFont(Theme::font(14));p->setPen(Theme::text);
+        p->save();p->setClipRect(option.rect);p->setFont(Theme::font(Theme::bodyFontPixels()));p->setPen(Theme::text);
         const bool selected=option.state&QStyle::State_Selected;
         PixelPaint::menuRow(*p,Theme::menuRowBounds(option.rect),selected,m_view->pointerOver(index),PixelPaint::RowSpacing::Menu);
         if(m_view->isPersistentEditorOpen(index)){p->restore();return;}
@@ -125,9 +125,9 @@ public:
         const auto fill=ActionButton::paintFlat(*p,removeBounds,ActionButton::Appearance::Danger,!m_view->property("historyBusy").toBool());
         p->setPen(Theme::filledButtonTextColor(fill));
         p->drawText(removeBounds,Qt::AlignCenter,text(u"\u5220\u9664"));
-        p->setFont(Theme::font(12));p->setPen(Theme::disabledTextColor());
+        p->setFont(Theme::font(Theme::auxiliaryFontPixels()));p->setPen(Theme::disabledTextColor());
         p->drawText(geometry.saved,Qt::AlignCenter,savedAt(item));
-        p->setFont(Theme::font(14));p->setPen(Theme::text);
+        p->setFont(Theme::font(Theme::bodyFontPixels()));p->setPen(Theme::text);
         const auto label=geometry.label;
         p->drawText(label,Qt::AlignVCenter|Qt::AlignLeft,QFontMetrics(p->font()).elidedText(index.data().toString(),Qt::ElideRight,label.width()));p->restore();
     }
@@ -135,11 +135,11 @@ public:
         auto *row=new QWidget(parent);row->setObjectName("versionHistoryRowEditor");
         const auto item=m_model->versions[std::size_t(index.row())];
         new SelectionMark(m_view,index,index.data().toString(),row);
-        auto *label=new QLabel(index.data().toString(),row);label->setFont(Theme::font(14));
+        auto *label=new QLabel(index.data().toString(),row);label->setFont(Theme::font(Theme::bodyFontPixels()));
         label->setObjectName("historyVersionLabel");label->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
         label->setAttribute(Qt::WA_TransparentForMouseEvents);label->setAccessibleName(index.data().toString());
         label->setToolTip(index.data(Qt::ToolTipRole).toString());
-        auto *date=new QLabel(savedAt(item),row);date->setObjectName("historySavedAt");date->setFont(Theme::font(12));
+        auto *date=new QLabel(savedAt(item),row);date->setObjectName("historySavedAt");date->setFont(Theme::font(Theme::auxiliaryFontPixels()));
         date->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Preferred);
         auto datePalette=Theme::palette(row);datePalette.setColor(QPalette::WindowText,Theme::disabledTextColor());date->setPalette(datePalette);
         date->setAlignment(Qt::AlignCenter);date->setAttribute(Qt::WA_TransparentForMouseEvents);
@@ -149,7 +149,7 @@ public:
         auto *remove=new QAction(text(u"\u5220\u9664"),row);remove->setObjectName("historyDeleteAction");remove->setToolTip(text(u"\u5220\u9664\u6b64\u5386\u53f2\u7248\u672c"));
         auto *removeButton=new ActionButton(remove,{},48,row,ActionButton::Appearance::Danger,ActionButton::Density::Compact);
         removeButton->setObjectName("deleteHistoryVersion");
-        removeButton->setProperty("labelPixels",14);
+        removeButton->setProperty("labelPixels",Theme::bodyFontPixels());
         const QPersistentModelIndex target=index;
         QObject::connect(pin,&QAction::triggered,row,[this,target]{if(target.isValid()&&command)command(m_model->versions[std::size_t(target.row())],false);});
         QObject::connect(remove,&QAction::triggered,row,[this,target]{if(target.isValid()&&command)command(m_model->versions[std::size_t(target.row())],true);});
@@ -193,7 +193,7 @@ public:
         m_menu=new AppMenu(host);setParent(m_menu);m_menu->setObjectName("applicationVersionHistoryMenu");m_menu->setToggleAnchor(anchor);
         connect(m_menu,&QMenu::aboutToHide,m_menu,&QObject::deleteLater);
         auto *body=new QWidget(m_menu);auto *layout=AppMenu::contentLayout(body,AppMenu::ContentLayout::Form);
-        m_message=new QLabel(body);m_message->setObjectName("historyStatus");m_message->setWordWrap(true);m_message->setFont(Theme::font(14));layout->addWidget(m_message);
+        m_message=new QLabel(body);m_message->setObjectName("historyStatus");m_message->setWordWrap(true);m_message->setFont(Theme::font(Theme::bodyFontPixels()));layout->addWidget(m_message);
         m_view=new MenuList(body);m_view->setObjectName("versionHistoryList");m_model=new HistoryModel(m_view);m_view->setModel(m_model);
         auto *delegate=new HistoryDelegate(m_view,m_model);m_view->setItemDelegate(delegate);layout->addWidget(m_view);
         m_emptySpace=new QWidget(body);m_emptySpace->setObjectName("historyEmptySpace");

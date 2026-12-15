@@ -185,11 +185,15 @@ taskProgress（任务进度：SAM2 / CorridorKey 逐帧报，MatAnyone2 只报�
 
 `sam2Preview` 通过 `bridge/sam2_live.py` 复用预览进程，提交当前帧所有目标的提示，只返回当前目标的遮罩。切帧、换目标和连续编辑时，界面合并待发请求并丢弃过期回包。整段跟踪开始前释放预览会话。
 
+`sam2Preview` 和 `sam2Track` 共用粗选入口。SAM3 系列通过 `prompts[].text` 接收可选的逐帧描述，顶层 `text_confidence` 控制识别置信度。`modules/sam2/sam3_adapter.py` 共享检测器和跟踪器的视觉编码器，将文字匹配、点框修正转成条件帧遮罩。EfficientTAM 走独立预测器和 512 配置。切换模型或识别置信度后，旧跟踪结果不再作为种子。
+
 工程参数 `prompts` 按 `(frame, obj_id)` 保存 `points`、`labels` 和 `box`。旧工程的顶层单帧提示在编辑时迁移。`sam2Track` 使用所有帧的提示，多目标结果分别写到 `objects/<obj_id>/mask_####.png`，输出目录顶层的同名遮罩是各目标并集，交给下游节点。
 
 节点通过 `track_start` 指定起点，`track_direction` 指定方向，`track_step` 限定单步。`previous_track` 传入同一素材上一版的 `outputs.tracking`，供补点预览、续跟和区间外复用。每次跟踪写独立目录，合并图发布后 `taskProgress` 才报告原片帧号 `source_frame`、方向 `reverse` 和路径 `mask`。进度中的 `frame` 是本次已处理数量。
 
 `outputs.tracking.frames` 是可回看的原片帧号。停止时从 `error.partial.outputs` 恢复，`pending` 标记本轮尚未覆盖的旧帧。只在完成全片、无待更新帧时发布 `outputs.mask`。`sam2Preview` 的 `previewPhase` 区分加载和计算，跟踪释放权重后首次预览重新初始化。
+
+`selection_tracking` 比较同一素材的提示和模型设置。仅追加前景点且有对应旧遮罩时，`modules/sam2/corrections.py` 从原片局部提取新增连通域。`tracking.additions` 记录本轮新增点和增选前的遮罩路径，供续跟和重复运行使用。若跟踪区间已有完整遮罩，模型单独传播新增区域。单目标在起始帧的细小补选使用随目标移动的局部画面，输出时映射回原片坐标。打点帧直接使用原分辨率补选结果，其余帧逐帧合并旧遮罩。
 导入截了范围时（`start_frame > 0` 或 `end_frame >= 0`），`matanyone2Matte`
 不能直接喂原片视频——mask 是截取段第一帧的，原片第一帧是另一帧。
 桥会先用解出的帧拼一段临时视频（`<视频名>_matte_input.mp4`，libx264

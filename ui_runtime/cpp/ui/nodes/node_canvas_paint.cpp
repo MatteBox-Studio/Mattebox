@@ -147,7 +147,7 @@ void NodeCanvas::paintFrames(QPainter &painter) const
         const QRectF title = geometry::frameTitleRect(*m_model, frame);
         painter.drawText(title, Qt::AlignCenter, frame.name);
         if (dropTarget) {
-            painter.setFont(sceneFont(13, true));
+            painter.setFont(sceneFont(Theme::auxiliaryFontPixels(), true));
             painter.setPen(border.darker(110));
             painter.drawText(rect.adjusted(0, 6, 0, 0),
                              Qt::AlignTop | Qt::AlignHCenter,
@@ -284,7 +284,7 @@ void NodeCanvas::paintNode(QPainter &painter, const NodeInstance &node) const
                             QSizeF(rect.width(), geometry::kTitleHeight)),
                      titleColor);
     painter.restore();
-    painter.setFont(sceneFont(14, true));
+    painter.setFont(sceneFont(Theme::bodyFontPixels(), true));
     painter.setPen(Qt::white);
     const QFontMetrics titleMetrics(painter.font());
     const QString title = titleMetrics.elidedText(
@@ -302,7 +302,7 @@ void NodeCanvas::paintNode(QPainter &painter, const NodeInstance &node) const
         inViewer ? QColor(0xff, 0xd6, 0x0a) : QColor(255, 255, 255, 60),
         QColor(255, 255, 255, 200));
     // 端口行：左入右出，名字标签在节点内侧。
-    painter.setFont(sceneFont(12));
+    painter.setFont(sceneFont(Theme::auxiliaryFontPixels()));
     auto portConnected = [this, &node](const QString &portId, bool input) {
         for (const Connection &conn : m_model->connections())
             if (input ? (conn.toNode == node.id && conn.toPort == portId)
@@ -380,7 +380,7 @@ void NodeCanvas::paintNode(QPainter &painter, const NodeInstance &node) const
     const QColor color = stateColor(node.state);
     PixelPaint::circleSurface(
         painter, QRectF(rect.left() + 11, footerY + 9, 8, 8), color, color);
-    painter.setFont(sceneFont(12));
+    painter.setFont(sceneFont(Theme::auxiliaryFontPixels()));
     painter.setPen(node.state == NodeState::Failed ? Theme::dangerColor()
                                                    : Theme::text);
     const QFontMetrics footerMetrics(painter.font());
@@ -401,7 +401,7 @@ void NodeCanvas::paintNode(QPainter &painter, const NodeInstance &node) const
     // 长类型名（CorridorKey 抠像）缩一号字塞进页脚，不省略号。
     QFont typeFont = painter.font();
     QFontMetrics typeMetrics(typeFont);
-    int labelSize = 12;
+    int labelSize = Theme::auxiliaryFontPixels();
     while (labelSize > 9
            && typeMetrics.horizontalAdvance(type->name) > typeWidth) {
         typeFont = sceneFont(--labelSize);
@@ -556,12 +556,12 @@ void NodeCanvas::paintOverlays(QPainter &painter) const
                        QSizeF(ghost.width(), geometry::kTitleHeight)),
                 type->color);
             painter.restore();
-            painter.setFont(sceneFont(14, true));
+            painter.setFont(sceneFont(Theme::bodyFontPixels(), true));
             painter.setPen(Qt::white);
             painter.drawText(ghost.adjusted(12, 0, -12, -size.height()
                                                  + geometry::kTitleHeight),
                              Qt::AlignVCenter | Qt::AlignLeft, type->name);
-            painter.setFont(sceneFont(12));
+            painter.setFont(sceneFont(Theme::auxiliaryFontPixels()));
             painter.setPen(Theme::secondaryTextColor());
             painter.drawText(
                 ghost.adjusted(12, geometry::kTitleHeight, -12, 0),
@@ -574,7 +574,7 @@ void NodeCanvas::paintOverlays(QPainter &painter) const
     }
     // 空画布提示。
     if (m_model->nodes().isEmpty() && m_placementType.isEmpty()) {
-        painter.setFont(sceneFont(15));
+        painter.setFont(sceneFont(Theme::bodyFontPixels()));
         painter.setPen(Theme::secondaryTextColor());
         painter.drawText(visible, Qt::AlignCenter,
                          QStringLiteral("空画布：点左上「添加节点」，或右键空白处添加\n"

@@ -13,9 +13,11 @@
 
 #include <QHash>
 #include <QJsonArray>
+#include <QPointer>
 #include <QWidget>
 
 class QScrollArea;
+class QLineEdit;
 class QVBoxLayout;
 class SegmentedControl;
 
@@ -37,12 +39,15 @@ public:
     // 原地重建当前节点参数（保留滚动位置）：外部改了参数
     // （时间线同步导出入/出点、任务结束）时刷新显示。
     void refresh();
+    void setPromptFrame(int frame);
+    QColor maskTintColor() const;
     // 键盘定位到面板（F10/焦点流）：直接落到第一个能用的控件
     // （页签或第一个参数），不先停在面板/滚动区这种没反应的
     // 位置上让人多按两次 Tab（第1轮焦点流实测）。
     void focusFirstControl();
 
 signals:
+    void maskTintStyleChanged();
     void paramEdited(const QString &nodeId); // 改参：主窗口标未保存
     // 带上参数键：工作区据此决定要不要重算当前帧预览（只有影响
     // 遮罩的参数才值得重新跑一遍）。
@@ -63,6 +68,10 @@ private:
     GraphModel *m_model = nullptr;
     QString m_nodeId;
     QJsonArray m_models;
+    QPointer<QLineEdit> m_promptEdit;
+    int m_promptFrame = -1;
+    int m_maskHue = 165;
+    int m_maskTransparency = 49;
     // 参数页签（Fusion 式横向导航）：参数多的节点顶部一排页签，
     // 记住每种节点上次停在哪页，切节点回来不跳页；参数少的节点
     // 页签栏隐藏。切页只换显示的分组，参数值都在图模型里不丢。

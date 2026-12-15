@@ -36,7 +36,7 @@ bool TitleStatus::eventFilter(QObject *owner,QEvent *event){
     if(owner==window()&&event->type()==QEvent::WindowStateChange)updateActivity();
     return QWidget::eventFilter(owner,event);
 }
-QSize TitleStatus::sizeHint() const{return {QFontMetrics(Theme::font(13)).horizontalAdvance(m_text),Theme::chromeHeight()};}
+QSize TitleStatus::sizeHint() const{return {QFontMetrics(Theme::font(Theme::bodyFontPixels())).horizontalAdvance(m_text),Theme::chromeHeight()};}
 QSize TitleStatus::minimumSizeHint() const{return sizeHint();}
 void TitleStatus::refresh(){
     const auto sample=m_monitor->displaySample();QStringList parts;
@@ -56,6 +56,6 @@ void TitleStatus::refresh(){
     updateGeometry();update();
 }
 void TitleStatus::paintEvent(QPaintEvent *){
-    QPainter painter(this);painter.setFont(Theme::font(13));painter.setPen(Theme::titleTextColor("caption"));
+    QPainter painter(this);painter.setFont(Theme::font(Theme::bodyFontPixels()));painter.setPen(Theme::titleTextColor("caption"));
     painter.drawText(rect(),Qt::AlignLeft|Qt::AlignVCenter,m_text);
 }

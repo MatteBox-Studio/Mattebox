@@ -94,7 +94,7 @@ void NodeWorkspace::setupToolsForNode(const NodeInstance *node)
             tool("zoom", "zoom", QStringLiteral("放大镜"),
                  QStringLiteral("左键放大一档，右键缩小一档。")),
             tool("delete-point", "trash", QStringLiteral("删除点"),
-                 QStringLiteral("删除选中的点（Delete），未选中时删除本帧最后一个点。"), QString(),
+                 QStringLiteral("左键点选绿点或红点，再点这里或按 Delete 删除。重叠时重复点击切换。未选中时删除本帧最后一个点。"), QString(),
                  true, false),
             tool("clear-points", "x", QStringLiteral("清空点"),
                  QStringLiteral("清空所有目标的点、框和跟踪结果，可撤销。"), QString(),
@@ -335,12 +335,9 @@ void NodeWorkspace::onToolActivated(const QString &id)
                        true);
             return;
         }
-        const QPoint selected = m_viewer->selectedPoint();
-        const QJsonArray match{selected.x(), selected.y()};
-        int target = prompts[index].points.size() - 1;
-        if (selected.x() >= 0)
-            while (target >= 0 && prompts[index].points.at(target).toArray() != match) --target;
-        if (target < 0) return;
+        const int selected = m_viewer->selectedPointIndex();
+        const int target = selected < 0 ? int(prompts[index].points.size()) - 1 : selected;
+        if (target >= prompts[index].points.size()) return;
         prompts[index].points.removeAt(target);
         prompts[index].labels.removeAt(target);
         m_viewer->clearPointSelection();
@@ -364,7 +361,8 @@ void NodeWorkspace::onToolActivated(const QString &id)
         clearPointPreview();
         refreshViewer();
         if (stillHasPrompt) schedulePointPreview();
-        showStatus(QStringLiteral("已删除第 %1 帧的点。").arg(m_timeline->frame()));
+        showStatus(QStringLiteral("已删除第 %1 帧的第 %2 个点。Ctrl+Z 可撤销。")
+                       .arg(m_timeline->frame()).arg(target + 1));
     } else if (id == QStringLiteral("undo")
                && node->typeId == QStringLiteral("refine")) {
         const int frame =
@@ -447,27 +445,23 @@ void NodeWorkspace::onToolActivated(const QString &id)
     }
 }
 
-void NodeWorkspace::onPointMoved(const QPoint &from, const QPoint &to)
+void NodeWorkspace::onPointMoved(int pointIndex, const QPoint &to)
 {
     const auto *node = m_model.node(m_selectedNodeId);
     if (!node || node->typeId != "select" || guardRunning(tr("移动点"))) return;
     auto prompts = promptsOf(node->params);
     const int frame = m_timeline->localFrame();
     const int index = promptIndex(prompts, frame, node->params);
-    if (index < 0 || from == to) return;
-    for (auto point : prompts[index].points) {
-        if (point.toArray() != QJsonArray{from.x(), from.y()}) continue;
-        point = QJsonArray{to.x(), to.y()};
-        m_model.beginUndoGroup();
-        m_model.setParam(node->id, "prompts", promptsToJson(prompts));
-        m_model.setParam(node->id, "frame_idx", frame);
-        m_model.endUndoGroup();
-        m_paramPanel->refresh();
-        emit graphEdited();
-        refreshViewer();
-        schedulePointPreview();
-        break;
-    }
+    if (index < 0 || pointIndex < 0 || pointIndex >= prompts[index].points.size()) return;
+    prompts[index].points[pointIndex] = QJsonArray{to.x(), to.y()};
+    m_model.beginUndoGroup();
+    m_model.setParam(node->id, "prompts", promptsToJson(prompts));
+    m_model.setParam(node->id, "frame_idx", frame);
+    m_model.endUndoGroup();
+    m_paramPanel->refresh();
+    emit graphEdited();
+    refreshViewer();
+    schedulePointPreview();
 }
 
 void NodeWorkspace::onPointClicked(const QPoint &pos, bool foreground)
@@ -486,7 +480,6 @@ void NodeWorkspace::onPointClicked(const QPoint &pos, bool foreground)
     const int framePoints = prompts.at(index).points.size();
     m_model.beginUndoGroup();
     if (prompts.size() == 1) m_model.setParam(m_selectedNodeId, "reference_frame", frame);
-    if (m_viewer->viewMode() == 0) m_viewer->setViewMode(3);
     m_model.setParam(m_selectedNodeId, QStringLiteral("prompts"),
                      promptsToJson(prompts));
     m_model.setParam(m_selectedNodeId, QStringLiteral("frame_idx"), frame);
@@ -537,7 +530,6 @@ bool NodeWorkspace::onMarqueeSelected(const QRect &rectIn)
         QJsonArray{rect.left(), rect.top(), rect.right(), rect.bottom()};
     m_model.beginUndoGroup();
     if (prompts.size() == 1) m_model.setParam(m_selectedNodeId, "reference_frame", frame);
-    if (m_viewer->viewMode() == 0) m_viewer->setViewMode(3);
     m_model.setParam(m_selectedNodeId, QStringLiteral("prompts"),
                      promptsToJson(prompts));
     m_model.setParam(m_selectedNodeId, QStringLiteral("frame_idx"), frame);

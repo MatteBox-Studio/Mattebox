@@ -162,7 +162,7 @@ def main():
         except OSError:
             pass
 
-    torch, _ = engine._require_torch()
+    torch = engine._require_torch()
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print("设备：%s，模型：%s，精度：%s，方向：%s"
           % (device, model_path, precision, direction), file=sys.stderr, flush=True)
@@ -179,7 +179,23 @@ def main():
             state = engine.init_state(predictor, frames, init_options)
             # 每帧的提示都当条件帧贴一遍（补点修正就是这么生效的）：
             # 旧帧的点留在旧帧，新帧的点贴新帧，互不挪位。
-            engine.apply_prompts(predictor, state, prompts, payload.get('seed_masks'))
+            base = payload.get('base_track')
+            start = payload.get('track_start', last_frame if direction == 'backward' else first_frame)
+            window = None
+            _, exact = engine.apply_prompts(predictor, state, prompts, payload.get('seed_masks'),
+                                            frames=frames, threshold=threshold,
+                                            detail_only=bool(base and base['detail_only']))
+            if base:
+                import corrections
+                base['frames'] = set(base['frames'])
+                if base['detail_only'] and len(base['objects']) == 1:
+                    detail = corrections.detail_window(payload['seed_masks'], exact, start, predictor.image_size)
+                    if detail:
+                        window, obj, added = detail
+                        del state
+                        state = engine.init_state(predictor, engine.DetailFrames(frames, total_frames, window),
+                                                  init_options)
+                        predictor.add_new_mask(state, start, obj, added)
             objects = sorted({p["obj_id"] for p in prompts})
             object_dirs = {str(i): os.path.join(out_dir, "objects", str(i))
                            for i in objects if len(objects) > 1}
@@ -187,15 +203,20 @@ def main():
                   % ", ".join(str(p["frame"]) for p in prompts),
                   file=sys.stderr, flush=True)
 
-            start = payload.get('track_start', last_frame if direction == 'backward' else first_frame)
             lo, hi = payload.get('track_bounds', [0, total_frames - 1])
             order = range(lo, hi + 1)
 
-            def emit(f_idx, ids, logits, reverse):
-                if sorted(ids) != objects:
-                    raise engine.EngineError("第 %d 帧跟踪目标不全。" % f_idx)
-                masks = engine.object_masks(ids, logits, threshold, fill_hole,
-                                            predictor.non_overlap_masks)
+            def predict(distance, reverse):
+                for f_idx, ids, logits in predictor.propagate_in_video(state, start_frame_idx=start,
+                        max_frame_num_to_track=distance, reverse=reverse):
+                    if sorted(ids) != objects:
+                        raise engine.EngineError("第 %d 帧跟踪目标不全。" % f_idx)
+                    yield f_idx, engine.object_masks(ids, logits, threshold, fill_hole,
+                                                     predictor.non_overlap_masks)
+
+            def emit(f_idx, masks, reverse):
+                if base:
+                    corrections.preserve(masks, f_idx, base, exact, predictor.non_overlap_masks)
                 mask = None
                 for key, part in masks.items():
                     if object_dirs:
@@ -211,14 +232,16 @@ def main():
             for reverse, distance in [(False, hi - start), (True, start - lo)]:
                 if distance == 0 and (reverse or start > lo):
                     continue
-                for item in predictor.propagate_in_video(state, start_frame_idx=start,
-                        max_frame_num_to_track=distance, reverse=reverse):
+                predictions = predict(distance, reverse)
+                if window:
+                    predictions = corrections.track_details(predictions, frames, window, obj)
+                for item in predictions:
                     if item[0] not in written:
                         emit(*item, reverse)
     except engine.EngineError as e:
         fail(str(e))
     except Exception as e:  # noqa: BLE001 - 英文堆栈用户看不懂
-        fail("SAM2 跟踪跑失败了：%s\n常见原因：显存不够（换小一档模型/"
+        fail("粗选跟踪失败：%s\n常见原因：显存不够（换小一档模型/"
              "降分辨率）、权重下坏了（删掉重下）。" % e)
 
     missing = [i for i in order if i not in written]

@@ -75,11 +75,11 @@ public:
     HoverTip(QWidget *source,const QString &text,const QRect &anchor,AppToolTip::Placement preferred)
         :QWidget(nullptr,Qt::ToolTip){
         setObjectName("sharedHoverTip");PopupSurface::prepare(this,PopupSurface::Input::Passive);
-        setProperty("sharedToolTip",true);setFont(Theme::font(14));
+        setProperty("sharedToolTip",true);setFont(Theme::font(Theme::bodyFontPixels()));
         refresh(source,text,anchor,preferred);
     }
     void refresh(QWidget *source,const QString &text,const QRect &anchor,AppToolTip::Placement preferred){
-        const auto currentFont=Theme::font(14);setFont(currentFont);
+        const auto currentFont=Theme::font(Theme::bodyFontPixels());setFont(currentFont);
         if(m_text==text&&m_anchor==anchor&&m_preferred==preferred&&m_measuredFont==currentFont&&m_measuredScale==Theme::scalePercent())return;
         m_measuredFont=currentFont;m_measuredScale=Theme::scalePercent();
         m_anchor=anchor;m_preferred=preferred;

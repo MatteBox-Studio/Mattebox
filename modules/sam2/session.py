@@ -59,13 +59,14 @@ class Session:
         self.device = "cpu"
         self.scratch = ""
         self.mapping = None
+        self.frames = None
 
     def init(self, req):
         frame_dir = req.get('video_source') or req.get("frame_dir") or ""
         model_path = req.get("model_path") or ""
         options = engine.options_from_payload(req)
         init_options = engine.init_options(req)
-        torch, _ = engine._require_torch()
+        torch = engine._require_torch()
 
         self.release()
         self.total = engine.frame_sequence(frame_dir)
@@ -83,6 +84,7 @@ class Session:
             self.mapping = engine.mapped_frames(frame_dir, self.total,
                                                 self.scratch or tempfile.gettempdir())
             frames = self.mapping.__enter__()
+            self.frames = frames
             try:
                 self.state = engine.init_state(self.predictor, frames, init_options)
             except Exception:
@@ -112,7 +114,7 @@ class Session:
     def preview(self, req):
         if self.predictor is None or self.state is None:
             raise engine.EngineError("预览会话还没加载：先导入素材。")
-        torch, _ = engine._require_torch()
+        torch = engine._require_torch()
         frame_idx = req.get("frame_idx", 0)
         if isinstance(frame_idx, bool) or not isinstance(frame_idx, int):
             raise engine.EngineError("打点帧必须是整数，收到的是：%r" % (frame_idx,))
@@ -149,10 +151,16 @@ class Session:
                 torch.inference_mode():
             # 每次从干净状态重贴提示：结果只由当前这组点和这一帧决定。
             self.predictor.reset_state(self.state)
-            _, ids, logits = engine.apply_prompts(self.predictor, self.state, prompts,
-                                                  req.get('seed_masks'))
-            mask = engine.object_masks(ids, logits, threshold, fill_hole,
-                                       self.predictor.non_overlap_masks)[obj_id]
+            (_, ids, logits), exact = engine.apply_prompts(
+                self.predictor, self.state, prompts, req.get('seed_masks'),
+                frames=self.frames, threshold=threshold)
+            masks = engine.object_masks(ids, logits, threshold, fill_hole,
+                                        self.predictor.non_overlap_masks)
+            if exact:
+                import corrections
+                corrections.preserve(masks, frame_idx, req['base_track'], exact,
+                                     self.predictor.non_overlap_masks)
+            mask = masks[obj_id]
         engine.write_mask(mask_path, mask)
         coverage = float(mask.mean()) if mask.size else 0.0
         return {"mask": mask_path, "frame": frame_idx,
@@ -167,6 +175,7 @@ class Session:
             self.mapping = None
         self.predictor = None
         self.state = None
+        self.frames = None
         if had:
             try:
                 import gc
@@ -217,7 +226,7 @@ def main():
         except Exception as e:  # noqa: BLE001 - 会话不能因为一次请求退出
             log("预览会话出错：%r" % (e,))
             reply({"id": req_id, "ok": False, "code": "SESSION_FAILED",
-                   "message": "SAM2 预览这一步失败了：%s\n常见原因：显存不够"
+                   "message": "粗选预览失败：%s\n常见原因：显存不够"
                               "（换小一档模型）、权重坏了。" % e})
     session.release()
     return 0

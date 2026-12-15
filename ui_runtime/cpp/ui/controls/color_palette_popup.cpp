@@ -84,7 +84,7 @@ public:
         m_localPresets[0]=m_owner->colorPresets(false);m_localPresets[1]=m_owner->colorPresets(true);
         auto *brightnessBlock=new QWidget(this);m_brightnessLayout=new QVBoxLayout(brightnessBlock);m_brightnessLayout->setContentsMargins(0,0,0,0);
         m_brightnessLayout->setSpacing(layout->spacing());
-        const auto brightnessLabel=[&](const char16_t *text){auto *caption=new QLabel(QString::fromUtf16(text),brightnessBlock);caption->setFont(Theme::font(12));m_brightnessLayout->addWidget(caption);return caption;};
+        const auto brightnessLabel=[&](const char16_t *text){auto *caption=new QLabel(QString::fromUtf16(text),brightnessBlock);caption->setFont(Theme::font(Theme::auxiliaryFontPixels()));m_brightnessLayout->addWidget(caption);return caption;};
         auto *valueCaption=brightnessLabel(u"\u4e3b\u9898\u8272\u660e\u5ea6");
         m_value=new ScaleSlider(this,ScaleSlider::Purpose::Palette);m_value->setRange(350,1000);
         m_value->setObjectName("paletteValueSlider");m_brightnessLayout->addWidget(m_value);

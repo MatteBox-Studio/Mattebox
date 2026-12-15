@@ -56,7 +56,7 @@ void DeveloperSettings::rebuild(){
     const auto label=[&](const QString &text){auto *value=new QLabel(text,surface);value->setWordWrap(true);value->setFont(Theme::font(Theme::settingsFontPixels()));value->setTextFormat(Qt::PlainText);return value;};
     auto *heading=new QHBoxLayout;heading->setSpacing(Theme::dp(Theme::controlSpacing));
     auto *title=label(QString::fromUtf16(u"\u5f00\u53d1\u8005\u9009\u9879"));title->setObjectName("developerSettingsTitle");
-    title->setFont(Theme::font(16,QFont::DemiBold));heading->addWidget(title,1);layout->addLayout(heading);
+    title->setFont(Theme::font(Theme::headingFontPixels(),QFont::DemiBold));heading->addWidget(title,1);layout->addLayout(heading);
     const auto command=[&](const QString &text,const char *name,std::function<void()> callback){
         auto *action=new QAction(text,surface);action->setObjectName(name);auto *button=new ActionButton(action,{},0,surface,ActionButton::Appearance::Outline);
         action->setParent(button);

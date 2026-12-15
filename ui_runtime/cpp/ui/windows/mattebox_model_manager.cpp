@@ -271,7 +271,7 @@ QWidget *buildModelManagerBody(MatteboxBridgeClient *bridge, QWidget *host) {
         // 绿底“继续”），取消钮红底。颜色走模板 Appearance，不写 QSS。
         if (row.nameLabel) {
             row.nameLabel->setFont(
-                Theme::font(13, active ? QFont::DemiBold : QFont::Normal));
+                Theme::font(Theme::bodyFontPixels(), active ? QFont::DemiBold : QFont::Normal));
         }
         if (row.pauseButton) {
             row.pauseButton->setAppearance(
@@ -757,7 +757,7 @@ QWidget *buildModelManagerBody(MatteboxBridgeClient *bridge, QWidget *host) {
                              // 行压紧凑（CC 2026-12-11：打开第一眼所有行
                              // 都要完整，不切半行）：名字 13、进度字 12、
                              // 进度条 16 高，一行省十几像素，七行就够了。
-                             nameLabel->setFont(Theme::font(12));
+                             nameLabel->setFont(Theme::font(Theme::auxiliaryFontPixels()));
                              // 名字一行只写名字，不拼大小：名字 + 大小拼一行
                              // 太长时，QLabel 在横向布局里换行后高度不跟着长，
                              // 第二行会被下面的进度条盖住（实测
@@ -861,7 +861,7 @@ QWidget *buildModelManagerBody(MatteboxBridgeClient *bridge, QWidget *host) {
                                  rowLayout->addWidget(remarkLabel);
                              }
                              auto *bar = new TaskProgress(rowWidget);
-                             bar->setFont(Theme::font(11));
+                             bar->setFont(Theme::font(Theme::auxiliaryFontPixels()));
                              bar->setFixedHeight(Theme::dp(14));
                              bar->setProgress(installed ? 100 : 0, 100);
                              bar->setToolTip(rowTip);
@@ -1048,7 +1048,7 @@ QWidget *buildModelManagerBody(MatteboxBridgeClient *bridge, QWidget *host) {
                                      QStringLiteral("%1 · 同组选一个就行")
                                          .arg(familyTitle(family)),
                                      groupWidget);
-                                 header->setFont(Theme::font(12, QFont::DemiBold));
+                                 header->setFont(Theme::font(Theme::auxiliaryFontPixels(), QFont::DemiBold));
                                  // CorridorKey 绿/蓝同组无分隔线：
                                  // 不是版本二选一，是按幕布颜色选一个。
                                  header->setToolTip(

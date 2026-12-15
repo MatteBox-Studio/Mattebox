@@ -281,7 +281,7 @@ QWidget *FilesPage::buildHeader() {
   help->setToolTip("Help");
   auto *helpButton = new ActionButton(help, "help", 50, header);
   helpButton->setProperty("subtle", true);
-  helpButton->setProperty("labelPixels", 18);
+  helpButton->setProperty("labelPixels", Theme::headingFontPixels());
   layout->addWidget(helpButton);
   auto *signin = action("signin", "Sign in", "", [this] {
     AppDialog::message(this, UiText::text("Sign in"),
@@ -290,7 +290,7 @@ QWidget *FilesPage::buildHeader() {
   });
   auto *signButton = new ActionButton(signin, "", 65, header);
   signButton->setProperty("subtle", true);
-  signButton->setProperty("labelPixels", 14);
+  signButton->setProperty("labelPixels", Theme::bodyFontPixels());
   layout->addWidget(signButton);
   auto *account =
       action("account", "", "account", [signin] { signin->trigger(); });

@@ -86,9 +86,9 @@ public:
         auto *row=m_surface->layout();
         row->setSpacing(Theme::dp(8));
         row->setContentsMargins(Theme::dp(14)+shadow,Theme::dp(10)+shadow,Theme::dp(10)+shadow,Theme::dp(10)+(floating?shadow+Surface::elevationShadowOffset():m_surface->shadowInset()));
-        m_surface->setPalette(Theme::palette(m_surface));m_text->setFont(Theme::font(14));
+        m_surface->setPalette(Theme::palette(m_surface));m_text->setFont(Theme::font(Theme::bodyFontPixels()));
         m_close->setFixedSize(Theme::dp(20),Theme::dp(20));
-        if(m_repeat)m_repeat->setFont(Theme::font(14));
+        if(m_repeat)m_repeat->setFont(Theme::font(Theme::bodyFontPixels()));
         const int repeatWidth=m_repeat?m_repeat->sizeHint().width()+row->spacing():0;
         const int commandWidth=m_close->width()+row->spacing();
         m_text->setMinimumWidth(0);m_text->setMaximumWidth(QWIDGETSIZE_MAX);

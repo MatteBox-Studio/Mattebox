@@ -46,7 +46,7 @@ QString text(const char16_t *value){return QString::fromUtf16(value);}
 QString bytes(quint64 value){return value?QString::number(double(value)/(1024.*1024.*1024.),'f',1)+QStringLiteral(" GB"):QStringLiteral("--");}
 QLabel *label(const QString &value,QWidget *parent,bool heading=false){
     auto *result=new QLabel(value,parent);result->setWordWrap(true);
-    const auto refresh=[result,heading]{result->setFont(Theme::font(heading?15:13,heading?QFont::DemiBold:QFont::Normal));};
+    const auto refresh=[result,heading]{result->setFont(Theme::font(heading?Theme::headingFontPixels():Theme::bodyFontPixels(),heading?QFont::DemiBold:QFont::Normal));};
     QObject::connect(Theme::notifier(),&Theme::Notifier::scaleChanged,result,refresh);refresh();return result;
 }
 }
@@ -64,7 +64,7 @@ ConsolePage::ConsolePage(QWidget *parent):QWidget(parent),m_monitor(ResourceMoni
     m_avatar->setAvatarGlowHost(this);
     auto *identity=new QVBoxLayout;identity->setAlignment(Qt::AlignVCenter);identity->setSpacing(Theme::dp(4));
     auto *name=label(QSysInfo::machineHostName().isEmpty()?text(u"\u672c\u673a\u7528\u6237"):QSysInfo::machineHostName(),profile,true);
-    const auto nameFont=[name]{name->setFont(Theme::font(22,QFont::DemiBold));};connect(Theme::notifier(),&Theme::Notifier::scaleChanged,name,nameFont);nameFont();
+    const auto nameFont=[name]{name->setFont(Theme::font(Theme::headingFontPixels(),QFont::DemiBold));};connect(Theme::notifier(),&Theme::Notifier::scaleChanged,name,nameFont);nameFont();
     auto *nameRow=new QHBoxLayout;nameRow->setSpacing(Theme::dp(8));nameRow->addWidget(name);
     auto *online=new StatusBadge(text(u"\u5728\u7ebf"),StatusBadge::State::Online,profile);
     online->setObjectName("consoleOnlineBadge");nameRow->addWidget(online);nameRow->addStretch();identity->addLayout(nameRow);
@@ -160,7 +160,7 @@ ConsolePage::ConsolePage(QWidget *parent):QWidget(parent),m_monitor(ResourceMoni
         detail->setAccessibleName(groups[i]);
         const auto statusColors=[normal,abnormal,model]{
             normal->update();abnormal->update();
-            const auto font=Theme::compactLabelFont(12,QFont::DemiBold);
+            const auto font=Theme::compactLabelFont(Theme::auxiliaryFontPixels(),QFont::DemiBold);
             for(int row=0;row<model->rowCount();++row){
                 auto *state=model->item(row,2);
                 const auto color=state->data(Qt::UserRole).toBool()?Theme::statusErrorTextColor():Theme::statusSuccessTextColor();

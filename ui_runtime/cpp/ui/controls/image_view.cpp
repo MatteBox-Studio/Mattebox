@@ -128,7 +128,7 @@ void ImageView::paintEvent(QPaintEvent *){
         for(const auto &region:m_retainedRegions)draw(region.image,region.source);
         draw(m_regionImage,m_regionSource);draw(m_focusImage,m_focusSource);
     }
-    painter.setRenderHint(QPainter::TextAntialiasing);painter.setFont(Theme::font(11));
+    painter.setRenderHint(QPainter::TextAntialiasing);painter.setFont(Theme::font(Theme::auxiliaryFontPixels()));
     const QFontMetrics metrics(painter.font());const QPoint baseline(Theme::dp(8),Theme::dp(8)+metrics.ascent());
     QColor shadow(Qt::black);shadow.setAlpha(190);painter.setPen(shadow);painter.drawText(baseline+QPoint(Theme::dp(1),Theme::dp(1)),m_metadataLabel);
     painter.setPen(Qt::white);painter.drawText(baseline,m_metadataLabel);

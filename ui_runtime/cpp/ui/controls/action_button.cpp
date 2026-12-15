@@ -205,10 +205,18 @@ void ActionButton::setGlyph(const QString &icon) {
   if(m_icon==icon)return;
   m_icon=icon;refreshMetrics();
 }
+void ActionButton::setLabelFont(int pixels,QFont::Weight weight) {
+  setProperty("labelPixels",pixels);
+  setProperty("labelWeight",int(weight));
+  refreshMetrics();
+}
 QFont ActionButton::labelFont() const {
   const int pixels=property("labelPixels").isValid()?property("labelPixels").toInt():
       m_density==Density::Caption?Theme::captionActionFontPixels():Theme::actionFontPixels();
-  return Theme::font(pixels,Theme::commandTextWeight);
+  // 字重也走属性：卡片标题这类要 16dp 加粗，按钮默认仍是正文字重。
+  const auto weight=property("labelWeight").isValid()
+      ?static_cast<QFont::Weight>(property("labelWeight").toInt()):Theme::commandTextWeight;
+  return Theme::font(pixels,weight);
 }
 int ActionButton::glyphExtent() const {
   const int slot=m_density==Density::Breadcrumb?Theme::dp(12):m_density==Density::Caption?Theme::captionActionIconSize():Theme::actionIconSize();
@@ -453,7 +461,7 @@ void ActionButton::paintEvent(QPaintEvent *) {
     else {
       PixelPaint::circleSurfaceBrush(p,bounds,face,outline);
       const auto initial=m_action->property("avatarInitial").toString();
-      p.setFont(Theme::font(26,QFont::DemiBold));
+      p.setFont(Theme::font(Theme::brandFontPixels(),QFont::DemiBold));
       p.setPen(Theme::primaryTextColor());
       const auto ink=QFontMetricsF(p.font(),p.device()).tightBoundingRect(initial);
       p.drawText(bounds.center()-ink.center(),initial);

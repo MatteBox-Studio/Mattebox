@@ -93,6 +93,7 @@ public:
     void renameNodeInteractive(const QString &nodeId);
     void togglePassThroughSelection();
     void showAddNodeMenu(const QPoint &globalPos);
+    void addFromToolbar(const QString &typeId);
     void showSearchAddNode(); // Shift+Space 搜索添加
 
 signals:

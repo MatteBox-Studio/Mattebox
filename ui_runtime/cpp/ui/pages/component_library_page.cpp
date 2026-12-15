@@ -56,7 +56,7 @@ QLabel *label(const QString &value,QWidget *parent){
     auto *result=new SelectableLabel(value,parent,false,true);
     result->setWordWrap(true);
     result->setProperty("scaleManaged",true);
-    const auto refresh=[result]{result->setFont(Theme::font(13));result->setPalette(Theme::palette(result));};
+    const auto refresh=[result]{result->setFont(Theme::font(Theme::bodyFontPixels()));result->setPalette(Theme::palette(result));};
     QObject::connect(Theme::notifier(),&Theme::Notifier::scaleChanged,result,refresh);refresh();
     return result;
 }

@@ -8,7 +8,9 @@ public:
         setObjectName("pageTitle");setProperty("scaleManaged",true);
         setProperty("themeTextRole","brand");setWordWrap(true);
         const auto refresh=[this,variant]{
-            setFont(variant==Brand?Theme::latinFont(26,QFont::DemiBold):Theme::font(variant==Section?15:16,QFont::DemiBold));setMinimumHeight(Theme::actionHeight());
+            setFont(variant==Brand
+                        ?Theme::latinFont(Theme::brandFontPixels(),QFont::DemiBold)
+                        :Theme::font(Theme::headingFontPixels(),QFont::DemiBold));setMinimumHeight(Theme::actionHeight());
             setContentsMargins(Theme::dp(4),0,0,0);
             auto colors=palette();colors.setColor(QPalette::WindowText,Theme::titleTextColor("brand"));setPalette(colors);
         };

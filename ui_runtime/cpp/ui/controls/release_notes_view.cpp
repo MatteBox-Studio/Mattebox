@@ -16,7 +16,7 @@
 #include <memory>
 
 namespace {
-constexpr int versionFontPixels=22,dateFontPixels=15;
+const int versionFontPixels=Theme::headingFontPixels(),dateFontPixels=Theme::auxiliaryFontPixels();
 }
 
 ReleaseNotesView::ReleaseNotesView(QWidget *parent,Scope scope):MarkdownView(parent),m_scope(scope) {

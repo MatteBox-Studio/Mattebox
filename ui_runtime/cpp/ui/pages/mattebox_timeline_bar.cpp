@@ -84,7 +84,7 @@ protected:
         const QColor tickColor = Theme::dark ? Theme::secondaryTextColor()
                                              : Theme::text;
         painter.setPen(tickColor);
-        painter.setFont(Theme::font(11));
+        painter.setFont(Theme::font(Theme::auxiliaryFontPixels()));
         for (int f = 0; f < span(); f += step) {
             const int x = frameToX(f);
             // 标尺刻度、入/出点线、播放头都走 PixelPaint::line：
@@ -137,6 +137,18 @@ protected:
             return qRound(frame * (w - 1.0) / (span() - 1));
         };
         const int x = event->pos().x();
+        // 补点标记可能与出入点重合。单击精确跳到标记，拖动仍调范围。
+        m_pressedMark = -1;
+        if (event->pos().y() >= height() - 10 && event->pos().y() < height() - 2) {
+            int nearest = 4;
+            for (const int mark : marks) {
+                const int distance = qAbs(frameToX(origin + mark) - x);
+                if (distance < nearest) {
+                    nearest = distance;
+                    m_pressedMark = origin + mark;
+                }
+            }
+        }
         const bool handle = !locked && m_total > 1 && event->pos().y() >= height() - 9;
         if (handle && m_in == m_out && qAbs(x - frameToX(m_in)) <= 6) {
             m_drag = 4;  // 入=出重叠：往哪边拖就动哪边的手柄
@@ -146,7 +158,7 @@ protected:
             m_drag = 2;  // 拖出点
         } else {
             m_drag = 3;  // 点播：定位播放头，按住拖继续定位
-            if (onSeek) {
+            if (onSeek && m_pressedMark < 0) {
                 onSeek(xToFrame(x));
             }
         }
@@ -156,6 +168,7 @@ protected:
         if (m_drag == 0) {
             return;
         }
+        m_pressedMark = -1;
         const int w = width();
         const int frame = qBound(
             m_drag == 3 ? 0 : origin, qRound(event->pos().x() * (span() - 1.0) / qMax(1, w - 1)),
@@ -195,6 +208,8 @@ protected:
     void mouseReleaseEvent(QMouseEvent *event) override {
         if (event->button() == Qt::LeftButton) {
             m_drag = 0;
+            if (m_pressedMark >= 0 && onSeek) onSeek(m_pressedMark);
+            m_pressedMark = -1;
         }
     }
 
@@ -205,6 +220,7 @@ private:
     int m_in = 0;
     int m_out = 0;
     int m_drag = 0;  // 0 没拖，1 入点，2 出点，3 点播，4 入=出待定
+    int m_pressedMark = -1;
 };
 
 TimelineBar::TimelineBar(QWidget *parent) : QWidget(parent) {
@@ -582,7 +598,7 @@ void TimelineBar::setTracking(const QList<int> &frames, const QList<int> &marks,
     ruler->marks = marks;
     ruler->reference = reference;
     ruler->pending = pending;
-    ruler->setToolTip(marks.isEmpty() ? QString() : tr("绿色为参考帧，黄色为补点帧。蓝色已跟踪，橙色待更新。"));
+    ruler->setToolTip(marks.isEmpty() ? QString() : tr("点击绿色或黄色标记跳到参考帧或补点帧。蓝色已跟踪，橙色待更新。"));
     ruler->update();
 }
 

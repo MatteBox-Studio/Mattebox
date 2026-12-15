@@ -47,7 +47,7 @@ class HintOwner final:public QObject {
         using P=AppToolTip::Placement;const auto delta=anchor.center()-bounds.center();const int margin=Theme::dp(48);
         auto placement=delta.y()<-margin?P::Below:delta.y()>margin?P::Above:delta.x()<0?P::Right:P::Left;
         const auto message=QString::fromUtf16(u"\u9f20\u6807\u4e2d\u952e\u6253\u5f00\u65b0\u5206\u9875");
-        if(m_kind==BrowserHints::Kind::MenuTabs){const int width=QFontMetrics(Theme::font(14),m_view).horizontalAdvance(message)+Theme::dp(40);placement=bounds.right()-anchor.right()>=width?P::Right:anchor.left()-bounds.left()>=width?P::Left:delta.y()<0?P::Below:P::Above;}
+        if(m_kind==BrowserHints::Kind::MenuTabs){const int width=QFontMetrics(Theme::font(Theme::bodyFontPixels()),m_view).horizontalAdvance(message)+Theme::dp(40);placement=bounds.right()-anchor.right()>=width?P::Right:anchor.left()-bounds.left()>=width?P::Left:delta.y()<0?P::Below:P::Above;}
         m_tip->setAnchorRect(anchor);m_tip->setPlacement(placement);m_tip->setRequested(true,"folder-tab",message);
     }
 public:

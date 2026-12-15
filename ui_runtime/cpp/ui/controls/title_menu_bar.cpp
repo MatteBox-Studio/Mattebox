@@ -18,7 +18,7 @@ TitleMenuBar::TitleMenuBar(QWidget *parent):QWidget(parent){
 ActionButton *TitleMenuBar::addMenu(const QString &id,const QString &label,const QList<QAction *> &actions){
     auto *command=new QAction(label,this);command->setObjectName(id+"TitleMenu");
     auto *button=new ActionButton(command,{},52,this,ActionButton::Appearance::Plain,ActionButton::Density::TitleBar);
-    button->setProperty("labelPixels",Theme::titleMenuFontPixels);
+    button->setProperty("labelPixels",Theme::titleMenuFontPixels());
     layout()->addWidget(button);m_actions.insert(button,actions);
     connect(command,&QAction::triggered,this,[this,button]{
         if(m_menu&&m_active==button)closeMenu();else openMenu(button);

@@ -44,13 +44,18 @@ public:
     void setResultImage(const QPixmap &pix, const QString &label);  // B：结果
     void setPreviewPixmap(const QPixmap &pix);  // 同 setSourceImage（粗选/导入页旧用法）
     void setImageSize(const QSize &size);       // 打点换算用的原图尺寸
-    void setPoints(const QList<QPoint> &fg, const QList<QPoint> &bg);
+    struct PromptPoint {
+        QPoint pos;
+        bool foreground;
+    };
+    void setPoints(const QList<PromptPoint> &points);
     // 当前帧预览遮罩（已着色、带透明度的图）：叠在原片 A 上，不参与
     // 打点坐标换算。传空图清掉。粗选节点点选即时预览用它。
     void setMaskOverlay(const QPixmap &pix);
+    bool maskTintEnabled() const;
     void setSelectionEditing(bool enabled);
     void clearPointSelection();
-    QPoint selectedPoint() const;
+    int selectedPointIndex() const;
     void setClickable(bool clickable);
     void setMode(int mode);
     int mode() const { return m_mode; }
@@ -100,9 +105,11 @@ public:
     QImage trimapOverlay() const;
 signals:
     void viewChanged(int index);
+    void maskTintChanged();
     void modeChanged(int mode);
     void pointClicked(const QPoint &pos, bool foreground);
-    void pointMoved(const QPoint &from, const QPoint &to);
+    void pointSelected(int index, bool foreground);
+    void pointMoved(int index, const QPoint &to);
     void deletePointRequested();
     void undoPointRequested();
     void exportLogClicked();
@@ -146,6 +153,9 @@ private:
     SegmentedControl *m_modeSeg = nullptr;  // 模式切换条：页里代码切模式
                                             // （如粗选页设单窗口）时也要同步它
     SegmentedControl *m_viewSeg = nullptr;  // 预览切换条（顶栏中间）
+    SegmentedControl *m_selectionViews = nullptr;
+    Switch *m_maskTint = nullptr;
+    QWidget *m_maskTintLabel = nullptr;
     // 第 4 轮：缩放组 / 导出日志是模板 ActionButton（QAction 驱动），
     // 不再是手写 QSS 的 QPushButton。文字变化走 QAction::setText。
     ActionButton *m_zoomLabelButton = nullptr;

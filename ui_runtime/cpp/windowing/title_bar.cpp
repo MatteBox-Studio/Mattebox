@@ -93,12 +93,12 @@ TitleBar::TitleBar(QWidget *parent):QWidget(parent){
     m_auxGroup=new QWidget(m_center);m_auxGroup->setObjectName("captionAuxiliaryContent");
     m_auxLayout=new QHBoxLayout(m_auxGroup);m_auxLayout->setContentsMargins(0,0,0,0);m_auxLayout->setSpacing(Theme::dp(Theme::captionButtonSpacing));m_auxLayout->setSizeConstraint(QLayout::SetNoConstraint);
     m_auxGroup->installEventFilter(this);
-    m_title=new QLabel(m_auxGroup);m_title->setObjectName("captionTitle");m_title->setFont(Theme::font(14));
+    m_title=new QLabel(m_auxGroup);m_title->setObjectName("captionTitle");m_title->setFont(Theme::font(Theme::bodyFontPixels()));
     m_title->setProperty("themeTextRole","caption");m_title->setPalette(Theme::palette(m_title));
     const auto metrics=[this,layout,windowCommands](int){
         setFixedHeight(Theme::chromeHeight());
         layout->setContentsMargins(Theme::dp(14),0,Theme::dp(5),0);layout->setSpacing(Theme::dp(Theme::captionButtonSpacing));
-        m_title->setFont(Theme::font(14));
+        m_title->setFont(Theme::font(Theme::bodyFontPixels()));
         m_auxLayout->setSpacing(Theme::dp(Theme::captionButtonSpacing));
         windowCommands->setSpacing(Theme::dp(2));
         if(m_revealHandle)m_revealHandle->setFixedSize(Theme::dp(18),height());

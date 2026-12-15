@@ -203,7 +203,7 @@ def _start(params):
              "precision": params.get("precision") or "bfloat16",
              "scratch_dir": params.get("out_dir") or "",
              **{k: params[k] for k in _KEY_KEYS if params.get(k) is not None}},
-            _INIT_TIMEOUT, "加载 SAM2 预览")
+            _INIT_TIMEOUT, "加载模型")
     except BridgeError:
         session.close()
         raise
@@ -229,9 +229,11 @@ def preview(params):
         return session.request(
             {"cmd": "preview",
              "seed_masks": params.get("seed_masks"),
+             "base_track": params.get("base_track"),
              "frame_idx": params.get("frame_idx", 0),
              "obj_id": params.get("obj_id", 1),
              "prompts": params.get("prompts"),
+             "text_confidence": params.get("text_confidence", .5),
              "points": params.get("points") or [],
              "labels": params.get("labels") or [],
              "box": params.get("box") or [],
