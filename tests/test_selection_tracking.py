@@ -148,6 +148,33 @@ class TrackingVersions(unittest.TestCase):
             corrections.preserve(preview, 0, base, {}, True)
             np.testing.assert_array_equal(preview[1], masks[1])
 
+    def test_timeline_window_limits_tracking(self):
+        seen = []
+
+        def run(payload, frames):
+            for frame in frames:
+                seen.append(frame)
+                Image.new('L', (8, 8), 255).save(
+                    Path(payload['out_dir']) / ('mask_%04d.png' % frame))
+            return {}
+
+        with tempfile.TemporaryDirectory() as root:
+            params = dict(node_id='select', out_dir=root, track_start=3,
+                          start_frame=2, end_frame=4,
+                          prompts=[dict(frame=3, obj_id=1, points=[[3, 4]], labels=[1])])
+            outputs = tracking.track(params, 6, run)['outputs']
+            self.assertEqual(sorted(seen), [2, 3, 4])
+            self.assertEqual(outputs['frame_count'], 3)
+            self.assertEqual([Path(f).name for f in outputs['mask']['files']],
+                             ['mask_0000.png', 'mask_0001.png',
+                              'mask_0002.png'])
+        with tempfile.TemporaryDirectory() as root:
+            params = dict(node_id='select', out_dir=root, track_start=5,
+                          start_frame=1, end_frame=3,
+                          prompts=[dict(frame=5, obj_id=1, points=[[3, 4]], labels=[1])])
+            with self.assertRaises(tracking.BridgeError):
+                tracking.track(params, 6, run)
+
     def test_interrupted_correction(self):
         def write_frame(payload, index, value):
             path = Path(payload['out_dir']) / ('mask_%04d.png' % index)

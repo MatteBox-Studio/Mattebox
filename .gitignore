@@ -65,3 +65,17 @@ Thumbs.db
 /tests/__pycache__/
 .pytest_cache/
 *.egg-info/
+
+# snow 2026-12-20 upload snapshot exclusions
+.bak-*/
+_snow_tmp/
+*.mbcat
+*.mattebox.json
+*.bak-*
+.runner.pid
+mattebox_out/
+*.npz
+*.zip
+models/**
+!models/**/
+!models/**/.gitkeep

@@ -28,6 +28,9 @@ PROJECT_VERSION = 1
 KNOWN_NODE_TYPES = {
     "loader", "select", "matte", "corridorkey", "refine", "export",
     "colorCorrector", "ocioColorSpace", "gamut", "colorSpace", "merge",
+    "polygon", "ellipse", "rectangle", "cleanplate", "rotoBrush",
+    "autoMatte", "inpaint",
+    "erodeDilate", "copycatTrain", "copycatInference",
 }
 NODE_STATES = {"idle", "dirty", "running", "done", "failed", "paused"}
 # 规模上限：坏/恶意工程几十万节点会让界面建图卡死爆内存，
@@ -52,6 +55,17 @@ NODE_PORTS = {
     "gamut": ({"image", "effect_mask"}, {"image"}),
     "colorSpace": ({"image", "effect_mask"}, {"image"}),
     "merge": ({"background", "foreground", "effect_mask"}, {"image"}),
+    "polygon": ({"effect_mask"}, {"mask"}),
+    "ellipse": ({"effect_mask"}, {"mask"}),
+    "rectangle": ({"effect_mask"}, {"mask"}),
+    "cleanplate": ({"image", "garbage_mask", "effect_mask"}, {"image"}),
+    "rotoBrush": ({"image"}, {"fg", "alpha"}),
+    "autoMatte": ({"image", "background", "effect_mask"}, {"fg", "alpha"}),
+    "inpaint": ({"image", "mask", "effect_mask"}, {"image"}),
+    "erodeDilate": ({"fg", "alpha", "strength", "effect_mask"},
+                    {"fg", "alpha"}),
+    "copycatTrain": ({"image", "ground_truth", "preview"}, set()),
+    "copycatInference": ({"image", "effect_mask"}, {"fg", "alpha"}),
 }
 
 

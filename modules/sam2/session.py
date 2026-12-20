@@ -28,6 +28,7 @@ import os
 import sys
 import tempfile
 import time
+from collections import OrderedDict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -49,6 +50,64 @@ def log(message):
     print(message, file=sys.stderr, flush=True)
 
 
+class FrameFeatureCache:
+    """按帧图像特征 LRU 缓存（Roto 画笔预览用）。
+
+    官方 predictor._get_image_feature 只在 inference_state["cached_features"]
+    里留最近一帧；每画一笔都重新编码整帧太慢。这里按帧号缓存
+    (image, backbone_out)，命中时直接塞回 cached_features 走解码，
+    不再跑 forward_image；同时记录编码/解码耗时，供预览回包验证。
+    """
+
+    def __init__(self, predictor, limit=24):
+        self.predictor = predictor
+        self.limit = max(1, int(limit))
+        self.original = predictor._get_image_feature
+        self.cache = OrderedDict()
+        self.hits = []
+        self.encode_ms = 0.0
+        self.decode_ms = 0
+        predictor._get_image_feature = self._get_image_feature
+
+    def reset_stats(self):
+        self.hits = []
+        self.encode_ms = 0.0
+        self.decode_ms = 0.0
+
+    def stats(self):
+        return {
+            "cache_hit": bool(self.hits) and all(self.hits),
+            "encode_ms": round(self.encode_ms, 2),
+            "decode_ms": round(self.decode_ms, 2),
+            "cache_size": len(self.cache),
+        }
+
+    def _get_image_feature(self, inference_state, frame_idx, batch_size):
+        state_cache = inference_state.get("cached_features") or {}
+        if frame_idx in self.cache:
+            self.cache.move_to_end(frame_idx)
+            inference_state["cached_features"] = {
+                frame_idx: self.cache[frame_idx]}
+            started = time.perf_counter()
+            result = self.original(inference_state, frame_idx, batch_size)
+            self.decode_ms += (time.perf_counter() - started) * 1000.0
+            self.hits.append(True)
+            return result
+        started = time.perf_counter()
+        result = self.original(inference_state, frame_idx, batch_size)
+        elapsed = (time.perf_counter() - started) * 1000.0
+        self.encode_ms += elapsed
+        self.hits.append(False)
+        state_cache = inference_state.get("cached_features") or {}
+        entry = state_cache.get(frame_idx)
+        if entry is not None and entry[1] is not None:
+            self.cache[frame_idx] = entry
+            self.cache.move_to_end(frame_idx)
+            while len(self.cache) > self.limit:
+                self.cache.popitem(last=False)
+        return result
+
+
 class Session:
     def __init__(self):
         self.predictor = None
@@ -60,6 +119,7 @@ class Session:
         self.scratch = ""
         self.mapping = None
         self.frames = None
+        self.feature_cache = None
 
     def init(self, req):
         frame_dir = req.get('video_source') or req.get("frame_dir") or ""
@@ -77,6 +137,14 @@ class Session:
             % (self.device, model_path, frame_dir, self.total))
         self.predictor = engine.build_predictor(
             model_path, config, self.device, options)
+        # 按帧特征缓存：SAM2 直接挂在 predictor 上；SAM3 系列挂在
+        # 内部 tracker 上（add_new_points 走 tracker._get_image_feature）。
+        cache_owner = self.predictor
+        if hasattr(self.predictor, "tracker") \
+                and hasattr(self.predictor.tracker, "_get_image_feature"):
+            cache_owner = self.predictor.tracker
+        if hasattr(cache_owner, "_get_image_feature"):
+            self.feature_cache = FrameFeatureCache(cache_owner)
         with engine.autocast(torch, self.device,
                              engine.precision(req.get("precision") or
                                               "bfloat16")), \
@@ -168,12 +236,86 @@ class Session:
                 "ms": int((time.perf_counter() - started) * 1000),
                 "width": self.width, "height": self.height}
 
+    def roto(self, req):
+        """Roto 画笔单帧预览：只解码当前帧提示，不重新编码已缓存帧。"""
+        if self.predictor is None or self.state is None:
+            raise engine.EngineError("预览会话还没加载：先导入素材。")
+        torch = engine._require_torch()
+        frame_idx = req.get("frame_idx", 0)
+        if isinstance(frame_idx, bool) or not isinstance(frame_idx, int):
+            raise engine.EngineError("画笔帧必须是整数，收到的是：%r" % (frame_idx,))
+        if frame_idx < 0 or frame_idx >= self.total:
+            raise engine.EngineError(
+                "画笔帧 %d 超出范围：这段片子只有 %d 帧（0 到 %d）。"
+                % (frame_idx, self.total, self.total - 1))
+        obj_id = req.get("obj_id", 1)
+        if isinstance(obj_id, bool) or not isinstance(obj_id, int) or obj_id < 1:
+            raise engine.EngineError("目标编号必须是正整数，收到的是：%r" % (obj_id,))
+        threshold = req.get("threshold", 0.0)
+        if isinstance(threshold, bool) or not isinstance(threshold, (int, float)):
+            raise engine.EngineError("Mask 阈值必须是数字，收到的是：%r" % (threshold,))
+        threshold = float(threshold)
+        if threshold != threshold or abs(threshold) == float("inf"):
+            raise engine.EngineError("Mask 阈值不是有限数字：%r" % (threshold,))
+        fill_hole = req.get("fill_hole", True)
+        if not isinstance(fill_hole, bool):
+            raise engine.EngineError("填洞开关必须是 true/false。")
+        mask_path = req.get("mask_path") or ""
+        if not mask_path:
+            raise engine.EngineError("没给预览 mask 的输出路径。")
+        points = req.get("points") or []
+        labels = req.get("labels") or []
+        if not isinstance(points, list) or not points:
+            raise engine.EngineError("当前帧没有前景/背景笔触提示点。")
+        if not isinstance(labels, list) or len(labels) != len(points):
+            raise engine.EngineError("提示点 %d 个、标签 %d 个，数量对不上。"
+                                     % (len(points), len(labels)))
+        if not any(int(v) == 1 for v in labels):
+            raise engine.EngineError(
+                "当前帧只有背景笔触：至少画一笔前景笔，才能分割出主体。")
+        prompts = engine.prompt_sets(
+            {"frame_idx": frame_idx, "obj_id": obj_id,
+             "points": points, "labels": labels},
+            self.total, (self.width, self.height))
+        started = time.perf_counter()
+        if self.feature_cache is not None:
+            self.feature_cache.reset_stats()
+        with engine.autocast(torch, self.device,
+                             engine.precision(req.get("precision") or
+                                              "bfloat16")), \
+                torch.inference_mode():
+            # 从干净提示状态重贴当前帧这一组笔触；图像特征保留在
+            # FrameFeatureCache 里，下一笔只重跑提示编码和解码。
+            self.predictor.reset_state(self.state)
+            (_, ids, logits), exact = engine.apply_prompts(
+                self.predictor, self.state, prompts, None,
+                frames=self.frames, threshold=threshold)
+            masks = engine.object_masks(ids, logits, threshold, fill_hole,
+                                        self.predictor.non_overlap_masks)
+            if obj_id not in masks:
+                raise engine.EngineError("模型没有返回当前目标的 mask。")
+            mask = masks[obj_id]
+        engine.write_mask(mask_path, mask)
+        coverage = float(mask.mean()) if mask.size else 0.0
+        stats = self.feature_cache.stats() if self.feature_cache is not None else {
+            "cache_hit": False, "encode_ms": 0.0, "decode_ms": 0.0,
+            "cache_size": 0}
+        return {"mask": mask_path, "frame": frame_idx,
+                "coverage": round(coverage, 5),
+                "ms": int((time.perf_counter() - started) * 1000),
+                "width": self.width, "height": self.height,
+                "cache_hit": stats["cache_hit"],
+                "encode_ms": stats["encode_ms"],
+                "decode_ms": stats["decode_ms"],
+                "feature_cache_size": stats["cache_size"]}
+
     def release(self):
         had = self.predictor is not None
         if self.mapping is not None:
             self.mapping.__exit__(None, None, None)
             self.mapping = None
         self.predictor = None
+        self.feature_cache = None
         self.state = None
         self.frames = None
         if had:
@@ -215,6 +357,8 @@ def main():
                 result = session.init(req)
             elif cmd == "preview":
                 result = session.preview(req)
+            elif cmd == "roto":
+                result = session.roto(req)
             elif cmd == "release":
                 result = session.release()
             else:

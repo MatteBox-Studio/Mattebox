@@ -1,15 +1,23 @@
 # -*- coding: utf-8 -*-
-"""精修模块（ViTMatte）runner：桥的子进程，只对关键帧用，不要全片跑。
+"""精修模块（ViTMatte / MEMatte / BiRefNet 系）runner：桥的子进程，只对关键帧用。
 
 输入（stdin 一行 JSON）：
   {"image": "关键帧图片", "mask": "粗 mask PNG",
-   "model_path": "...", "threshold": 0.5,
-   "core_erode": 10, "outer_dilate": 10, "out": ".../alpha.png"}
+   "model_path": "...", "model_id": "...", "model_family": "...",
+   "threshold": 0.5, "core_erode": 10, "outer_dilate": 10,
+   "out": ".../alpha.png"}
 输出（stdout 最后一行 JSON）：
-  {"ok": true, "alpha": ".../alpha.png", "trimap_band": 20}
+  {"ok": true, "alpha": ".../alpha.png", "trimap_band": 10}
+批量模式（Roto 整段精修）：payload 带 "batch": [{"image","mask","out",
+"trimap_overlay"}, ...]，模型只加载一次逐帧推理，输出
+  {"ok": true, "batch": [{"alpha": ...}, ...], "load_ms": ..., 
+   "infer_ms": [每帧毫秒], "model_loads": 1}
 trimap 做法：白=一定前景（mask 腐蚀 core_erode），黑=一定背景
-（mask 膨胀 outer_dilate 之外），灰=不确定带，ViTMatte 只算灰带。
-依赖：transformers（hustvl/vitmatte-small-composition-1k 或 base）。
+（mask 膨胀 outer_dilate 之外），灰=不确定带。ViTMatte / MEMatte 把
+trimap 喂给模型只算不确定带；BiRefNet 系只看原图，trimap 用来约束
+结果（核心区=前景、外扩外=背景、中间带取模型软 alpha）。
+模型加载与推理分发在 model_backends.py（按权重路径/目录内容认架构）。
+依赖：torch、transformers、torchvision、timm、Pillow、numpy。
 没装就报清楚缺什么，不假装跑成功。
 """
 from __future__ import annotations
@@ -35,29 +43,14 @@ def fail(message):
     sys.exit(1)
 
 
-def main():
-    try:
-        payload = json.load(sys.stdin)
-    except ValueError:
-        fail("输入不是合法 JSON。")
-    if not isinstance(payload, dict):
-        fail("输入必须是一个 JSON 对象，收到的是：%s" % type(payload).__name__)
+def _common_params(payload):
+    """校验并归一公共参数（单帧/批量共用），返回 dict。"""
     for _k in ('model_path', 'image', 'mask', 'out', 'trimap_overlay'):
         if payload.get(_k) is not None and not isinstance(payload.get(_k), str):
             fail("%s 必须是文字路径，收到的是：%r" % (_k, payload.get(_k)))
     model_path = payload.get("model_path", "")
     if not os.path.isfile(model_path) and not os.path.isdir(model_path):
         fail("ViTMatte 权重不存在：%s\n去模型管理里下载对应模型再试。" % model_path)
-    image = payload.get("image", "")
-    mask = payload.get("mask", "")
-    if not os.path.isfile(image) or not os.path.isfile(mask):
-        fail("找不到关键帧图片或粗 mask：image=%s mask=%s" % (image, mask))
-    out = payload.get("out", "")
-    if not out:
-        fail("没给输出路径（out）。")
-    # 参数校验和 out 目录检查放推理之前：以前是跑完模型才发现没给 out，
-    # 白白烧一次推理。out 的父目录现在就建好，建不出来（比如磁盘满了、
-    # 路径不对）也在这里就报，不等到最后。
     for _k, _d in (("core_erode", 10), ("outer_dilate", 10),
                    ("despill_strength", 50), ("feather", 0),
                    ("blur_radius", 0), ("shrink_expand", 0)):
@@ -67,54 +60,82 @@ def main():
     if isinstance(payload.get("threshold"), bool):
         fail("threshold 不能是布尔值。")
     try:
-        threshold = float(payload.get("threshold", 0.5))
-        core_erode = int(payload.get("core_erode", 10))
-        outer_dilate = int(payload.get("outer_dilate", 10))
-        despill_strength = int(payload.get("despill_strength", 50))
-        feather = int(payload.get("feather", 0))
-        blur_radius = int(payload.get("blur_radius", 0))
-        shrink_expand = int(payload.get("shrink_expand", 0))
+        params = {
+            "model_path": model_path,
+            "model_id": payload.get("model_id", ""),
+            "model_family": payload.get("model_family", ""),
+            "threshold": float(payload.get("threshold", 0.5)),
+            "core_erode": int(payload.get("core_erode", 10)),
+            "outer_dilate": int(payload.get("outer_dilate", 10)),
+            "despill_strength": int(payload.get("despill_strength", 50)),
+            "feather": int(payload.get("feather", 0)),
+            "blur_radius": int(payload.get("blur_radius", 0)),
+            "shrink_expand": int(payload.get("shrink_expand", 0)),
+            "despill": bool(payload.get("despill", False)),
+            "all_grey_trimap": bool(payload.get("_all_grey_trimap", False)),
+        }
     except (TypeError, ValueError):
         fail("threshold / core_erode / outer_dilate / despill_strength / "
              "feather / blur_radius / shrink_expand 里有不是数字的。")
-    if not 0.0 <= threshold <= 1.0:
-        fail("trimap 阈值只能在 0 到 1 之间，收到的是：%s" % threshold)
-    if not (0 <= core_erode <= 64 and 0 <= outer_dilate <= 64
-            and 0 <= feather <= 64 and 0 <= blur_radius <= 64):
+    if not 0.0 <= params["threshold"] <= 1.0:
+        fail("trimap 阈值只能在 0 到 1 之间，收到的是：%s" % params["threshold"])
+    if not (0 <= params["core_erode"] <= 64
+            and 0 <= params["outer_dilate"] <= 64
+            and 0 <= params["feather"] <= 64
+            and 0 <= params["blur_radius"] <= 64):
         fail("core_erode / outer_dilate / feather / blur_radius "
              "只能在 0 到 64 之间。")
-    if not 0 <= despill_strength <= 100:
-        fail("去溢色强度只能在 0 到 100 之间，收到的是：%d" % despill_strength)
-    if not -64 <= shrink_expand <= 64:
-        fail("收缩/扩张只能在 -64 到 64 之间，收到的是：%d" % shrink_expand)
+    if not 0 <= params["despill_strength"] <= 100:
+        fail("去溢色强度只能在 0 到 100 之间，收到的是：%d"
+             % params["despill_strength"])
+    if not -64 <= params["shrink_expand"] <= 64:
+        fail("收缩/扩张只能在 -64 到 64 之间，收到的是：%d"
+             % params["shrink_expand"])
+    return params
+
+
+def _refine_one(session, params, item):
+    """一帧：读图+粗 mask → trimap（叠画笔遮罩）→ 推理 → 后处理存盘。"""
+    from trimap import apply_overlay, make_trimap, trimap_band_width
+    import numpy as np
+    from PIL import Image
+    image = item.get("image", "")
+    mask = item.get("mask", "")
+    out = item.get("out", "")
+    if not isinstance(image, str) or not isinstance(mask, str) \
+            or not isinstance(out, str):
+        fail("image / mask / out 必须是文字路径。")
+    if not os.path.isfile(image):
+        fail("找不到关键帧图片：image=%s" % image)
+    if not params.get("all_grey_trimap") and not os.path.isfile(mask):
+        fail("找不到粗 mask：mask=%s（没连蒙版时桥应传全灰 trimap 标记）" % mask)
+    if not out:
+        fail("没给输出路径（out）。")
+    # out 目录检查放推理之前：跑完模型才发现写不进去是白烧推理。
     try:
         os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     except OSError as e:
         fail("建不出输出目录：%s\n%s" % (os.path.dirname(out), e))
-    from trimap import apply_overlay, make_trimap, trimap_band_width
-    try:
-        import numpy as np
-        from PIL import Image
-        import torch
-        from transformers import VitMatteImageProcessor, VitMatteForImageMatting
-    except ImportError as e:
-        fail("ViTMatte 没装好：%s\n装法：pip install transformers torch Pillow，"
-             "再把 ViTMatte 装进 modules/vitmatte/ 的环境里。" % e)
     with Image.open(image) as _img:
         img = _img.convert("RGB")
-    with Image.open(mask) as _mask_img:
-        if _mask_img.size != img.size:
-            fail("粗 mask 是 %dx%d，关键帧是 %dx%d，尺寸对不上，"
-                 "trimap 会错位。检查 mask 是不是这帧的。"
-                 % (_mask_img.size[0], _mask_img.size[1],
-                    img.size[0], img.size[1]))
-        mask_arr = np.asarray(_mask_img.convert("L"))
-    trimap = make_trimap(mask_arr, threshold=threshold,
-                         core_erode=core_erode, outer_dilate=outer_dilate)
-    # 画笔画过的遮罩（trimap_overlay_%04d.png，白=前景、黑=背景、
-    # 灰=未知带、透明=没画过）：有就叠到 trimap 上，画笔的判断优先于
-    # 自动腐蚀/膨胀；没有（没画过）就按原样走。
-    overlay_path = payload.get("trimap_overlay", "")
+    if params.get("all_grey_trimap"):
+        # 没连粗蒙版：整图未知带，模型自己算全图 alpha（质量不如
+        # 有粗蒙版约束，桥已回 warning 明说）。
+        trimap = np.full((img.size[1], img.size[0]), 128, dtype=np.uint8)
+    else:
+        with Image.open(mask) as _mask_img:
+            if _mask_img.size != img.size:
+                fail("粗 mask 是 %dx%d，关键帧是 %dx%d，尺寸对不上，"
+                     "trimap 会错位。检查 mask 是不是这帧的。"
+                     % (_mask_img.size[0], _mask_img.size[1],
+                        img.size[0], img.size[1]))
+            mask_arr = np.asarray(_mask_img.convert("L"))
+        trimap = make_trimap(mask_arr, threshold=params["threshold"],
+                             core_erode=params["core_erode"],
+                             outer_dilate=params["outer_dilate"])
+    # 画笔画过的遮罩（白=前景、黑=背景、灰=未知带、透明=没画过）：
+    # 有就叠到 trimap 上，画笔的判断优先于自动腐蚀/膨胀。
+    overlay_path = item.get("trimap_overlay", "") or ""
     if overlay_path:
         if not os.path.isfile(overlay_path):
             fail("画笔遮罩文件找不到：%s" % overlay_path)
@@ -124,13 +145,11 @@ def main():
             trimap = apply_overlay(trimap, overlay_arr)
         except ValueError as e:
             fail(str(e))
-    processor, model = _load_model(model_path)
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    model.to(device)
-    inputs = processor(images=img, trimaps=Image.fromarray(trimap),
-                       return_tensors="pt").to(device)
-    with torch.no_grad():
-        alpha = model(**inputs).alphas[0, 0].cpu().numpy()
+    from model_backends import ModelError
+    try:
+        alpha = session.predict(img, trimap)
+    except ModelError as e:
+        fail(str(e))
     h, w = img.size[1], img.size[0]
     if alpha.shape[0] < h or alpha.shape[1] < w:
         fail("模型输出的 alpha 是 %dx%d，比关键帧 %dx%d 还小，"
@@ -143,21 +162,74 @@ def main():
         fail("模型输出的 alpha 里有 NaN/无穷大，精修结果不可信，"
              "检查关键帧/mask 后重跑。")
     alpha = np.clip(alpha, 0.0, 1.0)
-    alpha = _post_process(alpha, feather=feather, blur_radius=blur_radius,
-                          shrink_expand=shrink_expand)
-    # 四舍五入量化：以前截断，alpha=0.999 存成 254、0.5 存成
-    # 127，整幅系统性偏暗一档（第2轮数值核对）。
+    alpha = _post_process(alpha, feather=params["feather"],
+                          blur_radius=params["blur_radius"],
+                          shrink_expand=params["shrink_expand"])
+    # 四舍五入量化：截断会让整幅系统性偏暗一档。
     Image.fromarray(
-        np.clip(np.round(alpha * 255), 0, 255).astype(np.uint8)).save(out, compress_level=1)
-    result = {
-        "ok": True, "alpha": out,
-        "trimap_band": trimap_band_width(core_erode, outer_dilate)}
-    if payload.get("despill", False):
-        # 去溢色改的是前景 RGB，不是 alpha：单独写一张去溢色后的关键帧，
-        # 和 alpha 放一起，界面可以对照看。只改 RGB 不写文件等于没做。
-        despilled_path = _despill_image(img, alpha, despill_strength, out)
-        result["despilled_image"] = despilled_path
-    print(json.dumps(result, ensure_ascii=False))
+        np.clip(np.round(alpha * 255), 0, 255).astype(np.uint8)).save(
+            out, compress_level=1)
+    result = {"ok": True, "alpha": out,
+              "trimap_band": trimap_band_width(params["core_erode"],
+                                               params["outer_dilate"]),
+              "infer_ms": round(session.last_infer_ms, 1)}
+    if params["despill"]:
+        # 去溢色改的是前景 RGB，不是 alpha：单独写一张去溢色后的
+        # 关键帧，和 alpha 放一起，界面可以对照看。
+        result["despilled_image"] = _despill_image(
+            img, alpha, params["despill_strength"], out)
+    return result
+
+
+def main():
+    try:
+        payload = json.load(sys.stdin)
+    except ValueError:
+        fail("输入不是合法 JSON。")
+    if not isinstance(payload, dict):
+        fail("输入必须是一个 JSON 对象，收到的是：%s" % type(payload).__name__)
+    params = _common_params(payload)
+    try:
+        import numpy  # noqa: F401
+        from PIL import Image  # noqa: F401
+    except ImportError as e:
+        fail("精修模块依赖没装好：%s\n装法：pip install -r "
+             "modules/vitmatte/requirements.txt，把包装进 modules/vitmatte/ "
+             "的环境里。" % e)
+    batch = payload.get("batch")
+    if batch is not None and not isinstance(batch, list):
+        fail("batch 必须是列表，收到的是：%s" % type(batch).__name__)
+    items = batch if batch else [payload]
+    for item in items:
+        if not isinstance(item, dict):
+            fail("batch 每一项必须是对象，收到的是：%s" % type(item).__name__)
+        # 先全量校验路径再加载模型，免得跑到一半才发现某帧文件缺失。
+        if not os.path.isfile(item.get("image", "") or ""):
+            fail("找不到关键帧图片：image=%s" % item.get("image", ""))
+        if not params.get("all_grey_trimap") and not os.path.isfile(
+                item.get("mask", "") or ""):
+            fail("找不到粗 mask：mask=%s" % item.get("mask", ""))
+        if not item.get("out"):
+            fail("没给输出路径（out）。")
+    from model_backends import ModelError, RefineSession
+    try:
+        session = RefineSession(params["model_path"], params["model_id"],
+                                params["model_family"])
+    except ModelError as e:
+        fail(str(e))
+    results = [_refine_one(session, params, item) for item in items]
+    if batch:
+        print(json.dumps({
+            "ok": True, "batch": results,
+            "alpha": [r["alpha"] for r in results],
+            "load_ms": round(session.load_ms, 1),
+            "infer_ms": [r["infer_ms"] for r in results],
+            "model_loads": 1,
+        }, ensure_ascii=False))
+    else:
+        result = results[0]
+        result["load_ms"] = round(session.load_ms, 1)
+        print(json.dumps(result, ensure_ascii=False))
 
 
 def _despill_image(img, alpha, strength_percent, alpha_out_path):
@@ -175,84 +247,6 @@ def _despill_image(img, alpha, strength_percent, alpha_out_path):
     Image.fromarray(
         np.clip(np.round(rgb), 0, 255).astype(np.uint8)).save(path, compress_level=1)
     return path
-
-
-# 权重文件名 → Hugging Face 上的同款配置 id（只拿结构定义，不下权重）。
-# 目录里下的 .pth 是纯 state dict，transformers 的 from_pretrained
-# 只认目录或仓库 id，拿 .pth 文件路径直接传进去一定会失败——
-# 以前就是这么写的，真实跑起来必炸。现在先按 id 建模型结构，
-# 再把 .pth 的 state dict 装进去。
-_PTH_TO_CONFIG = {
-    "vitmatte_s_dis.pth": "hustvl/vitmatte-small-composition-1k",
-    "vitmatte_b_dis.pth": "hustvl/vitmatte-base-composition-1k",
-}
-
-
-def _load_model(model_path):
-    """返回 (processor, model)。model_path 是目录就直接加载，
-    是 .pth 文件就按上表找配置 id 建结构再装权重。"""
-    import torch
-    from transformers import VitMatteImageProcessor, VitMatteForImageMatting
-    if os.path.isdir(model_path):
-        # B-M5：目录方式加载失败（缺 config.json、权重损坏）以前抛
-        # 原生 traceback，用户看不懂。现在包进 fail() 说人话。
-        try:
-            processor = VitMatteImageProcessor.from_pretrained(model_path)
-            model = VitMatteForImageMatting.from_pretrained(model_path)
-        except Exception as e:  # noqa: BLE001 - 目录加载失败也要说人话
-            fail("ViTMatte 模型目录加载失败：%s\n%s\n"
-                 "目录里要有 config.json 和权重文件；手动拷的话，"
-                 "按 ViTMatte_S_DIS.pth / ViTMatte_B_DIS.pth 的名字放。"
-                 % (model_path, e))
-        return processor, model
-    name = os.path.basename(model_path).lower()
-    config_id = _PTH_TO_CONFIG.get(name)
-    if config_id is None:
-        fail("不认识这个 ViTMatte 权重文件：%s\n"
-             "只支持目录里的 ViTMatte_S_DIS.pth / ViTMatte_B_DIS.pth，"
-             "别的权重请按这两个名字放。" % model_path)
-    # 结构本地构造，绝不联网：以前 from_pretrained(config_id)
-    # 会把整套权重从 HF 下载一遍再被本地 .pth 覆盖，离线机
-    # 直接失败、在线机白下几百 MB，与“下载一次后全程离线”
-    # 冲突。small 就是 VitMatteConfig 默认值；base 按官方
-    # hustvl/vitmatte-base-composition-1k 的 config.json 写死
-    # 差异项（hidden 768、backbone 覆盖项），其余走默认。
-    try:
-        from transformers import VitMatteConfig
-        if "base" in config_id:
-            config = VitMatteConfig(
-                hidden_size=768,
-                backbone_config={
-                    "image_size": 512, "model_type": "vitdet",
-                    "num_channels": 4, "out_features": ["stage12"],
-                    "out_indices": [12],
-                    "residual_block_indices": [2, 5, 8, 11],
-                    "use_relative_position_embeddings": True,
-                    "window_block_indices": [0, 1, 3, 4, 6, 7, 9, 10],
-                    "window_size": 14,
-                })
-        else:
-            config = VitMatteConfig()
-        processor = VitMatteImageProcessor()
-        model = VitMatteForImageMatting(config)
-    except Exception as e:  # noqa: BLE001 - 结构构造失败也要说人话
-        fail("ViTMatte 模型结构构造失败：%s\n%s" % (config_id, e))
-    try:
-        state = torch.load(model_path, map_location="cpu", weights_only=True)
-    except Exception as e:  # noqa: BLE001 - 权重损坏也要说人话
-        fail("读不懂这个权重文件：%s\n%s\n可能下坏了，删掉重下一次。"
-             % (model_path, e))
-    try:
-        missing, unexpected = model.load_state_dict(state, strict=False)
-    except Exception as e:  # noqa: BLE001 - 权重结构不对也要说人话，别抛堆栈
-        fail("权重文件装不进模型结构：%s\n%s\n"
-             "可能是下了个别的模型的权重（比如 S 的权重配了 B 的结构），"
-             "删掉重下一次。" % (model_path, e))
-    if missing or unexpected:
-        fail("权重文件和模型结构对不上，缺了这些层：%s，多了这些层：%s\n"
-             "可能下错了版本，删掉重下一次。"
-             % (missing[:5], unexpected[:5]))
-    return processor, model
 
 
 def _post_process(alpha, feather=0, blur_radius=0, shrink_expand=0):

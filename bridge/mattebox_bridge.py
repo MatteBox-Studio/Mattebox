@@ -25,6 +25,7 @@ import json
 import queue
 import os
 import sys
+import time
 
 # stdio 钉 UTF-8：Windows 默认 cp936 时中文 NDJSON 请求会崩桥/
 # 乱码（桥协议是 UTF-8）。入口处 reconfigure，不靠环境变量。
@@ -58,12 +59,23 @@ from color_nodes import (
 )
 from loader_nodes import (  # noqa: E402
     apply_loader, do_loader_node, has_loader_params, parse_loader_params)
+from erode_dilate_node import do_erode_dilate
+from copycat_nodes import (
+    do_copycat_inference, do_copycat_info, do_copycat_train)
 from merge_nodes import do_merge
+from matte_nodes import (
+    do_clean_plate, do_ellipse_mask, do_polygon_mask, do_rectangle_mask,
+)
 from node_outputs import normalize_result
+from roto_nodes import (
+    do_roto_brush, do_roto_freeze, do_roto_preview,
+    do_roto_apply_post, do_roto_refine_preview, do_roto_unfreeze,
+)
 from project_io import do_load_project, do_save_project
+from model_nodes import do_model_node
 import exporters
 from exporters import list_exr_compressions  # noqa: E402
-from download_manager import DownloadManager
+from download_manager import DownloadManager, installed_bytes
 from models_catalog import MODELS, download_urls
 
 # 兼容：老测试直接 import mattebox_bridge 取这些名字（_expand_pattern /
@@ -163,12 +175,12 @@ def do_get_model_status(params):
             "manual_mirror_url": model.get("manual_mirror_url"),
             "source_note": model.get("source_note") or "",
             "gated": model.get("gated", False),
+            "dir": bool(model.get("dir")),
             "recommended": model.get("recommended", False),
             "supported": model_supported(model),
             "installed": installed,
             "installed_note": _installed_why,
-            "installed_bytes": (os.path.getsize(path)
-                                if os.path.isfile(path) else 0),
+            "installed_bytes": installed_bytes(model, path),
             "module_installed": module_installed(model["module"]),
         })
     return {"models": out, "models_dir": MODELS_DIR}
@@ -229,6 +241,15 @@ def do_download_model(params):
         return {"model_id": model["id"], "status": "already_installed",
                 "message": installed_why,
                 "downloaded": task.downloaded, "total": task.total}
+    if model.get("dir"):
+        # 目录型权重（HF transformers 目录）没有单文件直链：下载器只会
+        # 建一个 .part 再报没有链接，干脆在这里讲清楚怎么装。
+        raise BridgeError(
+            "MODEL_MANUAL",
+            "模型 %s 是目录型权重，应用内没有单文件下载直链：\n"
+            "把整个 %s 目录（%s）拷到 models/%s/ 里再试。\n%s"
+            % (model["name"], model["file"], model["remark"],
+               model["module"], model.get("source_note") or ""))
     if model.get("gated"):
         # B10：以前说“批了之后 hf auth login 登录一次再回来下载”——
         # 是假承诺。下载器是 urllib 裸请求，没有任何 Authorization /
@@ -348,8 +369,97 @@ def _run_task(req_id, method, fn, params, task):
             _emit(response)
 
 
-from source_video import open_source, source_frame, run_with_sources
+from source_video import (
+    materialize_source_frame, open_source, source_frame, run_with_sources)
 from source_sequence import inspect_sequence
+
+# 单帧预览允许的方法：看单帧时任何节点不用手动跑、调参实时看
+# 单帧（CC 2026-12-19），C++ 递归算上游、每步发一个 nodePreview
+# 查询；全序列/导出才跑长任务。导出/粗选跟踪/Roto/导入序列
+# 不走这里，各有专用预览/运行方式，不许借这条通道绕过长任务互斥。
+# loaderFrame 不是桥方法表里的老方法：它把导入节点当前帧解码成
+# 单帧文件（source_video.materialize_source_frame），给下游单帧算。
+NODE_PREVIEW_METHODS = frozenset({
+    "colorCorrector", "ocioColorSpace", "gamut", "colorSpace",
+    "merge", "polygonMask", "ellipseMask", "rectangleMask",
+    "cleanPlate", "erodeDilate", "corridorKeyMatte",
+    "matanyone2Matte", "vitmatteRefine", "modelNode", "loaderFrame",
+    # 样本推理单帧自动算上屏（CC 单帧规矩）；样本训练是长任务，
+    # 不许借预览通道跑。
+    "copycatInference",
+})
+# 预览专用锁：调参连发时只算一帧，上一帧没算完直接回
+# PREVIEW_BUSY 让界面丢掉这一发/稍后重发，不排队堆积旧帧。
+_node_preview_lock = threading.Lock()
+
+
+def do_node_preview(params):
+    """nodePreview：params={method: 原桥方法, params: 内层 params}。
+
+    内层已由 C++ 按单帧约定构建：输入是单帧文件 pattern，或
+    全序列 pattern + timeline_in=timeline_out=全局帧 +
+    input_origins 各路 origin，out_dir=独立预览缓存目录，
+    不带 sources。这里只做校验/互斥/转发，不另写一份业务；
+    内层方法的中文报错原样透传。"""
+    method = params.get("method")
+    if not isinstance(method, str) or method not in NODE_PREVIEW_METHODS:
+        raise BridgeError(
+            "PREVIEW_UNSUPPORTED",
+            "单帧预览不支持这个方法：%s。导出、粗选跟踪、Roto、"
+            "导入序列不走单帧预览，各有专用预览/运行方式；"
+            "全序列运行请用原来的运行按钮。"
+            % (method if isinstance(method, str) and method
+               else "（没给方法名）"))
+    inner = params.get("params")
+    if not isinstance(inner, dict):
+        raise BridgeError(
+            "PARAM_INVALID",
+            "单帧预览没给内层参数（params 必须是对象）：界面会按"
+            "单帧约定组好再发，手动调用请传 {method, params}。")
+    if not _node_preview_lock.acquire(blocking=False):
+        raise BridgeError(
+            "PREVIEW_BUSY",
+            "上一帧预览还在算，这一帧先不算：等它回来再调参/切帧。")
+    try:
+        running = current_task()
+        if running is not None:
+            finished = (running.get("finished")
+                        if isinstance(running, dict) else None)
+            if finished is None or not finished.is_set():
+                raise BridgeError(
+                    "TASK_ALREADY_RUNNING",
+                    "已经有一个任务在跑（%s），单帧预览等它跑完"
+                    "或者点“停止”再看。"
+                    % (running.get("method")
+                       if isinstance(running, dict) else "?"))
+        # 剥掉长任务的原片路由键：预览内层已是单帧文件 pattern，
+        # 带 sources/input_origin/input_count 会误触
+        # run_with_sources 的整段解码语义。input_origins（各路
+        # origin）是单帧切片要用的，保留。复制一份，不改原 dict。
+        inner = {key: value for key, value in inner.items()
+                 if key not in ("sources", "input_origin", "input_count")}
+        fn = (materialize_source_frame if method == "loaderFrame"
+              else METHODS.get(method))
+        if fn is None:
+            raise BridgeError(
+                "PREVIEW_UNSUPPORTED",
+                "单帧预览不支持这个方法：%s（桥里没有这个方法）。"
+                "导出、粗选跟踪、Roto、导入序列不走单帧预览，"
+                "各有专用预览/运行方式。" % method)
+        started = time.perf_counter()
+        result = fn(inner)
+        # 外层 params 没有 node_id，_run_short 的 normalize_result
+        # 按外层补不上 outputs；这里按内层 node_id/out_dir 补，
+        # 已有 outputs 的只补 node_id，老字段原样保留。
+        result = normalize_result(result, inner)
+        if not isinstance(result, dict):
+            result = {"result": result}
+        result["preview_ms"] = round(
+            (time.perf_counter() - started) * 1000, 1)
+        return result
+    finally:
+        _node_preview_lock.release()
+
 
 METHODS = {
     'sourceFrame': source_frame,
@@ -383,6 +493,25 @@ METHODS = {
     "gamut": do_gamut,
     "colorSpace": do_color_space,
     "merge": do_merge,
+    "polygonMask": do_polygon_mask,
+    "ellipseMask": do_ellipse_mask,
+    "rectangleMask": do_rectangle_mask,
+    "cleanPlate": do_clean_plate,
+    "modelNode": do_model_node,
+    # Roto 画笔：单帧预览（只读通道）/ 分段传播 / 冻结与解冻。
+    "rotoBrushPreview": do_roto_preview,
+    "rotoBrushRefinePreview": do_roto_refine_preview,
+    "rotoBrush": do_roto_brush,
+    "rotoBrushFreeze": do_roto_freeze,
+    "rotoBrushApplyPost": do_roto_apply_post,
+    "rotoBrushUnfreeze": do_roto_unfreeze,
+    "erodeDilate": do_erode_dilate,
+    # 样本学习（CopyCat 式）：训练长任务 / 推理逐帧 / 只读信息查询。
+    "copycatTrain": do_copycat_train,
+    "copycatInference": do_copycat_inference,
+    "copycatInfo": do_copycat_info,
+    # 单帧预览查询：内层方法见 NODE_PREVIEW_METHODS，只读通道。
+    "nodePreview": do_node_preview,
     "saveProject": do_save_project,
     "loadProject": do_load_project,
 }
@@ -397,7 +526,13 @@ READONLY_METHODS = {"ping", "listModules", "getModelStatus", "getDefaults",
                     # 预览自己有一把会话锁、内部串行；有长任务在跑时
                     # do_sam2_preview 会直接回 TASK_ALREADY_RUNNING，
                     # 所以放只读通道不会和任务抢 GPU，也不挡停止/存工程。
-                    "sam2Preview", "sourceFrame", "openSource", "inspectSequence"}
+                    "sam2Preview", "rotoBrushPreview", "rotoBrushRefinePreview",
+                    "rotoBrushUnfreeze", "rotoBrushApplyPost",
+                    # nodePreview 自己有一把预览锁、内部串行；有长任务
+                    # 在跑时 do_node_preview 直接回 TASK_ALREADY_RUNNING，
+                    # 放只读通道不占长任务位、也不挡停止/存工程。
+                    "nodePreview", "copycatInfo",
+                    "sourceFrame", "openSource", "inspectSequence"}
 # 控制请求（暂停/继续/停止/保存工程等）：互相之间要保序（先暂停
 # 后继续、连点保存→另存为不能乱序）。以前每请求一线程+一把锁，
 # 锁只互斥不保序，谁先抢到谁先跑（审计实测）。改单队列一个

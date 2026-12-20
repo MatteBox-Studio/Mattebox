@@ -48,9 +48,16 @@ def scan(path, single=False):
     if not groups:
         if not loose or selected:
             raise BridgeError('NOT_A_SEQUENCE', '没有找到可用的 PNG、JPEG、TIFF 或 EXR 图片。')
-        return sorted(loose, key=lambda p: _natural_key(p.name)), 0, ''
+        return sorted(loose, key=lambda p: _natural_key(p.name)), 0, '' 
     if len(groups) > 1:
         raise BridgeError('NOT_A_SEQUENCE', '文件夹内有多条序列，请直接选择所需序列中的任意一帧。')
+    if folder and loose:
+        raise BridgeError(
+            'NOT_A_SEQUENCE',
+            '文件夹里有文件名没有帧号的图片（比如 %s），没法确定它'
+            '是哪一帧，已拒绝混入序列。把帧号补进文件名尾部'
+            '（如 mask_0010.png），或把这张图移出文件夹再导入。'
+            % loose[0].name)
     files = next(iter(groups.values()))
     first, last = min(files), max(files)
     if last - first >= MAX_TOTAL_FRAMES or last > 10**9:
@@ -113,7 +120,11 @@ def sequence_mapping(files, first, lp):
     for i, index in enumerate(mapping):
         if files[index] is not None:
             previous = index
-        elif lp['missing_frames'] == 'output_black':
+        elif lp['missing_frames'] in ('output_black', 'sparse', 'fail'):
+            # 稀疏样本：缺帧映射留 None = 无样本。fail 不再拦
+            # 源序列内部缺号（那正是稀疏样本的形状），只拦
+            # Global 范围超出素材尾巴。查看器/下游真读到缺帧
+            # 时由 Reader 报「第 X 帧无样本」，不拿黑图冒充。
             mapping[i] = None
         elif lp['missing_frames'] == 'hold_previous' and previous is not None:
             mapping[i] = previous
@@ -129,8 +140,27 @@ def probe_sequence(path, lp, single, allow_wait, node_id):
         files, first, prefix = scan(path, single)
         try:
             mapping = sequence_mapping(files, first, lp)
-            sample_index = next((i for i in mapping if i is not None), 0)
+            present_indexes = [i for i in mapping if i is not None]
+            if not present_indexes:
+                raise BridgeError(
+                    'MISSING_FRAMES',
+                    '选中的范围里一帧实际素材都没有（全是稀疏缺帧）。'
+                    '检查 Trim/Global 范围，或换一个有帧的文件夹。')
+            sample_index = present_indexes[0]
             sample = read_pixels(files[sample_index])
+            if files.count(None):
+                # 稀疏序列实际帧少，逐帧验尺寸：混进不同尺寸的
+                # 样本帧要在导入时就报清，不要训练时才炸。
+                for index in dict.fromkeys(mapping):
+                    if index is None or index == sample_index:
+                        continue
+                    _check_stop('等待序列帧')
+                    if read_pixels(files[index]).shape != sample.shape:
+                        raise BridgeError(
+                            'SEQUENCE_FRAME_MISMATCH',
+                            '序列尺寸不一致：%s 和首帧 %s 不是一个尺寸。'
+                            '样本帧必须同尺寸，检查文件夹别混进别的图。'
+                            % (files[index], files[sample_index]))
             if stop is not None:
                 for index in dict.fromkeys(mapping):
                     _check_stop('等待序列帧')
@@ -142,8 +172,14 @@ def probe_sequence(path, lp, single, allow_wait, node_id):
                 raise
             emit_progress('等待序列帧', 0, len(files), node_id, waiting=exc.message.split('，')[0])
             stop.wait(1.0)
+    present = [i for i, index in enumerate(mapping)
+               if index is not None and files[index] is not None]
     return dict(sequence=True, single=single, stamp=sequence_stamp(files), count=len(files),
-                first=first, prefix=prefix, missing=files.count(None), frame_count=len(mapping),
+                first=first, prefix=prefix, missing=files.count(None),
+                sparse=bool(files.count(None)) and
+                lp['missing_frames'] in ('sparse', 'fail'),
+                present_frames=present, present_count=len(present),
+                frame_count=len(mapping),
                 raw_width=sample.shape[1], height=sample.shape[0], codec=next(f.suffix[1:] for f in files if f),
                 input_depth=sample.dtype.itemsize * 8)
 

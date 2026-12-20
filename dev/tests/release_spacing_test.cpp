@@ -32,8 +32,9 @@ class ReleaseSpacingTest final : public QObject {
         return result;
     }
     static void verifyHeaderMetrics(ReleaseNotesView &view){
-        const QFontMetricsF version(Theme::font(22),view.viewport()),date(Theme::font(15),view.viewport());
-        const qreal offset=100*((version.capHeight()-date.capHeight())/2-Theme::dp(1))/Theme::dp(15);
+        const int datePixels=Theme::auxiliaryFontPixels();
+        const QFontMetricsF version(Theme::font(Theme::headingFontPixels()),view.viewport()),date(Theme::font(datePixels),view.viewport());
+        const qreal offset=100*((version.capHeight()-date.capHeight())/2-Theme::dp(1))/Theme::dp(datePixels);
         for(auto block=view.document()->begin();block.isValid();block=block.next()){
             if(block.userState()<1)continue;
             const auto bounds=view.document()->documentLayout()->blockBoundingRect(block);
@@ -44,7 +45,7 @@ class ReleaseSpacingTest final : public QObject {
             QCOMPARE(block.blockFormat().topMargin(),qreal(Theme::dp(Theme::controlSpacing+4)));
             QCOMPARE(block.blockFormat().bottomMargin(),qreal(Theme::dp(Theme::controlSpacing+4)));
             for(auto fragment=block.begin();!fragment.atEnd();++fragment)
-                if(fragment.fragment().charFormat().font().pixelSize()==Theme::dp(15)&&!fragment.fragment().text().trimmed().isEmpty())
+                if(fragment.fragment().charFormat().font().pixelSize()==Theme::dp(datePixels)&&!fragment.fragment().text().trimmed().isEmpty())
                     QVERIFY(qAbs(fragment.fragment().charFormat().baselineOffset()-offset)<.01);
             const auto next=block.next();
             if(next.isValid()&&next.userState()>0){

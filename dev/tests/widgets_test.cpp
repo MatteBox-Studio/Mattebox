@@ -283,7 +283,7 @@ private slots:
     QTRY_VERIFY(([&]{for(auto *widget:QApplication::allWidgets())if(widget->objectName()=="sharedHoverTip")tip=widget;return tip!=nullptr;})());
     QVERIFY(tip);QVERIFY(tip->isVisible());QVERIFY(tip->property("sharedToolTip").toBool());
     QVERIFY(tip->windowFlags().testFlag(Qt::FramelessWindowHint));
-    QCOMPARE(tip->font().pixelSize(),Theme::font(14).pixelSize());
+    QCOMPARE(tip->font().pixelSize(),Theme::font(Theme::bodyFontPixels()).pixelSize());
     QVERIFY(tip->testAttribute(Qt::WA_TransparentForMouseEvents));
     QCOMPARE(tip->style()->styleHint(QStyle::SH_ToolTip_WakeUpDelay),650);
     const auto image=tip->grab().toImage();
@@ -451,7 +451,7 @@ private slots:
     for(int scale:{85,100,125,150}){
       Theme::setScalePercent(scale);FileModel model;FileTable table(&model);
       QCOMPARE(table.horizontalHeader()->font().weight(),QFont::Normal);
-      QCOMPARE(table.horizontalHeader()->font().pixelSize(),Theme::dp(14));
+      QCOMPARE(table.horizontalHeader()->font().pixelSize(),Theme::dp(Theme::bodyFontPixels()));
       QAction action(UiText::text("Download"));ActionButton button(&action,"download",147);
       QCOMPARE(button.font().weight(),QFont::Normal);
       QCOMPARE(button.font().pixelSize(),Theme::dp(Theme::actionFontPixels()));
@@ -644,7 +644,7 @@ private slots:
     QVERIFY(QMetaObject::invokeMethod(&view,"anchorClicked",Q_ARG(QUrl,QUrl("release-note:0"))));
     QVERIFY(view.sectionExpanded(0));QVERIFY(view.toPlainText().contains("Latest body"));
     QVERIFY(!view.toPlainText().contains("Old body"));
-    QCOMPARE(view.document()->find("(2026-10-19)").charFormat().font().pixelSize(),Theme::dp(15));
+    QCOMPARE(view.document()->find("(2026-10-19)").charFormat().font().pixelSize(),Theme::dp(Theme::auxiliaryFontPixels()));
     const auto cursor=view.document()->find("v1.0");const QPoint point=view.cursorRect(cursor).center();
     QTest::mouseClick(view.viewport(),Qt::LeftButton,Qt::NoModifier,point);
     QVERIFY(!view.sectionExpanded(0));QVERIFY(!view.toPlainText().contains("Latest body"));
@@ -693,7 +693,7 @@ private slots:
     QVERIFY(table);QVERIFY(!view.openExternalLinks());QVERIFY(!view.openLinks());
     QVERIFY(!document->resource(QTextDocument::ImageResource,QUrl("file:///not-a-resource.png")).isValid());
     const int previous=Theme::scalePercent();Theme::setScalePercent(125);
-    QCOMPARE(document->defaultFont().pixelSize(),Theme::font(14).pixelSize());
+    QCOMPARE(document->defaultFont().pixelSize(),Theme::font(Theme::bodyFontPixels()).pixelSize());
     Theme::setScalePercent(previous);
   }
   void runtimeMarkdownPathsAndUtf8Files(){

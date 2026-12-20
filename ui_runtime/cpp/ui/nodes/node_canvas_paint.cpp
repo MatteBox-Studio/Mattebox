@@ -1,8 +1,8 @@
-// 节点画布绘制：网格/框/连线/节点/覆盖层。
-// 颜色走 Theme 角色（明暗主题都行）；节点标题条用注册表类型色，
-// 端口用 Fusion 色（橙主输入/绿前景/蓝效果蒙版/紫参考），状态色
-// 语义固定：未算灰/运行中进度条/算完绿/脏橙/失败红/禁用变暗、
-// 选中蓝、active 黄（Fusion 式）。
+// 节点画布绘制：网格/框/连线/节点/覆盖层（v4 定稿）。
+// 整节点低饱和淡色（类别色混深底），名称居中浅色字，端口
+// 输入三角输出方块贴边、颜色分类型，平时不显端口名；状态圆点
+// 右上角，信息徽标右下；连线单段直线、与端口同色；节点
+// 上无进度（进度看软件最下方状态栏）。
 #include "node_canvas.h"
 
 #include "node_geometry.h"
@@ -11,7 +11,10 @@
 #include "../theme/mattebox_colors.h"
 #include "../theme/theme.h"
 
+#include <QElapsedTimer>
+#include <QFileInfo>
 #include <QFontMetrics>
+#include <QJsonArray>
 #include <QPainter>
 #include <QPaintEvent>
 
@@ -27,33 +30,13 @@ QColor stateColor(NodeState state)
 {
     switch (state) {
     case NodeState::Done: return QColor(0x1f, 0xaa, 0x59);
-    case NodeState::Dirty: return QColor(0xe8, 0x86, 0x1e);
-    case NodeState::Running: return Theme::accent;
-    case NodeState::Paused: return QColor(0xb0, 0x8a, 0x1e);
+    case NodeState::Dirty: return QColor(0xe8, 0xc0, 0x1e);
+    case NodeState::Running: return QColor(0x2f, 0x81, 0xf7);
+    case NodeState::Paused: return QColor(0xe8, 0xc0, 0x1e);
     case NodeState::Failed: return Theme::dangerColor();
     case NodeState::Idle: break;
     }
     return Theme::secondaryTextColor();
-}
-
-QString stateText(const NodeInstance &node)
-{
-    if (node.passThrough)
-        return QStringLiteral("直通中 · 不算");
-    switch (node.state) {
-    case NodeState::Done: return QStringLiteral("已算完");
-    case NodeState::Dirty: return QStringLiteral("需重跑");
-    case NodeState::Running:
-        return QStringLiteral("运行中 %1%").arg(qRound(node.progress));
-    case NodeState::Paused:
-        return QStringLiteral("已暂停 %1%").arg(qRound(node.progress));
-    case NodeState::Failed:
-        return node.lastError.isEmpty() ? QStringLiteral("失败")
-                                        : QStringLiteral("失败：")
-                                              + node.lastError;
-    case NodeState::Idle: break;
-    }
-    return QStringLiteral("未算");
 }
 
 } // namespace
@@ -158,53 +141,36 @@ void NodeCanvas::paintFrames(QPainter &painter) const
 
 void NodeCanvas::paintConnections(QPainter &painter) const
 {
-    const bool straight = m_model->settings().straightLines;
     for (const Connection &conn : m_model->connections()) {
         const NodeInstance *from = m_model->node(conn.fromNode);
         const NodeInstance *to = m_model->node(conn.toNode);
         if (!from || !to || !from->type() || !to->type())
             continue;
-        const QPointF start =
-            geometry::portPos(*from, conn.fromPort, false);
-        const QPointF end = geometry::portPos(*to, conn.toPort, true);
+        const QPointF start = portScenePos(*from, conn.fromPort, false);
+        const QPointF end = portScenePos(*to, conn.toPort, true);
+        // 单段直线（v4），颜色与源端口同色。
         const QPainterPath path =
-            geometry::connectionPath(start, end, conn.waypoints, straight);
+            geometry::connectionPath(start, end, conn.waypoints, true);
         const bool hovered = conn.id == m_hoverConnectionId;
         const bool selected = conn.id == m_selectedConnectionId;
         const bool insertTarget = conn.id == m_insertCandidateConnection
             || conn.id == m_placementConnectionId;
         const PortDef *outPort = from->type()->outputPort(conn.fromPort);
-        const PortDef *inPort = to->type()->inputPort(conn.toPort);
-        QColor fromColor = outPort ? outPort->color() : Theme::accent;
-        QColor toColor = inPort ? inPort->color() : Theme::accent;
-        if (from->passThrough || to->passThrough) {
-            fromColor.setAlpha(110);
-            toColor.setAlpha(110);
-        }
+        QColor color = outPort ? geometry::portVisual(*outPort, false).color
+                               : Theme::accent;
+        if (from->passThrough || to->passThrough)
+            color.setAlpha(110);
         QPen pen;
-        if (insertTarget) {
+        if (insertTarget)
             pen = QPen(QColor(0x1f, 0xaa, 0x59), 3.5 / m_zoom);
-        } else if (selected) {
+        else if (selected)
             pen = QPen(Theme::accent, 3.0 / m_zoom);
-        } else {
-            pen = QPen(Theme::connectionBrush(start, end, fromColor, toColor),
-                       (hovered ? 3.0 : 2.0) / m_zoom);
-        }
+        else
+            pen = QPen(color, (hovered ? 3.0 : 2.0) / m_zoom);
         pen.setCapStyle(Qt::RoundCap);
         painter.setPen(pen);
         painter.setBrush(Qt::NoBrush);
         painter.drawPath(path);
-        // 两端加粗端头（12 长、5.5 宽，照 WiKey）。
-        const qreal length = qMax<qreal>(1, path.length());
-        const qreal headPercent = qMin<qreal>(0.45, 12 / length);
-        QPen headPen(insertTarget ? QColor(0x1f, 0xaa, 0x59) : fromColor,
-                     5.5 / m_zoom);
-        headPen.setCapStyle(Qt::RoundCap);
-        painter.setPen(headPen);
-        painter.drawLine(start, path.pointAtPercent(headPercent));
-        headPen.setColor(insertTarget ? QColor(0x1f, 0xaa, 0x59) : toColor);
-        painter.setPen(headPen);
-        painter.drawLine(path.pointAtPercent(1 - headPercent), end);
         // 折点（Router）：小圆点，选中放大。
         for (int i = 0; i < conn.waypoints.size(); ++i) {
             const bool wpSelected = m_selectedWaypoint.first == conn.id
@@ -236,6 +202,158 @@ void NodeCanvas::paintNodes(QPainter &painter) const
         paintNode(painter, node);
 }
 
+namespace {
+
+// 整节点淡色：类别色降饱和后约 23% 混入深底，边框混 45%
+// 略深一档（Fusion 形式）。选中/悬停只亮边框，填充不加深。
+QColor blendColor(const QColor &base, const QColor &tint, qreal ratio)
+{
+    return QColor::fromRgbF(base.redF() + (tint.redF() - base.redF()) * ratio,
+                            base.greenF()
+                                + (tint.greenF() - base.greenF()) * ratio,
+                            base.blueF()
+                                + (tint.blueF() - base.blueF()) * ratio);
+}
+QColor desaturated(QColor color)
+{
+    float h = 0, s = 0, v = 0, a = 0;
+    color.getHsvF(&h, &s, &v, &a);
+    return QColor::fromHsvF(h, s * 0.55f, v, a);
+}
+
+// 右下信息徽标只放一件事，读不到真实状态不显示、不编：
+// 导入帧数 / 训练样本帧数 / 推理模型文件名 / 导出格式。
+QString badgeText(const NodeInstance &node)
+{
+    if (node.typeId == QStringLiteral("loader")) {
+        int frames = node.outputs.value(QStringLiteral("frame_count"))
+                         .toInt(-1);
+        if (frames < 0) {
+            const QJsonObject image =
+                node.outputs.value(QStringLiteral("image")).toObject();
+            frames = image.value(QStringLiteral("frame_count")).toInt(-1);
+            if (frames < 0
+                && image.value(QStringLiteral("files")).isArray())
+                frames = image.value(QStringLiteral("files"))
+                             .toArray()
+                             .size();
+        }
+        if (frames > 0)
+            return QStringLiteral("%1 帧").arg(frames);
+        return {};
+    }
+    if (node.typeId == QStringLiteral("copycatTrain")) {
+        const QJsonValue samples =
+            node.params.value(QStringLiteral("sample_frames"));
+        const int count = samples.isArray() ? samples.toArray().size() : 0;
+        if (count > 0)
+            return QStringLiteral("样本 %1 帧").arg(count);
+        return {};
+    }
+    if (node.typeId == QStringLiteral("copycatInference")) {
+        const QString file =
+            node.params.value(QStringLiteral("model_file")).toString();
+        if (!file.isEmpty())
+            return QFileInfo(file).fileName();
+        return {};
+    }
+    if (node.typeId == QStringLiteral("export")) {
+        const QString format =
+            node.params.value(QStringLiteral("format")).toString();
+        if (const NodeTypeDef *type = node.type()) {
+            if (const ParamDef *def =
+                    type->param(QStringLiteral("format"))) {
+                for (const auto &option : def->options)
+                    if (option.first == format)
+                        return option.second;
+            }
+        }
+        return format;
+    }
+    return {};
+}
+
+// 端口绘制（Fusion 方案 A 定稿）：输入等边三角边长 16，
+// 整体在节点外、尖抵边框指向内部；输出方块边长 12，整体
+// 在节点外侧、内边贴边框，不骑线。描边粗细统一，类型靠
+// 颜色区分；可选效果蒙版未连时空心。anchor = 边框锚点
+// （三角尖 / 方块内边中点）。
+void drawPortShape(QPainter &painter, const QPointF &anchor,
+                   geometry::PortSide side,
+                   const geometry::PortVisual &visual, bool connected,
+                   bool highlighted)
+{
+    const QColor fill = connected || highlighted
+        ? visual.color
+        : (visual.hollow ? Qt::transparent : Theme::surface);
+    painter.setBrush(fill);
+    painter.setPen(QPen(visual.color, geometry::kPortStrokeWidth));
+    const QPointF outward = geometry::portOutwardNormal(side);
+    const QPointF tangent(-outward.y(), outward.x());
+    QRectF bounds;
+    switch (visual.shape) {
+    case geometry::PortShape::Square: {
+        const qreal half = geometry::kOutputSquareSide / 2;
+        const QPointF centre = anchor + outward * half;
+        bounds = QRectF(centre - QPointF(half, half),
+                        QSizeF(geometry::kOutputSquareSide,
+                               geometry::kOutputSquareSide));
+        painter.drawRect(bounds);
+        break;
+    }
+    case geometry::PortShape::Triangle: {
+        const QPointF baseCentre =
+            anchor + outward * geometry::kInputTriangleHeight;
+        const QPointF halfBase =
+            tangent * (geometry::kInputTriangleSide / 2);
+        QPolygonF triangle;
+        triangle << anchor << baseCentre - halfBase
+                 << baseCentre + halfBase;
+        bounds = triangle.boundingRect();
+        painter.drawPolygon(triangle);
+        break;
+    }
+    }
+    if (highlighted)
+        PixelPaint::circleSurface(painter, bounds.adjusted(-4, -4, 4, 4),
+                                  Qt::transparent, visual.color);
+}
+
+// 端口浮名：贴端口外侧小药丸底，选中全显/拖线兼容口用。
+void drawPortLabel(QPainter &painter, const QPointF &center,
+                   geometry::PortSide side, const QString &text,
+                   qreal stagger = 0)
+{
+    painter.setFont(sceneFont(Theme::auxiliaryFontPixels()));
+    const QFontMetrics metrics(painter.font());
+    const qreal width = metrics.horizontalAdvance(text) + 12;
+    const qreal height = metrics.height() + 4;
+    QPointF topLeft;
+    switch (side) {
+    case geometry::PortSide::Left:
+        topLeft = {center.x() - 18 - stagger - width, center.y() - height / 2};
+        break;
+    case geometry::PortSide::Right:
+        topLeft = {center.x() + 18 + stagger, center.y() - height / 2};
+        break;
+    case geometry::PortSide::Top:
+        topLeft = {center.x() - width / 2, center.y() - 18 - stagger - height};
+        break;
+    case geometry::PortSide::Bottom:
+        topLeft = {center.x() - width / 2, center.y() + 18 + stagger};
+        break;
+    }
+    const QRectF pill(topLeft, QSizeF(width, height));
+    QColor fill = Theme::surface;
+    fill.setAlpha(235);
+    PixelPaint::roundedSurface(painter, pill, height / 2, fill,
+                               Theme::surfaceOutlineColor());
+    painter.setPen(Theme::text);
+    painter.drawText(pill, Qt::AlignCenter, text);
+}
+
+} // namespace
+
 void NodeCanvas::paintNode(QPainter &painter, const NodeInstance &node) const
 {
     const NodeTypeDef *type = node.type();
@@ -245,20 +363,24 @@ void NodeCanvas::paintNode(QPainter &painter, const NodeInstance &node) const
     const bool selected = m_selection.contains(node.id);
     const bool active = node.id == m_activeNodeId;
     const bool hovered = node.id == m_hoverNodeId;
+    const bool draggingWire = m_drag == DragMode::DragWire
+        || m_drag == DragMode::Rewire;
+    // 缩放分级：<60% 只留标题+状态点+端口标记（徽标不画）；
+    // 60% 起定稿外观。端口名与缩放/选中无关（2026-12-19
+    // 定）：只在悬停该端口满 1 秒时出，见下面 hoverName。
+    const bool showBadge = m_zoom >= 0.6;
     painter.save();
     if (node.passThrough)
         painter.setOpacity(0.55); // 直通变暗（Pass Through，不算）
-    // active 黄外圈（Fusion），选中蓝边。
-    if (active) {
-        painter.setPen(QPen(QColor(0xf2, 0xc0, 0x14), 3));
-        painter.setBrush(Qt::NoBrush);
-        painter.drawRoundedRect(rect.adjusted(-4, -4, 4, 4), 13, 13);
-    }
-    QColor border = Theme::border;
+    // 整节点淡色填充 + 略深边框；选中/悬停边框高亮、填充不加深。
+    const QColor category =
+        desaturated(geometry::nodeCategoryColor(*type));
+    const QColor fill = blendColor(Theme::surface, category, 0.23);
+    QColor border = blendColor(Theme::surface, category, 0.45);
     qreal borderWidth = 1.2;
     if (selected) {
         border = Theme::accent;
-        borderWidth = 2.5;
+        borderWidth = active ? 3 : 2.2;
     } else if (node.state == NodeState::Failed) {
         border = Theme::dangerColor();
         borderWidth = 2;
@@ -266,43 +388,60 @@ void NodeCanvas::paintNode(QPainter &painter, const NodeInstance &node) const
         border = Theme::accent;
         borderWidth = 1.6;
     }
-    PixelPaint::roundedSurface(painter, rect, 10, Theme::surface, border);
+    PixelPaint::roundedSurface(painter, rect, 9, fill, border);
     if (borderWidth > 1.2) {
         painter.setPen(QPen(border, borderWidth));
         painter.setBrush(Qt::NoBrush);
-        painter.drawRoundedRect(rect, 10, 10);
+        painter.drawRoundedRect(rect, 9, 9);
     }
-    // 标题条：类型色，顶部圆角、底部直角（裁剪实现）。
-    painter.save();
-    QPainterPath clip;
-    clip.addRoundedRect(rect, 10, 10);
-    painter.setClipPath(clip);
-    QColor titleColor = type->color;
-    if (Theme::dark)
-        titleColor = titleColor.darker(115);
-    painter.fillRect(QRectF(rect.topLeft(),
-                            QSizeF(rect.width(), geometry::kTitleHeight)),
-                     titleColor);
-    painter.restore();
+    // 名称水平+垂直居中，浅色字（不带类别色）。
     painter.setFont(sceneFont(Theme::bodyFontPixels(), true));
-    painter.setPen(Qt::white);
+    painter.setPen(Theme::text);
     const QFontMetrics titleMetrics(painter.font());
     const QString title = titleMetrics.elidedText(
-        node.name, Qt::ElideRight, int(rect.width()) - 52);
-    painter.drawText(
-        QRectF(rect.left() + 12, rect.top(), rect.width() - 52,
-               geometry::kTitleHeight),
-        Qt::AlignVCenter | Qt::AlignLeft, title);
-    // 查看器小圆点（标题右）：点亮=正显示在查看器。
-    const QPointF dotCenter(rect.right() - 18,
-                            rect.top() + geometry::kTitleHeight / 2);
+        node.name, Qt::ElideRight, int(rect.width()) - 56);
+    painter.drawText(rect, Qt::AlignCenter, title);
+    // 状态圆点右上角：绿已算完/黄需重跑/蓝计算中/红报错/
+    // 灰未跑，悬停出文字；节点上无进度条、无百分比。
+    // 两圆点直径 5（原 10 的一半，2026-12-19 定）。
+    const QPointF statusCenter(rect.right() - 14, rect.top() + 12);
+    const QColor status = stateColor(node.state);
+    PixelPaint::circleSurface(
+        painter, QRectF(statusCenter - QPointF(2.5, 2.5), QSizeF(5, 5)),
+        status, status);
+    // 查看器小圆点左上角：黑白显示（正在查看=白、未查看=
+    // 黑），不用黄色免与需重跑状态混淆；点击切换。
+    const QPointF viewerCenter(rect.left() + 14, rect.top() + 12);
     const bool inViewer = node.id == m_viewerNodeId;
     PixelPaint::circleSurface(
-        painter, QRectF(dotCenter - QPointF(6, 6), QSizeF(12, 12)),
-        inViewer ? QColor(0xff, 0xd6, 0x0a) : QColor(255, 255, 255, 60),
-        QColor(255, 255, 255, 200));
-    // 端口行：左入右出，名字标签在节点内侧。
-    painter.setFont(sceneFont(Theme::auxiliaryFontPixels()));
+        painter, QRectF(viewerCenter - QPointF(2.5, 2.5), QSizeF(5, 5)),
+        inViewer ? QColor(255, 255, 255) : QColor(0, 0, 0),
+        inViewer ? QColor(0, 0, 0, 180)
+                 : QColor(255, 255, 255, 160));
+    // 信息徽标右下（压底边小药丸），只放一件事。
+    if (showBadge) {
+        const QString badge = badgeText(node);
+        if (!badge.isEmpty()) {
+            painter.setFont(sceneFont(Theme::auxiliaryFontPixels()));
+            const QFontMetrics metrics(painter.font());
+            const QString text = metrics.elidedText(
+                badge, Qt::ElideLeft, int(rect.width()) - 70);
+            const qreal width = metrics.horizontalAdvance(text) + 14;
+            const qreal height = metrics.height() + 3;
+            const QRectF pill(rect.right() - width - 8,
+                              rect.bottom() - height / 2, width, height);
+            QColor pillFill = Theme::background;
+            pillFill.setAlpha(225);
+            PixelPaint::roundedSurface(painter, pill, height / 2, pillFill,
+                                       Theme::surfaceOutlineColor());
+            painter.setPen(Theme::secondaryTextColor());
+            painter.drawText(pill, Qt::AlignCenter, text);
+        }
+    }
+    // 端口：四方向排布，输入三角输出方块贴边、颜色分类型；
+    // 标记；平时不显名，拖线兼容口只高亮不出名，只有悬停
+    // 该端口满 1 秒才浮名（选中/放大都不出）。
+    const QVector<geometry::PortPlacement> layout = portLayoutOf(node);
     auto portConnected = [this, &node](const QString &portId, bool input) {
         for (const Connection &conn : m_model->connections())
             if (input ? (conn.toNode == node.id && conn.toPort == portId)
@@ -311,120 +450,42 @@ void NodeCanvas::paintNode(QPainter &painter, const NodeInstance &node) const
                 return true;
         return false;
     };
-    for (int i = 0; i < type->inputs.size(); ++i) {
-        const PortDef &port = type->inputs.at(i);
-        const QPointF center = geometry::inputPortPos(node, i);
-        const bool connected = portConnected(port.id, true);
-        const bool snap = m_wireSnap.valid() && m_wireSnap.input
-            && m_wireSnap.nodeId == node.id && m_wireSnap.portId == port.id;
-        // 悬停放大：鼠标在端口命中区内就放大一圈，给“抓得住”的反馈。
-        const bool hovered = m_hoverPort.valid() && m_hoverPort.input
+    const int total = type->inputs.size() + type->outputs.size();
+    for (int i = 0; i < total && i < layout.size(); ++i) {
+        const bool input = i < type->inputs.size();
+        const PortDef &port = input
+            ? type->inputs.at(i)
+            : type->outputs.at(i - type->inputs.size());
+        const geometry::PortPlacement placement = layout.at(i);
+        const bool connected = portConnected(port.id, input);
+        const bool snap = m_wireSnap.valid()
+            && m_wireSnap.input == input
+            && m_wireSnap.nodeId == node.id
+            && m_wireSnap.portId == port.id;
+        const bool portHovered = m_hoverPort.valid()
+            && m_hoverPort.input == input
             && m_hoverPort.nodeId == node.id
             && m_hoverPort.portId == port.id;
-        const qreal r = snap ? 10
-                             : hovered ? geometry::kPortRadius + 3
-                                       : geometry::kPortRadius;
-        const QRectF portRect(center - QPointF(r, r), QSizeF(r * 2, r * 2));
-        // 圆口单线、方口多线（multi）。
-        if (port.multi) {
-            painter.setBrush(connected ? port.color() : Theme::surface);
-            painter.setPen(QPen(port.color(), snap ? 3 : 2));
-            painter.drawRect(portRect);
-        } else {
-            PixelPaint::circleSurface(
-                painter, portRect,
-                connected ? port.color() : Theme::surface, port.color());
-            if (snap) {
-                painter.setPen(QPen(port.color(), 2));
-                painter.setBrush(Qt::NoBrush);
-                painter.drawRoundedRect(portRect.adjusted(-3, -3, 3, 3),
-                                        r + 3, r + 3);
-            }
+        const bool compatible =
+            draggingWire && wireCompatible(node.id, port.id, input);
+        // 所有端口同一尺寸（可选口不再缩小）；悬停/兼容/
+        // 吸附只加高亮圈，端口本体不放大。
+        drawPortShape(painter, placement.pos, placement.side,
+                      geometry::portVisual(port, input), connected,
+                      snap || portHovered || compatible);
+        const bool hoverName = portHovered && !draggingWire
+            && m_drag == DragMode::None && m_hoverPortNameVisible;
+        if (hoverName) {
+            const QString label = port.optional
+                ? port.name + QStringLiteral("（可选常收起）")
+                : port.name;
+            int sameSideBefore = 0;
+            for (int j = 0; j < i; ++j)
+                if (layout.at(j).side == placement.side)
+                    ++sameSideBefore;
+            drawPortLabel(painter, placement.pos, placement.side, label,
+                          (sameSideBefore % 2) * 34);
         }
-        painter.setPen(port.optional ? Theme::secondaryTextColor()
-                                     : Theme::text);
-        const QString label = port.optional
-            ? port.name + QStringLiteral("（可选）")
-            : port.name;
-        painter.drawText(
-            QRectF(rect.left() + 14, center.y() - 11, rect.width() / 2, 22),
-            Qt::AlignVCenter | Qt::AlignLeft, label);
-    }
-    for (int i = 0; i < type->outputs.size(); ++i) {
-        const PortDef &port = type->outputs.at(i);
-        const QPointF center = geometry::outputPortPos(node, i);
-        const bool connected = portConnected(port.id, false);
-        const bool snap = m_wireSnap.valid() && !m_wireSnap.input
-            && m_wireSnap.nodeId == node.id && m_wireSnap.portId == port.id;
-        const bool hovered = m_hoverPort.valid() && !m_hoverPort.input
-            && m_hoverPort.nodeId == node.id
-            && m_hoverPort.portId == port.id;
-        const qreal r = snap ? 10
-                             : hovered ? geometry::kPortRadius + 3
-                                       : geometry::kPortRadius;
-        const QRectF portRect(center - QPointF(r, r), QSizeF(r * 2, r * 2));
-        painter.setBrush(connected ? port.color() : Theme::surface);
-        painter.setPen(QPen(port.color(), snap ? 3 : 2));
-        painter.drawRect(portRect); // 输出方口（可多线）
-        painter.setPen(Theme::text);
-        painter.drawText(
-            QRectF(rect.center().x(), center.y() - 11, rect.width() / 2 - 14,
-                   22),
-            Qt::AlignVCenter | Qt::AlignRight, port.name);
-    }
-    // 底部状态条：状态点+文字，右边类型名；运行中进度条。
-    const qreal footerY = rect.bottom() - geometry::kFooterHeight;
-    painter.setPen(QPen(Theme::divider, 1));
-    painter.drawLine(QPointF(rect.left() + 10, footerY),
-                     QPointF(rect.right() - 10, footerY));
-    const QColor color = stateColor(node.state);
-    PixelPaint::circleSurface(
-        painter, QRectF(rect.left() + 11, footerY + 9, 8, 8), color, color);
-    painter.setFont(sceneFont(Theme::auxiliaryFontPixels()));
-    painter.setPen(node.state == NodeState::Failed ? Theme::dangerColor()
-                                                   : Theme::text);
-    const QFontMetrics footerMetrics(painter.font());
-    // 类型名按实际宽度占位（CorridorKey 抠像比 80px 宽，写死
-    // 80 会把左边裁掉）；状态文字用剩下的宽度，太长省略号。
-    const int typeWidth = qMin(
-        footerMetrics.horizontalAdvance(type->name),
-        qMax(40, int(rect.width()) - 62));
-    const int stateWidth = qMax(
-        30, int(rect.width()) - 25 - typeWidth - 12);
-    painter.drawText(
-        QRectF(rect.left() + 25, footerY, stateWidth,
-               geometry::kFooterHeight - 4),
-        Qt::AlignVCenter | Qt::AlignLeft,
-        footerMetrics.elidedText(stateText(node), Qt::ElideRight,
-                                 stateWidth));
-    painter.setPen(Theme::secondaryTextColor());
-    // 长类型名（CorridorKey 抠像）缩一号字塞进页脚，不省略号。
-    QFont typeFont = painter.font();
-    QFontMetrics typeMetrics(typeFont);
-    int labelSize = Theme::auxiliaryFontPixels();
-    while (labelSize > 9
-           && typeMetrics.horizontalAdvance(type->name) > typeWidth) {
-        typeFont = sceneFont(--labelSize);
-        typeMetrics = QFontMetrics(typeFont);
-    }
-    painter.setFont(typeFont);
-    painter.drawText(
-        QRectF(rect.right() - 12 - typeWidth, footerY, typeWidth,
-               geometry::kFooterHeight - 4),
-        Qt::AlignVCenter | Qt::AlignRight,
-        typeMetrics.elidedText(type->name, Qt::ElideRight, typeWidth));
-    if (node.state == NodeState::Running
-        || node.state == NodeState::Paused) {
-        const QRectF track(rect.left() + 10, rect.bottom() - 7,
-                           rect.width() - 20, 4);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(Theme::divider);
-        painter.drawRoundedRect(track, 2, 2);
-        QRectF filled = track;
-        filled.setWidth(track.width() * qBound(0.0, node.progress, 100.0)
-                        / 100.0);
-        painter.setBrush(color);
-        painter.drawRoundedRect(filled, 2, 2);
     }
     painter.restore();
     // 悬浮小面板：开始/暂停/取消（悬停或选中时出现在节点上方）。
@@ -496,16 +557,42 @@ void NodeCanvas::paintOverlays(QPainter &painter) const
         painter.setPen(QPen(Theme::accent, 1 / m_zoom));
         painter.drawRect(m_rubberBandScene.normalized());
     }
-    // 拖线临时线：蓝虚线到鼠标/吸附端口。
+    // 拖样本训练节点悬在样本推理节点上：绿框高亮落点，
+    // 松手就把训好的 latest 模型填进这个推理节点。
+    if (!m_copycatDropTarget.isEmpty()) {
+        if (const NodeInstance *node =
+                m_model->node(m_copycatDropTarget)) {
+            const QRectF rect =
+                geometry::nodeRect(*node).adjusted(-5, -5, 5, 5);
+            QColor fill(0x2e, 0xa0, 0x43);
+            fill.setAlpha(40);
+            painter.setBrush(fill);
+            painter.setPen(QPen(QColor(0x2e, 0xa0, 0x43),
+                                3 / m_zoom));
+            painter.drawRoundedRect(rect, 12, 12);
+        }
+    }
+    // 拖线临时线：单段直线虚线，颜色与源端口同色。
     if ((m_drag == DragMode::DragWire || m_drag == DragMode::Rewire)
         && m_mouseInside) {
         QPointF start;
-        bool startIsInput = false;
+        QColor wireColor(0x2f, 0x81, 0xf7);
+        auto notePortColor = [&wireColor](const NodeInstance *node,
+                                          const QString &portId,
+                                          bool input) {
+            if (!node || !node->type())
+                return;
+            const PortDef *port = input
+                ? node->type()->inputPort(portId)
+                : node->type()->outputPort(portId);
+            if (port)
+                wireColor = geometry::portVisual(*port, input).color;
+        };
         if (m_drag == DragMode::DragWire) {
             if (const NodeInstance *node = m_model->node(m_wireFrom.nodeId)) {
-                start = geometry::portPos(*node, m_wireFrom.portId,
-                                          m_wireFrom.input);
-                startIsInput = m_wireFrom.input;
+                start = portScenePos(*node, m_wireFrom.portId,
+                                     m_wireFrom.input);
+                notePortColor(node, m_wireFrom.portId, m_wireFrom.input);
             }
         } else if (const Connection *conn =
                        m_model->connection(m_rewireConnectionId)) {
@@ -515,22 +602,19 @@ void NodeCanvas::paintOverlays(QPainter &painter) const
             const QString fixedPort =
                 m_rewireFromEnd ? conn->toPort : conn->fromPort;
             if (const NodeInstance *node = m_model->node(fixedNode)) {
-                start = geometry::portPos(*node, fixedPort, m_rewireFromEnd);
-                startIsInput = m_rewireFromEnd;
+                start = portScenePos(*node, fixedPort, m_rewireFromEnd);
+                notePortColor(node, fixedPort, m_rewireFromEnd);
             }
         }
         QPointF end = m_mouseScene;
         if (m_wireSnap.valid()) {
             if (const NodeInstance *node = m_model->node(m_wireSnap.nodeId))
-                end = geometry::portPos(*node, m_wireSnap.portId,
-                                        m_wireSnap.input);
+                end = portScenePos(*node, m_wireSnap.portId,
+                                   m_wireSnap.input);
         }
-        const QPainterPath path = startIsInput
-            ? geometry::connectionPath(end, start, {},
-                                       m_model->settings().straightLines)
-            : geometry::connectionPath(start, end, {},
-                                       m_model->settings().straightLines);
-        QPen pen(QColor(0x2f, 0x81, 0xf7), 2 / m_zoom, Qt::DashLine);
+        const QPainterPath path =
+            geometry::connectionPath(start, end, {}, true);
+        QPen pen(wireColor, 2 / m_zoom, Qt::DashLine);
         pen.setCapStyle(Qt::RoundCap);
         painter.setPen(pen);
         painter.setBrush(Qt::NoBrush);
@@ -540,32 +624,24 @@ void NodeCanvas::paintOverlays(QPainter &painter) const
     if (!m_placementType.isEmpty() && m_mouseInside) {
         if (const NodeTypeDef *type = findNodeType(m_placementType)) {
             const QSizeF size = geometry::nodeSize(*type);
-            const QRectF ghost(m_mouseScene - QPointF(size.width() / 2,
-                                                      geometry::kTitleHeight / 2),
-                               size);
+            const QRectF ghost(
+                m_mouseScene - QPointF(size.width() / 2, size.height() / 2),
+                size);
             painter.save();
-            painter.setOpacity(0.75);
-            PixelPaint::roundedSurface(painter, ghost, 10, Theme::surface,
-                                       Theme::accent);
-            painter.save();
-            QPainterPath clip;
-            clip.addRoundedRect(ghost, 10, 10);
-            painter.setClipPath(clip);
-            painter.fillRect(
-                QRectF(ghost.topLeft(),
-                       QSizeF(ghost.width(), geometry::kTitleHeight)),
-                type->color);
-            painter.restore();
+            painter.setOpacity(0.8);
+            const QColor category =
+                desaturated(geometry::nodeCategoryColor(*type));
+            PixelPaint::roundedSurface(
+                painter, ghost, 9,
+                blendColor(Theme::surface, category, 0.23), Theme::accent);
             painter.setFont(sceneFont(Theme::bodyFontPixels(), true));
-            painter.setPen(Qt::white);
-            painter.drawText(ghost.adjusted(12, 0, -12, -size.height()
-                                                 + geometry::kTitleHeight),
-                             Qt::AlignVCenter | Qt::AlignLeft, type->name);
+            painter.setPen(Theme::text);
+            painter.drawText(ghost, Qt::AlignCenter, type->name);
             painter.setFont(sceneFont(Theme::auxiliaryFontPixels()));
             painter.setPen(Theme::secondaryTextColor());
             painter.drawText(
-                ghost.adjusted(12, geometry::kTitleHeight, -12, 0),
-                Qt::AlignTop | Qt::AlignLeft,
+                QRectF(ghost.left(), ghost.bottom() + 4, ghost.width(), 20),
+                Qt::AlignTop | Qt::AlignHCenter,
                 m_placementConnectionId.isEmpty()
                     ? QStringLiteral("左键落位，右键/Esc 取消")
                     : QStringLiteral("松手插入这条连线"));
@@ -578,7 +654,7 @@ void NodeCanvas::paintOverlays(QPainter &painter) const
         painter.setPen(Theme::secondaryTextColor());
         painter.drawText(visible, Qt::AlignCenter,
                          QStringLiteral("空画布：点左上「添加节点」，或右键空白处添加\n"
-                                        "Shift+Space 搜索添加节点"));
+                                        "Ctrl+Space 搜索添加节点"));
     }
 }
 

@@ -114,10 +114,15 @@ class TestLoaderNode(unittest.TestCase):
 
     def test_missing_source_file_policies(self):
         src = make_frames(os.path.join(self.tmp, "gap"), 5, skip=(2,))
-        with self.assertRaises(BridgeError) as ctx:
-            do_loader_node({"frame_dir": src,
-                            "out_dir": os.path.join(self.tmp, "o1")})
-        self.assertEqual(ctx.exception.code, "MISSING_FRAMES")
+        # 源序列内部缺号 = 稀疏样本（CopyCat 六帧 alpha 的形状）：
+        # 默认不再报错，缺帧明确无样本、不写黑帧冒充。
+        result = do_loader_node({"frame_dir": src,
+                                 "out_dir": os.path.join(self.tmp, "o1")})
+        self.assertTrue(result["sparse"])
+        self.assertEqual(result["present_frames"], [0, 1, 3, 4])
+        self.assertEqual(result["frame_count"], 5)
+        self.assertFalse(os.path.exists(
+            os.path.join(self.tmp, "o1", "frame_0002.png")))
         result = do_loader_node({
             "frame_dir": src, "out_dir": os.path.join(self.tmp, "o2"),
             "missing_frames": "hold_previous"})
@@ -278,3 +283,37 @@ class TestMergeNode(unittest.TestCase):
                 "background_pattern": os.path.join(bg, "frame_%04d.png"),
                 "foreground_pattern": os.path.join(fg2, "frame_%04d.png"),
                 "out_dir": os.path.join(tmp, "out2")})
+
+    def test_merge_window_slices_each_route_by_origin(self):
+        # 背景 origin=0、前景 origin=1：时间线 1–2 帧要切背景 1..2、
+        # 前景 0..1，不能拿背景下标去切前景（会越界或配错帧）。
+        from merge_nodes import do_merge
+        tmp = tempfile.mkdtemp(prefix="mb-merge-origin-")
+        bg = make_frames(os.path.join(tmp, "bg"), 4)
+        fg = make_frames(os.path.join(tmp, "fg"), 4)
+        result = do_merge({
+            "background_pattern": os.path.join(bg, "frame_%04d.png"),
+            "foreground_pattern": os.path.join(fg, "frame_%04d.png"),
+            "timeline_in": 1, "timeline_out": 2,
+            "input_origins": {"background": 0, "foreground": 1},
+            "out_dir": os.path.join(tmp, "out"), "node_id": "merge-3"})
+        self.assertEqual(result["frame_count"], 2)
+
+    def test_timeline_window_only_composites_range(self):
+        from merge_nodes import do_merge
+        tmp = tempfile.mkdtemp(prefix="mb-merge-range-")
+        bg = make_frames(os.path.join(tmp, "bg"), 4)
+        fg = make_frames(os.path.join(tmp, "fg"), 4)
+        result = do_merge({
+            "background_pattern": os.path.join(bg, "frame_%04d.png"),
+            "foreground_pattern": os.path.join(fg, "frame_%04d.png"),
+            "start_frame": 1, "end_frame": 2,
+            "out_dir": os.path.join(tmp, "out"), "node_id": "merge-2"})
+        self.assertEqual(result["frame_count"], 2)
+        self.assertEqual(len(result["outputs"]["image"]["files"]), 2)
+        with self.assertRaises(BridgeError):
+            do_merge({
+                "background_pattern": os.path.join(bg, "frame_%04d.png"),
+                "foreground_pattern": os.path.join(fg, "frame_%04d.png"),
+                "start_frame": 9, "end_frame": 12,
+                "out_dir": os.path.join(tmp, "out-bad")})

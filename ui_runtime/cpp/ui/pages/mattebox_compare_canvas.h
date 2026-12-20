@@ -10,6 +10,8 @@
 // 矩形换算、打点/画笔/套索/框选坐标、trimap 与当前帧预览遮罩叠加。
 
 #include "mattebox_compare_viewer.h"
+#include "mattebox_roto_brush.h"
+#include "mattebox_polygon_geometry.h"
 
 #include "../theme/pixel_paint.h"
 #include "../theme/mattebox_colors.h"
@@ -26,15 +28,20 @@
 #include <QPainterPath>
 #include <QPoint>
 #include <QPolygonF>
+#include <QSet>
 #include <QSize>
 #include <QUrl>
 #include <QWheelEvent>
+#include <algorithm>
 #include <cmath>
+#include <functional>
+#include <utility>
 
 namespace PageShared {
 
 // ---- CompareViewer 的画布（无信号，只画图 + 接鼠标，状态归 viewer 管）
-class CompareViewer::Canvas final : public QWidget {
+class CompareViewer::Canvas final : public QWidget, public RotoBrushMixin<Canvas> {
+    template <typename T> friend class RotoBrushMixin;
 public:
     explicit Canvas(CompareViewer *owner) : QWidget(owner), m_owner(owner) {
         setObjectName(QStringLiteral("compareCanvas"));
@@ -96,6 +103,96 @@ public:
     bool marqueeDrawing = false;  // 框选正在拖
     QPoint marqueeStart;          // 框选起点（原图坐标）
     QPoint marqueeCurrent;        // 框选当前点（原图坐标）
+    QPolygon polygonPoints;
+    bool polygonClosed = false;
+    int selectedPolygonPoint = -1;
+    bool draggingPolygonPoint = false;
+    bool drawingPolygonStroke = false;
+    bool polygonControlsVisible = true;
+    bool polygonAllSelected = false;
+    QSet<int> polygonSelection;
+    bool polygonMarqueeSelecting = false;
+    QPoint polygonMarqueeStart;
+    QPoint polygonMarqueeCurrent;
+    bool polygonShapeBoxVisible = false;
+    bool polygonShapeBoxDragging = false;
+    QRect polygonShapeBoxStart;
+    QPolygon polygonShapeStartPoints;
+    int polygonShapeBoxHandle = -1;
+    QPoint polygonShapeBoxStartDrag;
+    void deleteSelectedPolygonPoint() {
+        if (!polygonSelection.isEmpty()) {
+            QList<int> indices = polygonSelection.values();
+            std::sort(indices.begin(), indices.end(), std::greater<int>());
+            for (const int index : indices)
+                if (index >= 0 && index < polygonPoints.size())
+                    polygonPoints.remove(index);
+            polygonSelection.clear();
+            polygonAllSelected = false;
+            selectedPolygonPoint = -1;
+            if (polygonPoints.size() < 3) polygonClosed = false;
+            if (m_owner) emit m_owner->polygonShapeChanged(polygonPoints, polygonClosed);
+            update();
+            return;
+        }
+        if (selectedPolygonPoint < 0 || selectedPolygonPoint >= polygonPoints.size()) return;
+        polygonPoints.remove(selectedPolygonPoint);
+        polygonSelection.clear();
+        selectedPolygonPoint = -1;
+        if (polygonPoints.size() < 3) polygonClosed = false;
+        if (m_owner) emit m_owner->polygonShapeChanged(polygonPoints, polygonClosed);
+        update();
+    }
+    // 闭合 = 连接末点到首点。Polygon 蒙版本身始终按闭合轮廓填充，
+    // 所以没有“打开已闭合形状”这个状态（那会让画面和蒙版对不上）。
+    // 返回值：0 = 点不够，1 = 这次闭合了，2 = 本来就已经闭合。
+    int closePolygonShape() {
+        if (polygonPoints.size() < 3) return 0;
+        if (polygonClosed) return 2;
+        polygonClosed = true;
+        if (m_owner) emit m_owner->polygonShapeChanged(polygonPoints, true);
+        update();
+        return 1;
+    }
+    // 拖点/拖画/形状框/框选进行中：这时查看器刷新不能拿工程里的旧点
+    // 覆盖画布，否则拖到一半会被 80ms 刷新打回原形。
+    bool polygonGestureActive() const {
+        return draggingPolygonPoint || drawingPolygonStroke
+               || polygonShapeBoxDragging || polygonMarqueeSelecting;
+    }
+    void deleteAllPolygonPoints() {
+        polygonPoints.clear();
+        polygonClosed = false;
+        selectedPolygonPoint = -1;
+        polygonAllSelected = false;
+        polygonSelection.clear();
+        if (m_owner) emit m_owner->polygonShapeChanged(polygonPoints, false);
+        update();
+    }
+    int selectAllPolygonPoints() {
+        polygonAllSelected = !polygonPoints.isEmpty();
+        selectedPolygonPoint = polygonAllSelected ? 0 : -1;
+        polygonSelection.clear();
+        if (polygonAllSelected)
+            for (int i = 0; i < polygonPoints.size(); ++i)
+                polygonSelection.insert(i);
+        update();
+        return polygonAllSelected ? polygonPoints.size() : 0;
+    }
+    bool togglePolygonControls() {
+        polygonControlsVisible = !polygonControlsVisible;
+        update();
+        return polygonControlsVisible;
+    }
+    bool togglePolygonShapeBox() {
+        polygonShapeBoxVisible = !polygonShapeBoxVisible;
+        // 没有选点时开形状框 = 框住全部点，不然框画出来了却拖不动。
+        if (polygonShapeBoxVisible && polygonSelection.isEmpty()
+            && polygonPoints.size() >= 2)
+            selectAllPolygonPoints();
+        update();
+        return polygonShapeBoxVisible;
+    }
 
     // 当前缩放百分比：固定缩放就返回它；适应时按实际适应比例算
     // （没图时返回 0，缩放按钮显示“适应”）。
@@ -125,6 +222,8 @@ protected:
             painter.drawText(rect().adjusted(24, 0, -24, 0),
                              Qt::AlignCenter | Qt::TextWordWrap,
                              emptyText);
+            if (!imageSize.isEmpty())
+                drawStrokePreview(painter, polygonCanvasRect());
             return;
         }
         if (mode == CompareViewer::Dual) {
@@ -178,6 +277,8 @@ protected:
                 if (selectionEditing) {
                     drawPoints(painter, area);
                     drawStrokePreview(painter, area);
+                } else if (!polygonPoints.isEmpty()) {
+                    drawStrokePreview(painter, area);
                 }
                 // 单窗口不画 B 角标：整幅就是结果，再挂“B：图像”是
                 // 对比模式残留的标签（审计实测）。角标只在双窗口/
@@ -195,6 +296,7 @@ protected:
                     drawPill(painter, area, tr("还没有结果：先跑一遍"), true, true);
                 }
             }
+            drawRoto(this, painter, displayedRect());
             return;
         }
         if (a.isNull()) {
@@ -214,6 +316,7 @@ protected:
         drawMaskOverlay(painter, area);
         drawPoints(painter, area);
         drawStrokePreview(painter, area);
+        drawRoto(this, painter, area);
         if (showLabels) {
             drawPill(painter, area, tr("A：原片"), true);
         }
@@ -296,7 +399,9 @@ protected:
             event->accept();
             return;
         }
-        if (source.isNull() && result.isNull()) {
+        if (rotoPress(this, event)) return;
+        const bool polygonTool = toolMode >= CompareViewer::ToolPolygonClick;
+        if (source.isNull() && result.isNull() && !polygonTool && !rotoActive) {
             return;
         }
         // 对比线优先：点住两端圆手柄 = 旋转，点住线 = 沿线平移；
@@ -352,9 +457,36 @@ protected:
             // 点选模式：左键前景点、右键背景点；别的工具只认左键。
             return;
         }
-        const QRect area = displayedRect();
+        const QRect area = source.isNull() && result.isNull()
+            ? polygonCanvasRect() : displayedRect();
         if (area.isEmpty()) {
             return;
+        }
+        if (toolMode == CompareViewer::ToolPolygonModify &&
+            polygonShapeBoxVisible && !polygonSelection.isEmpty() &&
+            polygonPoints.size() >= 2) {
+            const QRect bounds = polygonBounds(area, polygonSelection);
+            const QPoint handles[] = {bounds.topLeft(), bounds.topRight(),
+                                      bounds.bottomRight(), bounds.bottomLeft()};
+            for (int i = 0; i < 4; ++i) {
+                if (QLineF(event->pos(), handles[i]).length() <= 10) {
+                    polygonShapeBoxDragging = true;
+                    polygonShapeBoxHandle = i;
+                    polygonShapeBoxStart = bounds;
+                    polygonShapeStartPoints = polygonPoints;
+                    return;
+                }
+            }
+            if (bounds.adjusted(-8, -8, 8, 8).contains(event->pos())) {
+                selectedPolygonPoint = 0;
+                draggingPolygonPoint = true;
+                polygonShapeBoxDragging = true;
+                polygonShapeBoxHandle = -1;
+                polygonShapeBoxStart = bounds;
+                polygonShapeStartPoints = polygonPoints;
+                polygonShapeBoxStartDrag = toImageCoords(event->pos(), area);
+                return;
+            }
         }
         // 点在画面外的黑边上不落点/不画：以前坐标钳到图边缘，
         // 在黑边点一下就在边缘多一个点。手形/放大镜不走这里。
@@ -374,7 +506,95 @@ protected:
             return;
         }
         const QPoint img = toImageCoords(event->pos(), area);
+        // 多边形工具要吃 Delete/退格：点一下画面就把焦点给画布。
+        if (toolMode >= CompareViewer::ToolPolygonClick
+            && toolMode != CompareViewer::ToolPolygonDone)
+            setFocus(Qt::MouseFocusReason);
         switch (toolMode) {
+        case CompareViewer::ToolPolygonClick:
+            if (polygonClosed) return;
+            if (polygonPoints.size() >= 3 &&
+                QLineF(pointPixel(polygonPoints.first(), area), event->pos()).length() <= 12) {
+                polygonClosed = true;
+                emit m_owner->polygonShapeChanged(polygonPoints, true);
+            } else {
+                polygonSelection.clear();
+                polygonAllSelected = false;
+                polygonPoints << img;
+                emit m_owner->polygonShapeChanged(polygonPoints, false);
+            }
+            update();
+            return;
+        case CompareViewer::ToolPolygonDraw:
+            if (polygonClosed) return;
+            polygonSelection.clear();
+            polygonAllSelected = false;
+            drawingPolygonStroke = true;
+            if (polygonPoints.isEmpty() ||
+                QLineF(polygonPoints.last(), img).length() >= 3)
+                polygonPoints << img;
+            update();
+            return;
+        case CompareViewer::ToolPolygonEdit: {
+            selectedPolygonPoint = hitPolygonPoint(event->pos(), area);
+            if (selectedPolygonPoint >= 0) {
+                polygonSelection = QSet<int>{selectedPolygonPoint};
+                polygonAllSelected = false;
+                draggingPolygonPoint = true;
+                setFocus(Qt::MouseFocusReason);
+                update();
+                return;
+            }
+            const int segment = hitPolygonSegment(event->pos(), area);
+            if (segment >= 0 && polygonClosed) {
+                polygonPoints.insert(segment + 1, img);
+                selectedPolygonPoint = segment + 1;
+                polygonSelection = QSet<int>{selectedPolygonPoint};
+                emit m_owner->polygonShapeChanged(polygonPoints, true);
+                update();
+            }
+            return;
+        }
+        case CompareViewer::ToolPolygonSelect:
+            selectedPolygonPoint = hitPolygonPoint(event->pos(), area);
+            if (selectedPolygonPoint >= 0) {
+                if (event->modifiers() & Qt::ControlModifier) {
+                    if (polygonSelection.contains(selectedPolygonPoint))
+                        polygonSelection.remove(selectedPolygonPoint);
+                    else
+                        polygonSelection.insert(selectedPolygonPoint);
+                } else {
+                    polygonSelection = QSet<int>{selectedPolygonPoint};
+                }
+                selectedPolygonPoint = polygonSelection.isEmpty() ? -1 :
+                    *std::min_element(polygonSelection.cbegin(), polygonSelection.cend());
+                polygonAllSelected = polygonSelection.size() == polygonPoints.size();
+            } else {
+                if (!(event->modifiers() & Qt::ControlModifier))
+                    polygonSelection.clear();
+                polygonMarqueeSelecting = true;
+                polygonMarqueeStart = event->pos();
+                polygonMarqueeCurrent = event->pos();
+                polygonAllSelected = false;
+            }
+            update();
+            return;
+        case CompareViewer::ToolPolygonModify:
+            selectedPolygonPoint = hitPolygonPoint(event->pos(), area);
+            if (selectedPolygonPoint >= 0) {
+                if (!polygonSelection.contains(selectedPolygonPoint)) {
+                    polygonSelection = QSet<int>{selectedPolygonPoint};
+                    polygonAllSelected = false;
+                }
+                polygonAllSelected = polygonSelection.size() == polygonPoints.size();
+                draggingPolygonPoint = true;
+                dragPoint = img;
+                setFocus(Qt::MouseFocusReason);
+            }
+            update();
+            return;
+        case CompareViewer::ToolPolygonDone:
+            return;
         case CompareViewer::ToolHand:
             panning = true;
             panStart = event->pos();
@@ -459,9 +679,15 @@ protected:
             return QPoint();
         }
         const QPoint p = pos - area.topLeft();
-        const int x = qBound(0, p.x() * size.width() / qMax(1, area.width()),
+        // 取整而不是截断：pointPixel 画点时是四舍五入，这里截断会让
+        // “点下去的位置”和“画出来的点”差半到一个原图像素；小画布
+        // 放大显示时（1 个原图像素 = 好几个屏幕像素）就会觉得点不中、
+        // 点回首点也闭合不了。
+        const int x = qBound(0, qRound(double(p.x()) * size.width()
+                                       / qMax(1, area.width())),
                              size.width() - 1);
-        const int y = qBound(0, p.y() * size.height() / qMax(1, area.height()),
+        const int y = qBound(0, qRound(double(p.y()) * size.height()
+                                       / qMax(1, area.height())),
                              size.height() - 1);
         return QPoint(x, y);
     }
@@ -601,18 +827,49 @@ protected:
 
     bool event(QEvent *event) override {
         // 选中提示点时由画布接收删除键。Esc 仍按全局焦点规则优先退出全屏。
-        if (event->type() == QEvent::ShortcutOverride && selectionEditing && clickable && selected >= 0) {
+        if (event->type() == QEvent::ShortcutOverride && ((selectionEditing && clickable && selected >= 0) || rotoWantsBracket(this, event))) {
             const auto *key = static_cast<QKeyEvent *>(event);
             if (key->modifiers() == Qt::NoModifier &&
                 (key->key() == Qt::Key_Delete || key->key() == Qt::Key_Backspace)) {
                 event->accept();
                 return true;
             }
+            if (rotoWantsBracket(this, event)) { event->accept(); return true; }
         }
         return QWidget::event(event);
     }
 
     void keyPressEvent(QKeyEvent *event) override {
+        if (rotoKey(this, event)) return;
+        const bool removeKey = event->key() == Qt::Key_Delete
+                               || event->key() == Qt::Key_Backspace;
+        const bool polygonEditing = toolMode == CompareViewer::ToolPolygonClick
+                                    || toolMode == CompareViewer::ToolPolygonEdit
+                                    || toolMode == CompareViewer::ToolPolygonSelect
+                                    || toolMode == CompareViewer::ToolPolygonModify;
+        if (polygonEditing && removeKey) {
+            // 绘制中（还没选中任何点）按退格 = 撤销最后一个点；
+            // 选中点后按 Delete/退格 = 删掉选中的点。
+            if (toolMode == CompareViewer::ToolPolygonClick && polygonSelection.isEmpty()
+                && selectedPolygonPoint < 0) {
+                if (!polygonPoints.isEmpty()) {
+                    polygonPoints.removeLast();
+                    if (polygonPoints.size() < 3) polygonClosed = false;
+                    if (m_owner) emit m_owner->polygonShapeChanged(polygonPoints, polygonClosed);
+                    update();
+                }
+                return;
+            }
+            deleteSelectedPolygonPoint();
+            return;
+        }
+        if (polygonEditing && event->key() == Qt::Key_Escape) {
+            polygonSelection.clear();
+            polygonAllSelected = false;
+            selectedPolygonPoint = -1;
+            update();
+            return;
+        }
         if (selectionEditing && event->matches(QKeySequence::Undo)) {
             emit m_owner->undoPointRequested();
         } else if (selectionEditing && clickable && selected >= 0 &&
@@ -624,6 +881,71 @@ protected:
     }
 
     void mouseMoveEvent(QMouseEvent *event) override {
+        if (rotoMove(this, event)) return;
+        if (polygonMarqueeSelecting && (event->buttons() & Qt::LeftButton)) {
+            polygonMarqueeCurrent = event->pos();
+            update();
+            return;
+        }
+        if (polygonShapeBoxDragging && (event->buttons() & Qt::LeftButton)) {
+            const QRect area = displayedRect();
+            if (polygonShapeBoxHandle < 0) {
+                const QPoint current = toImageCoords(event->pos(), area);
+                const QPoint delta = current - polygonShapeBoxStartDrag;
+                polygonPoints = polygonShapeStartPoints;
+                for (const int index : std::as_const(polygonSelection))
+                    if (index >= 0 && index < polygonPoints.size())
+                        polygonPoints[index] += delta;
+            } else {
+                const QPoint fixed[] = {polygonShapeBoxStart.bottomRight(),
+                    polygonShapeBoxStart.bottomLeft(), polygonShapeBoxStart.topLeft(),
+                    polygonShapeBoxStart.topRight()};
+                const QPoint dragged[] = {polygonShapeBoxStart.topLeft(),
+                    polygonShapeBoxStart.topRight(), polygonShapeBoxStart.bottomRight(),
+                    polygonShapeBoxStart.bottomLeft()};
+                const QPoint anchor = fixed[polygonShapeBoxHandle];
+                const QPoint start = dragged[polygonShapeBoxHandle];
+                const QPoint now = event->pos();
+                const int startDx = start.x() - anchor.x();
+                const int startDy = start.y() - anchor.y();
+                const double sx = startDx == 0 ? 1.0
+                    : double(now.x() - anchor.x()) / startDx;
+                const double sy = startDy == 0 ? 1.0
+                    : double(now.y() - anchor.y()) / startDy;
+                polygonPoints = polygonShapeStartPoints;
+                for (const int index : std::as_const(polygonSelection)) {
+                    if (index < 0 || index >= polygonPoints.size()) continue;
+                    const QPoint pixel = pointPixel(polygonShapeStartPoints[index], area);
+                    polygonPoints[index] = toImageCoords(QPoint(
+                        anchor.x() + qRound((pixel.x() - anchor.x()) * sx),
+                        anchor.y() + qRound((pixel.y() - anchor.y()) * sy)), area);
+                }
+            }
+            update();
+            return;
+        }
+        if (drawingPolygonStroke && (event->buttons() & Qt::LeftButton)) {
+            const QPoint img = toImageCoords(event->pos(), displayedRect());
+            if (polygonPoints.isEmpty() ||
+                QLineF(polygonPoints.last(), img).length() >= 3)
+                polygonPoints << img;
+            update();
+            return;
+        }
+        if (draggingPolygonPoint && (event->buttons() & Qt::LeftButton)) {
+            const QPoint now = toImageCoords(event->pos(), displayedRect());
+            if (polygonSelection.size() > 1) {
+                const QPoint delta = now - dragPoint;
+                for (const int index : std::as_const(polygonSelection))
+                    if (index >= 0 && index < polygonPoints.size())
+                        polygonPoints[index] += delta;
+                dragPoint = now;
+            } else if (selectedPolygonPoint >= 0 && selectedPolygonPoint < polygonPoints.size()) {
+                polygonPoints[selectedPolygonPoint] = now;
+            }
+            update();
+            return;
+        }
         if (movingPoint) {
             dragPoint = toImageCoords(event->pos(), displayedRect());
             update();
@@ -714,6 +1036,45 @@ protected:
     }
 
     void mouseReleaseEvent(QMouseEvent *event) override {
+        if (rotoRelease(this, event)) return;
+        if (polygonMarqueeSelecting && event->button() == Qt::LeftButton) {
+            polygonMarqueeCurrent = event->pos();
+            const QRect marquee(polygonMarqueeStart, polygonMarqueeCurrent);
+            const QRect area = displayedRect();
+            for (int i = 0; i < polygonPoints.size(); ++i)
+                if (marquee.normalized().contains(pointPixel(polygonPoints[i], area)))
+                    polygonSelection.insert(i);
+            selectedPolygonPoint = polygonSelection.isEmpty() ? -1 :
+                *std::min_element(polygonSelection.cbegin(), polygonSelection.cend());
+            polygonAllSelected = polygonSelection.size() == polygonPoints.size();
+            polygonMarqueeSelecting = false;
+            update();
+            return;
+        }
+        if (polygonShapeBoxDragging && event->button() == Qt::LeftButton) {
+            polygonShapeBoxDragging = false;
+            draggingPolygonPoint = false;
+            polygonShapeBoxHandle = -1;
+            emit m_owner->polygonShapeChanged(polygonPoints, polygonClosed);
+            update();
+            return;
+        }
+        if (drawingPolygonStroke && event->button() == Qt::LeftButton) {
+            drawingPolygonStroke = false;
+            if (polygonPoints.size() >= 3 &&
+                QLineF(polygonPoints.first(), polygonPoints.last()).length() <= 4) {
+                polygonPoints.removeLast();
+                polygonClosed = true;
+            }
+            emit m_owner->polygonShapeChanged(polygonPoints, polygonClosed);
+            update();
+            return;
+        }
+        if (draggingPolygonPoint && event->button() == Qt::LeftButton) {
+            draggingPolygonPoint = false;
+            emit m_owner->polygonShapeChanged(polygonPoints, polygonClosed);
+            return;
+        }
         if (movingPoint && event->button() == Qt::LeftButton) {
             movingPoint = false;
             if (clickable && (pressPoint - event->pos()).manhattanLength() > 2) {
@@ -923,6 +1284,46 @@ private:
             return QPoint(area.x() + img.x() * area.width() / size.width(),
                           area.y() + img.y() * area.height() / size.height());
         };
+        if (!polygonPoints.isEmpty() && polygonControlsVisible) {
+            QPolygonF shape;
+            for (const QPoint &point : polygonPoints) shape << QPointF(toArea(point));
+            const QColor color = Theme::foregroundPoint();
+            QPen pen(color, 2);
+            painter.save();
+            painter.setPen(pen);
+            painter.drawPolyline(shape);
+            if (polygonClosed && shape.size() >= 3) painter.drawLine(shape.last(), shape.first());
+            for (int i = 0; i < shape.size(); ++i) {
+                const QColor fill = polygonSelection.contains(i)
+                    ? Theme::primaryTextColor() : color;
+                PixelPaint::circleSurface(painter,
+                    QRectF(shape[i].x() - 5, shape[i].y() - 5, 10, 10),
+                    fill, color);
+            }
+            if (polygonShapeBoxVisible) {
+                QRect bounds = polygonBounds(area, polygonSelection);
+                bounds.adjust(-7, -7, 7, 7);
+                QPainterPath boxPath;
+                boxPath.addRect(QRectF(bounds));
+                PixelPaint::dashedPath(painter, boxPath, Qt::white, 1);
+                if (toolMode == CompareViewer::ToolPolygonModify &&
+                    !polygonSelection.isEmpty()) {
+                    for (const QPoint &handle : {bounds.topLeft(), bounds.topRight(),
+                                                   bounds.bottomRight(), bounds.bottomLeft()}) {
+                        PixelPaint::circleSurface(painter,
+                            QRectF(handle.x() - 4, handle.y() - 4, 8, 8),
+                            Qt::white, color);
+                    }
+                }
+            }
+            painter.restore();
+        }
+        if (polygonMarqueeSelecting) {
+            QPainterPath marqueePath;
+            marqueePath.addRect(QRectF(QRect(polygonMarqueeStart,
+                                              polygonMarqueeCurrent).normalized()));
+            PixelPaint::dashedPath(painter, marqueePath, Qt::white, 1);
+        }
         // 套索预览线是虚线：虚线画笔配方只在 PixelPaint 里，页面只传路径。
         if (lassoDrawing && lassoStroke.size() >= 2) {
             QPolygon poly;
@@ -1014,7 +1415,23 @@ private:
             return displayRectIn(
                 QRect(0, 0, width() / 2 - gap / 2, height()), source);
         }
+        if (source.isNull() && result.isNull())
+            return polygonCanvasRect();
         return displayRect(!source.isNull() ? source : result);
+    }
+    QRect polygonCanvasRect() const {
+        if (imageSize.isEmpty() || rect().isEmpty()) return {};
+        QSize shown;
+        if (zoomPercent > 0) {
+            shown = QSize(imageSize.width() * zoomPercent / 100,
+                          imageSize.height() * zoomPercent / 100);
+        } else {
+            shown = imageSize.scaled(size(), Qt::KeepAspectRatio);
+        }
+        if (shown.isEmpty()) return {};
+        return QRect(rect().center().x() - shown.width() / 2 + panOffset.x(),
+                     rect().center().y() - shown.height() / 2 + panOffset.y(),
+                     shown.width(), shown.height());
     }
     QSize effectiveImageSize() const {
         if (!imageSize.isEmpty()) {
@@ -1023,9 +1440,11 @@ private:
         return !source.isNull() ? source.size() : result.size();
     }
     QPoint pointPixel(const QPoint &pt, const QRect &area) const {
-        const QSize size = effectiveImageSize();
-        return area.topLeft() + QPoint(qRound(pt.x() * double(area.width()) / qMax(1, size.width())),
-                                      qRound(pt.y() * double(area.height()) / qMax(1, size.height())));
+        return PolygonGeometry::toPixel(pt, effectiveImageSize(), area);
+    }
+    QRect polygonBounds(const QRect &area, const QSet<int> &selection) const {
+        return PolygonGeometry::bounds(polygonPoints, selection,
+                                       effectiveImageSize(), area);
     }
     int hitPoint(const QPoint &pos, const QRect &area) const {
         // 从最上层向下找最近的点。同一屏幕位置重复单击，依次选中被盖住的点。
@@ -1045,6 +1464,14 @@ private:
             }
         }
         return hit;
+    }
+    int hitPolygonPoint(const QPoint &pos, const QRect &area) const {
+        return PolygonGeometry::hitPoint(polygonPoints, pos,
+                                         effectiveImageSize(), area);
+    }
+    int hitPolygonSegment(const QPoint &pos, const QRect &area) const {
+        return PolygonGeometry::hitSegment(polygonPoints, polygonClosed, pos,
+                                           effectiveImageSize(), area);
     }
     void drawPoints(QPainter &painter, const QRect &area) {
         const QSize size = effectiveImageSize();

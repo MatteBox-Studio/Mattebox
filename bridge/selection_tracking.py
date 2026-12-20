@@ -124,6 +124,23 @@ def track(params, count, run):
     step = params.get('track_step', False)
     lo = start if direction == 'forward' else max(0, start - 1) if step else 0
     hi = start if direction == 'backward' else min(count - 1, start + 1) if step else count - 1
+    # 时间线入/出点：只在范围内跟踪，别整段素材都跑（CC 2026-12-16）。
+    # start_frame/end_frame 是相对输入帧列表的下标，和素材帧号同口径。
+    window_lo = _as_int(params, 'start_frame', 0, 0, count - 1, '入点帧')
+    window_hi = _as_int(params, 'end_frame', count - 1, 0, count - 1, '出点帧')
+    if window_hi < window_lo:
+        raise BridgeError(
+            'PARAM_INVALID',
+            '时间线入点/出点没有交集：入点第 %d 帧、出点第 %d 帧。'
+            '把入点/出点调到素材范围内再跟踪。' % (window_lo, window_hi))
+    if not window_lo <= start <= window_hi:
+        raise BridgeError(
+            'PARAM_INVALID',
+            '打点帧（第 %d 帧）不在时间线入点/出点范围（第 %d–%d 帧）内：'
+            '把播放头移到范围内再打点/跟踪，或调整入点、出点。'
+            % (start, window_lo, window_hi))
+    lo = max(lo, window_lo)
+    hi = min(hi, window_hi)
     prompts = params['prompts']
     old = _previous(params)
     objects = sorted({p['obj_id'] for p in prompts})
@@ -133,7 +150,14 @@ def track(params, count, run):
     root = Path(params['out_dir'])
     root.mkdir(parents=True, exist_ok=True)
     folder = tempfile.mkdtemp(prefix='track-', dir=root)
-    payload = dict(params, out_dir=folder, track_bounds=[lo, hi], seed_masks=seed_masks)
+    # 传给 SAM2 的条件提示也限制在时间线窗口内，范围外保存的旧提示不
+    # 参与本次推理；打点起始帧已在上面验证必须位于窗口内。
+    window_prompts = [p for p in prompts
+                      if window_lo <= p['frame'] <= window_hi]
+    window_seeds = [p for p in seed_masks
+                    if window_lo <= p['frame'] <= window_hi]
+    payload = dict(params, out_dir=folder, track_bounds=[lo, hi],
+                   prompts=window_prompts, seed_masks=window_seeds)
     payload.pop('previous_track', None)
     payload['base_track'] = base_track(params, seed_masks)
     if payload['base_track']:
@@ -168,14 +192,32 @@ def track(params, count, run):
     if stopped:
         pending.update(available.intersection(range(lo, hi + 1)))
     pending.difference_update(done)
-    complete = len(available) == count and not pending and not stopped
-    files = [str(_mask(folder, f)) for f in range(count)] if complete else []
-    outputs = build_outputs(params['node_id'], folder, {'mask': files})
-    outputs['frame_count'] = count
+    # 完整性只看时间线入/出点这一段（lo/hi 是这次传播走的区间，
+    # 断点续跟时会比窗口小）：范围外的旧帧不参与发布，也不挡完整。
+    window = range(window_lo, window_hi + 1)
+    window_pending = pending.intersection(window)
+    complete = all(f in available for f in window) \
+        and not window_pending and not stopped
+    files = []
+    publish_dir = folder
+    if complete:
+        # 发布给下游的 mask 从 0 重新编号：输出 origin 记的是这一段
+        # 第一帧的全局帧号，下游按“全局帧 - origin”取下标，和抠像/
+        # 调色/合成节点一套口径。内部跟踪目录仍按绝对帧号存（断点
+        # 续跟/补点都靠它），这里硬链接一份发布用，不改内部文件。
+        publish_dir = os.path.join(folder, 'publish')
+        os.makedirs(publish_dir, exist_ok=True)
+        for offset, f in enumerate(window):
+            path = _mask(publish_dir, offset)
+            _reuse(_mask(folder, f), path)
+            files.append(str(path))
+    outputs = build_outputs(params['node_id'], publish_dir, {'mask': files})
+    outputs['frame_count'] = len(files)
     outputs['tracking'] = dict(dir=folder, frames=sorted(available), objects=objects,
-                               source=_identity(params), prompts=prompts, stopped=bool(stopped),
+                                source=_identity(params), prompts=prompts, stopped=bool(stopped),
                                pending=sorted(pending), settings=_settings(params),
-                               additions=[s for s in seed_masks if s.get('add_points')])
+                                additions=[s for s in window_seeds
+                                           if s.get('add_points')])
     if stopped:
         _set_partial(outputs=outputs)
         raise stopped

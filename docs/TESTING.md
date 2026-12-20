@@ -19,14 +19,14 @@
 - [ ] C++ 编译通过（Qt 6.11 MSVC 2022，`dev\tools\build_windows.cmd`）
 - [ ] 打包成功（`dev\tools\package_windows.cmd`，dist/ 里只有启动器 + runtime/）
 - [ ] 软件能打开，节点流程默认图连好，窗口菜单模板演示能打开/关回
-- [ ] 模型管理：列表 19 个模型都有，版本在各节点模型下拉里选，下国外的 sam2 tiny 能下完，
+- [ ] 模型管理：列表 23 个模型都有，版本在各节点模型下拉里选，下国外的 sam2 tiny 能下完，
       断点续传能用，大小校验能用（EfficientTAM / BiRefNet / CorridorKey 绿蓝另有 SHA256）
 - [ ] 导入：拖一段 5-10 秒 1080p 视频，第一帧预览出来，信息对得上
 - [ ] 粗选：点一下人，开始跟踪，全片 mask 出来，跟丢能补点
 - [ ] 抠像：MatAnyone 2 跑完，前景 + alpha 都有，头发边缘没明显闪烁
 - [ ] CorridorKey：绿幕素材 + 粗选 mask 跑完，前景已去溢色、Alpha 已去
       小岛；蓝幕换蓝幕模型再跑一遍；推理尺寸 2048 显存够不够、速度如何
-- [ ] 精修：选一帧有问题的，ViTMatte 修完 alpha 变好了，撤销能还原
+- [ ] 精修：选一帧有问题的，ViTMatte / MEMatte / BiRefNet 系修完 alpha 变好了，撤销能还原
 - [ ] 导出：PNG 序列、EXR 序列（ZIP 和 PIZ 各一）、ProRes 4444 都能导出，
       Nuke / Resolve 里能正常合成
 - [ ] 5060 Ti 推理速度：1080p 一段 5 秒大概多久、显存占多少

@@ -65,7 +65,7 @@ void ReleaseNotesView::renderSections() {
         return formatter->html(body,Theme::scaleFactor(),true);
     };
     QString html=QStringLiteral("<html><body style='color:%1;font-size:%2px;'>")
-        .arg(Theme::text.name()).arg(Theme::dp(14));
+        .arg(Theme::text.name()).arg(Theme::dp(Theme::bodyFontPixels()));
     if(!m_fallback.isEmpty())html+=bodyHtml(m_fallback);
     static const QRegularExpression date(QStringLiteral("^(.*?)\\s*(\\([^)]*\\))\\s*$"));
     for(int index=0;index<m_sections.size();++index) {

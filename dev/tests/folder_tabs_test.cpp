@@ -1522,7 +1522,7 @@ private slots:
     void titleStatusKeepsItsFullWidthAndFourUnitTrailingGap(){
         TemplateWindow window;window.resize(1100,700);window.show();QVERIFY(QTest::qWaitForWindowExposed(&window));
         auto *status=window.findChild<TitleStatus *>();QVERIFY(status);QCOMPARE(status->minimumSizeHint().width(),status->sizeHint().width());
-        QCOMPARE(status->sizeHint().width(),QFontMetrics(Theme::font(13)).horizontalAdvance(status->text()));
+        QCOMPARE(status->sizeHint().width(),QFontMetrics(Theme::font(Theme::bodyFontPixels())).horizontalAdvance(status->text()));
         auto *palette=window.titleBar()->paletteButton;QVERIFY(palette->isVisible());
         QTRY_COMPARE(palette->x()-(status->x()+status->width()),Theme::dp(4));QVERIFY(status->width()>=status->sizeHint().width());
         auto *title=window.titleBar();

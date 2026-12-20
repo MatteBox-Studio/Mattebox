@@ -244,6 +244,31 @@ def preview(params):
             _PREVIEW_TIMEOUT, "当前帧预览")
 
 
+def roto(params):
+    """Roto 画笔当前帧预览：常驻会话 + 按帧特征缓存，返回编码/解码耗时。"""
+    with _lock:
+        def phase(name):
+            if params.get('node_id'):
+                _emit({'event': 'previewPhase', 'data': {
+                    'node_id': params['node_id'],
+                    'frame': params['frame_idx'], 'phase': name}})
+        if _session is None or _session._closed or _session.key != _params_key(params):
+            phase('loading')
+        session = _start(params)
+        phase('computing')
+        return session.request(
+            {"cmd": "roto",
+             "frame_idx": params.get("frame_idx", 0),
+             "obj_id": params.get("obj_id", 1),
+             "points": params.get("points") or [],
+             "labels": params.get("labels") or [],
+             "threshold": params.get("threshold", 0.0),
+             "fill_hole": params.get("fill_hole", True),
+             "precision": params.get("precision") or "bfloat16",
+             "mask_path": params["mask_path"]},
+            _PREVIEW_TIMEOUT, "Roto 画笔预览")
+
+
 def release():
     """把模型和帧放掉（整段跟踪前让出显存/内存），进程留着下次重载。"""
     global _session

@@ -20,6 +20,7 @@
 #include "../controls/app_dialog.h"
 #include <QFileInfo>
 #include <QJsonArray>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QShortcut>
 #include <QUrl>
@@ -100,6 +101,36 @@ void NodeWorkspace::setupToolsForNode(const NodeInstance *node)
                  QStringLiteral("清空所有目标的点、框和跟踪结果，可撤销。"), QString(),
                  true, false),
         };
+    } else if (type == QStringLiteral("polygon")) {
+        tools = {
+            tool("polygon-click", "lasso", QStringLiteral("Click：绘制顶点"),
+                 QStringLiteral("逐次单击添加顶点；点回第一个顶点闭合。")),
+            tool("polygon-draw", "paintbrush", QStringLiteral("Draw Append：拖画"),
+                 QStringLiteral("按住左键沿轮廓拖动，松开完成自由绘制。")),
+            tool("polygon-edit", "circle-plus", QStringLiteral("插入并修改"),
+                 QStringLiteral("拖动顶点调整；单击闭合边线插入顶点。")),
+            tool("polygon-modify", "hand", QStringLiteral("Modify Only：只修改"),
+                 QStringLiteral("只拖动已有顶点，不会插入新点；多点选中时拖一个点整组移动。")),
+            tool("polygon-select", "point", QStringLiteral("选择顶点"),
+                 QStringLiteral("单击选中顶点；Ctrl 加选/减选，空白处拖框选多个点；选中后按 Delete 删除。")),
+            tool("polygon-done", "lock", QStringLiteral("Done：锁定形状"),
+                 QStringLiteral("结束绘制并锁定，防止误改。")),
+            tool("polygon-close", "check", QStringLiteral("闭合形状"),
+                 QStringLiteral("连接末点与首点；至少需要 3 个顶点。"), QString(), true, false),
+            tool("polygon-select-all", "frames", QStringLiteral("全选顶点"),
+                 QStringLiteral("选择全部顶点，之后可整体移动。"), QString(), true, false),
+            tool("polygon-box", "marquee", QStringLiteral("形状框"),
+                 QStringLiteral("显示选中点的外接框（没选点时框住全部点）；"
+                                "在“Modify Only”里拖角点缩放、拖框内整体移动。"), QString(), true, false),
+            tool("polygon-controls", "eye", QStringLiteral("显示/隐藏控制点"),
+                 QStringLiteral("切换轮廓线和顶点控制点显示；隐藏后仍可点选和拖动。"), QString(), true, false),
+            tool("polygon-reduce", "circle-minus", QStringLiteral("减少控制点"),
+                 QStringLiteral("按 2 像素垂距容差去掉近似直线上的多余顶点。"), QString(), true, false),
+            tool("polygon-delete", "trash", QStringLiteral("删除选中顶点"),
+                 QStringLiteral("选中顶点后删除。"), QString(), true, false),
+            tool("polygon-delete-all", "x", QStringLiteral("删除全部顶点"),
+                 QStringLiteral("清空当前 Polygon 形状。"), QString(), true, false),
+        };
     } else if (type == QStringLiteral("matte")) {
         tools = {
             tool("brush", "paintbrush", QStringLiteral("画笔"),
@@ -148,6 +179,46 @@ void NodeWorkspace::setupToolsForNode(const NodeInstance *node)
                                 "用精修版，没修过的仍用原版。"),
                  QString(), true, false),
         };
+    } else if (type == QStringLiteral("rotoBrush")) {
+        tools = {
+            tool("roto-fg", "paintbrush", QStringLiteral("前景笔"),
+                 QStringLiteral("在主体内部按住左键画绿色前景笔，松手立即出当前帧分割轮廓；"
+                                "按住 Alt 临时切背景笔。Ctrl+上下拖动或按 [ ] 调笔刷大小。"),
+                 QStringLiteral("B")),
+            tool("roto-bg", "eraser", QStringLiteral("背景笔"),
+                 QStringLiteral("按住左键画红色背景笔，剔除误选区域（也可在任何笔刷下按 Alt+左键）。"),
+                 QStringLiteral("E")),
+            tool("roto-refine", "heal", QStringLiteral("精修笔"),
+                 QStringLiteral("沿头发等半透明边缘画一笔标记精修区域：随所属传播段带到每一帧，"
+                                "按每帧轮廓边缘生成 trimap 灰带交 ViTMatte 出软 alpha。"
+                                "Alt+左键擦精修区域，不必删整笔。"),
+                 QStringLiteral("J")),
+            tool("roto-strokes", "eye", QStringLiteral("笔触显隐"),
+                 QStringLiteral("显示/隐藏笔触（H）：检查轮廓时不遮画面；"
+                                "预览出图后笔触自动变淡，选中笔高亮。"),
+                 QStringLiteral("H"), true, false),
+            tool("roto-contour", "lasso", QStringLiteral("轮廓视图"),
+                 QStringLiteral("alpha=0.5 等值线红线叠原图，边缘贴合一眼可判；再点关闭。"),
+                 QString(), true, false),
+            tool("roto-dim", "trimap", QStringLiteral("背景压暗"),
+                 QStringLiteral("前景保持原样、背景压暗，检查漏选/误选；再点关闭。"),
+                 QString(), true, false),
+            tool("roto-freeze", "pin", QStringLiteral("冻结整段"),
+                 QStringLiteral("只锁基础 alpha（传播+精修）到磁盘；Feather/对比/边缘偏移/"
+                                "减抖/去溢色冻结后可直接调、实时生效不重传播。"
+                                "改笔触或分割参数才失效。"),
+                 QString(), true, false),
+            tool("roto-unfreeze", "rotate-ccw", QStringLiteral("解冻"),
+                 QStringLiteral("清掉磁盘冻结缓存，播放/导出改读节点自己的输出帧。"),
+                 QString(), true, false),
+            tool("roto-clear", "trash", QStringLiteral("清除笔触"),
+                 QStringLiteral("清空这个节点的全部笔触（可撤销 Ctrl+Z）。"),
+                 QString(), true, false),
+            tool("hand", "hand", QStringLiteral("手形"),
+                 QStringLiteral("拖动平移画面（只在固定缩放时有效）。")),
+            tool("zoom", "zoom", QStringLiteral("放大镜"),
+                 QStringLiteral("左键放大一档，右键缩小一档。")),
+        };
     } else if (type == QStringLiteral("export")) {
         tools = {
             tool("hand", "hand", QStringLiteral("手形"),
@@ -185,6 +256,18 @@ void NodeWorkspace::onToolChanged(const QString &id)
         m_viewer->setPointForeground(false);
     } else if (id == QStringLiteral("marquee")) {
         m_viewer->setToolMode(Viewer::ToolMarquee);
+    } else if (id == QStringLiteral("polygon-click")) {
+        m_viewer->setToolMode(Viewer::ToolPolygonClick);
+    } else if (id == QStringLiteral("polygon-draw")) {
+        m_viewer->setToolMode(Viewer::ToolPolygonDraw);
+    } else if (id == QStringLiteral("polygon-edit")) {
+        m_viewer->setToolMode(Viewer::ToolPolygonEdit);
+    } else if (id == QStringLiteral("polygon-modify")) {
+        m_viewer->setToolMode(Viewer::ToolPolygonModify);
+    } else if (id == QStringLiteral("polygon-select")) {
+        m_viewer->setToolMode(Viewer::ToolPolygonSelect);
+    } else if (id == QStringLiteral("polygon-done")) {
+        m_viewer->setToolMode(Viewer::ToolPolygonDone);
     } else if (id == QStringLiteral("lasso")) {
         m_viewer->setToolMode(Viewer::ToolLasso);
     } else if (id == QStringLiteral("brush")) {
@@ -199,7 +282,40 @@ void NodeWorkspace::onToolChanged(const QString &id)
         m_viewer->setToolMode(Viewer::ToolHand);
     } else if (id == QStringLiteral("zoom")) {
         m_viewer->setToolMode(Viewer::ToolZoom);
+    } else if (id == QStringLiteral("roto-fg")) {
+        m_viewer->setToolMode(Viewer::ToolRotoFg);
+    } else if (id == QStringLiteral("roto-bg")) {
+        m_viewer->setToolMode(Viewer::ToolRotoBg);
+    } else if (id == QStringLiteral("roto-refine")) {
+        m_viewer->setToolMode(Viewer::ToolRotoRefine);
     }
+    updateRotoToolShortcuts();
+    const NodeInstance *node = m_model.node(m_selectedNodeId);
+    if (node && node->typeId == QStringLiteral("rotoBrush")
+        && (id == QStringLiteral("roto-fg")
+            || id == QStringLiteral("roto-bg")
+            || id == QStringLiteral("roto-refine"))) {
+        showStatus(QStringLiteral(
+            "Roto 画笔：左键前景、Alt 背景（精修工具 Alt 擦精修）；"
+            "[ ] 恒调笔刷大小，左右方向键逐帧，H 笔触显隐。"));
+    }
+}
+
+void NodeWorkspace::updateRotoToolShortcuts()
+{
+    const NodeInstance *node = m_model.node(m_selectedNodeId);
+    const int mode = m_viewer->toolMode();
+    const bool rotoTool = node
+        && node->typeId == QStringLiteral("rotoBrush")
+        && (mode == PageShared::CompareViewer::ToolRotoFg
+            || mode == PageShared::CompareViewer::ToolRotoBg
+            || mode == PageShared::CompareViewer::ToolRotoRefine);
+    // [] 双义消解：Roto 工具激活时标尺 [] 逐帧禁用、工作区
+    // [] 调笔刷启用，焦点在哪都一样；逐帧走左右方向键。
+    m_timeline->setBracketFrameStepEnabled(!rotoTool);
+    // [] / H 本体走 QApplication 事件过滤（见 eventFilter 按
+    // key/text 双判），不用 QShortcut：合成/特殊键盘布局下
+    // QShortcut 匹配会串键，事件过滤所见即所得。
 }
 
 bool NodeWorkspace::guardRunning(const QString &action)
@@ -261,6 +377,51 @@ void NodeWorkspace::onToolActivated(const QString &id)
     if (kMutatingTools.contains(id)
         && guardRunning(QStringLiteral("改这个节点")))
         return;
+    if (id.startsWith(QStringLiteral("roto-"))) {
+        handleRotoToolAction(id);
+        return;
+    }
+    // Polygon 的动作按钮（不可勾选，只发 toolActivated，不走 onToolChanged）：
+    // 以前挂错在 onToolChanged 上，点完一点反应都没有。
+    if (id.startsWith(QStringLiteral("polygon-"))) {
+        if (guardRunning(QStringLiteral("编辑多边形蒙版")))
+            return;
+        if (id == QStringLiteral("polygon-close")) {
+            const int closed = m_viewer->closePolygonShape();
+            if (closed == 1)
+                showStatus(QStringLiteral("多边形已闭合。"));
+            else if (closed == 2)
+                showStatus(QStringLiteral("多边形已经是闭合的。"));
+            else
+                showStatus(QStringLiteral("闭合需要至少 3 个顶点。"), true);
+        } else if (id == QStringLiteral("polygon-select-all")) {
+            const int count = m_viewer->selectAllPolygonPoints();
+            showStatus(count > 0
+                           ? QStringLiteral("已全选 %1 个顶点。").arg(count)
+                           : QStringLiteral("还没有顶点可选。"),
+                       count == 0);
+        } else if (id == QStringLiteral("polygon-box")) {
+            const bool shown = m_viewer->togglePolygonShapeBox();
+            showStatus(shown
+                           ? QStringLiteral("形状框已显示：切到“Modify Only”拖角点缩放、拖框内移动。")
+                           : QStringLiteral("形状框已隐藏。"));
+        } else if (id == QStringLiteral("polygon-controls")) {
+            const bool shown = m_viewer->togglePolygonControls();
+            showStatus(shown ? QStringLiteral("已显示轮廓和控制点。")
+                             : QStringLiteral("已隐藏轮廓控制点（仍可点选和拖动顶点）。"));
+        } else if (id == QStringLiteral("polygon-reduce")) {
+            const int count = m_viewer->reducePolygonPoints();
+            showStatus(count > 0
+                           ? QStringLiteral("已减少到 %1 个顶点。").arg(count)
+                           : QStringLiteral("没有可减少的顶点（至少 4 个点，且多余点都在 2 像素容差内才会删）。"));
+        } else if (id == QStringLiteral("polygon-delete")) {
+            // Delete 键和工具按钮共用画布选中的顶点，结果提示由形状变化回写。
+            m_viewer->deleteSelectedPolygonPoint();
+        } else if (id == QStringLiteral("polygon-delete-all")) {
+            m_viewer->deleteAllPolygonPoints();
+        }
+        return;
+    }
     // 运行控制只在节点悬浮小面板（开始/暂停/取消）和 Ctrl+R，
     // 工具栏不再重复放运行按钮（CC 不许重复入口）。
     if (id == QStringLiteral("import-video")) {
@@ -461,6 +622,49 @@ void NodeWorkspace::onPointMoved(int pointIndex, const QPoint &to)
     m_paramPanel->refresh();
     emit graphEdited();
     refreshViewer();
+    schedulePointPreview();
+}
+
+void NodeWorkspace::restoreSelectMaskOverlay()
+{
+    const NodeInstance *node = m_model.node(m_viewerNodeId);
+    if (!node || node->typeId != QStringLiteral("select")
+        || m_selectedNodeId != node->id)
+        return;
+    if (m_timeline->isPlaying())
+        return; // 播放中不逐帧算 SAM；停下后 planNodePreview 再触发
+    // 原片视图只在蒙版叠加开着时需要遮罩；前景/Alpha 本来就要。
+    if (m_viewer->viewMode() == 0 && !m_viewer->maskTintEnabled())
+        return;
+    const int frame = m_timeline->localFrame();
+    if (frame < 0 || frame >= m_timeline->totalFrames())
+        return;
+    if (m_previewFrame == frame && !m_previewMask.isNull())
+        return; // 当前帧预览遮罩还在，refreshViewer 已在画
+    // 已有正式结果蒙版能画就不无谓重算（与 refreshViewer 同口径）。
+    QString formal;
+    if (m_runner->runningNodeId() == node->id)
+        formal = m_liveMasks.value(frame);
+    const auto track = currentTrack(*node);
+    if (formal.isEmpty()
+        && track.value(QStringLiteral("frames")).toArray().contains(frame))
+        formal = QDir(track.value(QStringLiteral("dir")).toString())
+                     .filePath(PageShared::frameFileName(
+                         QStringLiteral("mask_%04d.png"), frame));
+    if (formal.isEmpty() && !node->outputs.contains("tracking")) {
+        const QStringList files = routeFiles(*node, QStringLiteral("mask"));
+        if (!files.isEmpty())
+            formal = files.at(qBound(0, frame, int(files.size()) - 1));
+    }
+    QVector<PromptFrame> prompts = activePrompts(node->params);
+    const bool hasPrompt = promptIndex(prompts, frame, node->params) >= 0;
+    if (!formal.isEmpty() && QFileInfo::exists(formal)
+        && (node->state == NodeState::Done || !hasPrompt))
+        return; // 正式结果直接画；改过提示才走下面的预览重算
+    if (!hasPrompt)
+        return; // 这帧没提示点又没结果：不贴旧遮罩，也不空算
+    if (!node->params.value(QStringLiteral("preview_on_click")).toBool(true))
+        return;
     schedulePointPreview();
 }
 
@@ -669,7 +873,7 @@ void NodeWorkspace::setChannel(int channel)
 void NodeWorkspace::installShortcuts()
 {
     // Fusion 查看器快捷键（键位走登记表，设置里改了这里跟着变）。
-    // 节点画布自己的键（Ctrl+C/X/V/Z/Y、Delete、Shift+Space 等）
+    // 节点画布自己的键（Ctrl+C/X/V/Z/Y、Delete、Ctrl+Space 等）
     // 在画布聚焦时由画布处理，这里不重复注册，免得 ambiguous。
     auto add = [this](const char *id, bool alt, auto slot) {
         auto *shortcut = MatteboxShortcuts::makeShortcut(
@@ -694,10 +898,12 @@ void NodeWorkspace::installShortcuts()
     add("channel_a", false, [this] { setChannel(4); });
     add("channel_c", false, [this] { setChannel(0); });
     add("channel_m", false, [this] { setChannel(4); });
-    // B：精修/抠像节点是画笔，别的节点是看蓝色通道（老五页分工）。
+    // B：精修/抠像节点是画笔，Roto 是前景笔，别的节点是看蓝色通道。
     add("brush", false, [this] {
         const NodeInstance *node = m_model.node(m_selectedNodeId);
-        if (node && (node->typeId == QStringLiteral("refine")
+        if (node && node->typeId == QStringLiteral("rotoBrush"))
+            m_viewer->setCurrentTool(QStringLiteral("roto-fg"));
+        else if (node && (node->typeId == QStringLiteral("refine")
                      || node->typeId == QStringLiteral("matte")))
             m_viewer->setCurrentTool(QStringLiteral("brush"));
         else
@@ -705,7 +911,9 @@ void NodeWorkspace::installShortcuts()
     });
     add("eraser", false, [this] {
         const NodeInstance *node = m_model.node(m_selectedNodeId);
-        if (node && (node->typeId == QStringLiteral("refine")
+        if (node && node->typeId == QStringLiteral("rotoBrush"))
+            m_viewer->setCurrentTool(QStringLiteral("roto-bg"));
+        else if (node && (node->typeId == QStringLiteral("refine")
                      || node->typeId == QStringLiteral("matte")))
             m_viewer->setCurrentTool(QStringLiteral("eraser"));
     });
@@ -731,6 +939,53 @@ void NodeWorkspace::installShortcuts()
     add("zoom_in", true, [zoomStep] { zoomStep(1); });
     add("zoom_out", false, [zoomStep] { zoomStep(-1); });
     add("zoom_out", true, [zoomStep] { zoomStep(-1); });
+    // Roto 专用键（[] 调笔刷、H 笔触显隐）：装到 qApp 的
+    // 事件过滤里按 key/text 双判，焦点在参数栏也一样；
+    // 输入框打字时不触发（eventFilter 内护）。
+    qApp->installEventFilter(this);
+    updateRotoToolShortcuts();
+}
+
+bool NodeWorkspace::handleRotoKeyEvent(QKeyEvent *key)
+{
+    // Roto 专用键：[] 恒调笔刷、H 笔触显隐，焦点在哪都一样
+    // （参数栏聚焦不再跳帧，逐帧走左右方向键）。按 key 与
+    // text 双判，合成输入/特殊布局也认；输入框打字不触发。
+    if (!key || (key->modifiers()
+            & (Qt::ControlModifier | Qt::AltModifier
+               | Qt::MetaModifier)) || typingInInput())
+        return false;
+    const NodeInstance *node = m_model.node(m_selectedNodeId);
+    if (!node || node->typeId != QStringLiteral("rotoBrush")
+        || !m_viewer)
+        return false;
+    const int mode = m_viewer->toolMode();
+    const bool rotoTool =
+        mode == PageShared::CompareViewer::ToolRotoFg
+        || mode == PageShared::CompareViewer::ToolRotoBg
+        || mode == PageShared::CompareViewer::ToolRotoRefine;
+    const QString text = key->text();
+    if (rotoTool
+        && (key->key() == Qt::Key_BracketLeft
+            || key->key() == Qt::Key_BracketRight
+            || text == QStringLiteral("[")
+            || text == QStringLiteral("]"))) {
+        const int delta = (key->key() == Qt::Key_BracketLeft
+                           || text == QStringLiteral("["))
+            ? -1 : 1;
+        const int radius = qBound(
+            1, m_viewer->brushRadius() + delta, 200);
+        m_viewer->setBrushRadius(radius);
+        onRotoBrushRadiusChanged(radius);
+        return true;
+    }
+    if (key->key() == Qt::Key_H
+        || text == QStringLiteral("h")
+        || text == QStringLiteral("H")) {
+        toggleRotoStrokesVisible();
+        return true;
+    }
+    return false;
 }
 
 } // namespace mattebox::nodes

@@ -13,11 +13,18 @@
 
 #include <QHash>
 #include <QElapsedTimer>
+#include <QList>
+#include <QPair>
+#include <QImage>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QPixmap>
+#include <QSet>
 #include <QWidget>
 
 class ActionButton;
+class QKeyEvent;
+class QShortcut;
 class QLabel;
 class UiSchedule;
 class MatteboxBridgeClient;
@@ -54,6 +61,7 @@ public:
     QString selectedNodeId() const { return m_selectedNodeId; }
     void selectNode(const QString &nodeId);
     void runSelectedNode();
+    void runNodeWithDefaults(const QString &nodeId);
 
     void setProjectBaseDir(const QString &dir);
     void refreshModels(const QJsonArray &models);
@@ -97,13 +105,47 @@ private:
     // 粗选点选即时预览（SAM2 只算当前帧）：防抖后问桥，回来把遮罩
     // 着色叠在原片上；换帧/换节点/开跑时清掉，不留上一帧的旧遮罩。
     void schedulePointPreview(int delayMs = 120);
+    // 蒙版叠加开着时，切回粗选/拨开开关/切帧自动恢复当前帧叠加：
+    // 有正式结果直接画，没有就重算点选预览，不用重新点选。
+    void restoreSelectMaskOverlay();
     void requestPointPreview();
     void clearPointPreview();
     void onPreviewFinished(int id, bool ok, const QJsonObject &payload);
     void onParamEditedKey(const QString &nodeId, const QString &key);
+    // 样本学习：标记样本帧/跳帧/开始续训/创建推理/只读信息查询。
+    void setupCopycatConnections();
+    void onCopycatMarkSample(const QString &nodeId);
+    void onCopycatJumpSample(const QString &nodeId, int frame);
+    void onCopycatStartTraining(const QString &nodeId, bool resume);
+    void onCopycatCreateInference(const QString &nodeId);
+    // 「打开模型路径」：资源管理器打开训练节点数据目录；
+    // 目录不存在先创建再打开，失败中文提示。
+    void onCopycatOpenDataDir(const QString &nodeId,
+                              const QString &dataDirText);
+    // 拖训练节点到推理节点/模型路径框：找数据目录下最新
+    // *_latest.mbcat 填推理模型路径并重算单帧；找不到
+    // 中文提示且不改原路径。
+    void onCopycatTrainDropped(const QString &trainId,
+                               const QString &inferenceId);
+    // 训练节点数据目录解析：参数/路径框文字优先，其次
+    // outputs 记录，最后节点输出目录/copycat/节点名。
+    QString resolveCopycatDataDir(const NodeInstance &train,
+                                  const QString &overrideText = {}) const;
+    void requestCopycatInfo(const QString &nodeId);
+    // 稀疏 alpha 接 Ground Truth / 导入完成后，按实际帧号
+    // 自动标记样本帧（手动标记只作可选增删）。
+    void syncCopycatSamplesFromGroundTruth(const QString &trainId,
+                                           bool replace);
+    void syncCopycatSamplesForLoader(const QString &loaderId);
+    void rememberKnownConnections();
+    void handleNewGroundTruthConnections();
+    QSet<QString> m_knownConnections;
+    bool m_loadingGraph = false;
     void openMaterial(const QString &nodeId, bool reset);
     QHash<int, QPair<QString, QJsonObject>> m_openRequests;
     int m_inspectRequest = -1;
+    int m_copycatInfoRequest = -1;
+    QString m_copycatInfoNodeId;
     void refreshTimeline();
     void onFrameChanged(int frame);
     void setupTrackingBar();
@@ -113,7 +155,6 @@ private:
     void onPointMoved(int pointIndex, const QPoint &to);
     QJsonObject currentTrack(const NodeInstance &node) const;
     QWidget *m_trackingBar = nullptr;
-    QWidget *m_nodeTools = nullptr;
     QHash<QString, QAction *> m_trackActions;
     QHash<int, QString> m_liveMasks;
     bool m_followTracking = false;
@@ -134,6 +175,7 @@ private:
     bool guardRunning(const QString &action);
     void onToolActivated(const QString &id);
     void onToolChanged(const QString &id);
+    void onPolygonShapeChanged(const QPolygon &points, bool closed);
     void onPointClicked(const QPoint &pos, bool foreground);
     bool onMarqueeSelected(const QRect &rect); // false = 没存（守卫/零面积）
     void onTrimapChanged();
@@ -145,6 +187,94 @@ private:
     void installShortcuts();
     void setView(int index);
     void setChannel(int channel);
+    // node_workspace_roto.cpp：Roto 画笔笔触/即时预览/分段标记/冻结。
+    void setupRoto();
+    void onRotoStrokeFinished(int frame, const QString &kind, int radius,
+                              const QJsonArray &points);
+    void onRotoBrushRadiusChanged(int radius);
+    void onRotoStrokeSelected(const QString &nodeId, const QString &strokeId);
+    void onRotoStrokeUndoRequested(const QString &nodeId);
+    bool handleRotoParamEdited(const QString &nodeId, const QString &key);
+    void handleRotoToolAction(const QString &id);
+    void scheduleRotoPreview(int delayMs = 0,
+                             bool refinePreview = false);
+    void requestRotoPreview();
+    void onRotoPreviewFinished(int id, bool ok, const QJsonObject &payload);
+    void clearRotoPreview();
+    void syncRotoViewerState(const NodeInstance &node, int frame);
+    void applyRotoImages(const NodeInstance &node, int frame, int view,
+                         const QPixmap &aPix, QPixmap *bPix, QString *bLabel);
+    void updateRotoTracking(const NodeInstance &node);
+    void invalidateRotoFrozen(const QString &nodeId,
+                              const QString &message = QString());
+    // 后处理实时套用（冻结解耦）：防抖后问桥从基础 alpha 重套，
+    // 不重传播；[]/H 快捷键随 Roto 工具激活状态开关。
+    void scheduleRotoApplyPost();
+    void requestRotoApplyPost();
+    void updateRotoToolShortcuts();
+    void toggleRotoStrokesVisible();
+    bool handleRotoKeyEvent(QKeyEvent *key);
+    QJsonObject rotoRequestParams(const NodeInstance &node, int frame,
+                                  QString *problem);
+    // node_workspace_preview.cpp：通用单帧实时预览。看单帧时任何
+    // 节点不用手动跑：递归规划上游链（已跑完/缓存命中复用，
+    // 粗选/Roto/导入走各自单帧通道），逐步经桥 nodePreview 查询
+    // 算当前帧，结果只进预览缓存，不写 outputs/state、不锁参数。
+    // 全序列/导出才手动点开始。
+    struct NodePreviewEntry {
+        int globalFrame = -1;
+        QString hash;
+        QJsonObject outputs; // 形状同节点 outputs（各路 entry + origin）
+    };
+    struct NodePreviewStep {
+        QString nodeId;
+        QString kind; // node 通用 / loader / select / roto / passthrough
+        QString hash;
+        // 输入口 → (上游节点, 上游输出口)：发送时现取上游
+        // 缓存/Done outputs 构建请求，不在规划时钉死文件。
+        QHash<QString, QPair<QString, QString>> inputNodes;
+    };
+    struct NodePreviewResolved {
+        QJsonObject outputs; // 已知时填（Done/缓存复用）；待算步为空
+        QString hash;
+        bool known = false;
+    };
+    void setupNodePreview();
+    // 触发单帧预览（防抖 150ms）：改图/改参/换节点/换帧/任务
+    // 结束都调它；在飞请求存在只置 pending，回包后重新规划。
+    void scheduleNodePreview(int delayMs = 150);
+    void planNodePreview();
+    bool resolveNodePreview(const QString &nodeId, int globalFrame,
+                            QHash<QString, NodePreviewResolved> *resolved,
+                            QList<NodePreviewStep> *steps,
+                            QSet<QString> *visiting, QString *error);
+    void sendNextNodePreviewStep();
+    void onNodePreviewFinished(int id, bool ok,
+                               const QJsonObject &payload);
+    void finishNodePreviewChain();
+    void failNodePreviewChain(const QString &reason,
+                              bool recordHash = true);
+    // 记失败原因（空文案显示）+ 状态栏报错（同一条不反复刷）。
+    void setNodePreviewFailure(const QString &reason,
+                               const QString &viewerId, int globalFrame);
+    // 某节点在全局帧的预览缓存文件（route 路）；没缓存/帧不对/
+    // 节点已跑完（正式结果优先）返回空。查看器显示用。
+    QString previewCacheFile(const QString &nodeId, const QString &route,
+                             int globalFrame) const;
+    // 节点 outputs 在全局帧是否可用（各路覆盖且文件在；单帧路
+    // 按广播算）。requireDone=false 时脏结果也算（粗选/Roto 上游）。
+    bool previewOutputsCover(const NodeInstance &node, int globalFrame,
+                             bool requireDone) const;
+    // 发送时现取某上游节点在全局帧的 outputs：预览缓存优先
+    // （节点已跑完时正式 outputs 优先），其次 outputs 覆盖当前帧。
+    bool previewOutputsFor(const QString &nodeId, int globalFrame,
+                           QJsonObject *outputs) const;
+    // 查看器空状态文案（计算中/失败原因/暂不可用），refreshViewer 用。
+    QString nodePreviewEmptyText(const NodeInstance &node) const;
+    // 导出节点 B 图回退上游前景/Alpha 单帧，refreshViewer 用。
+    bool nodePreviewExportFile(const NodeInstance &node, int view,
+                               int frame, const QString &aFile,
+                               QString *bFile, QString *bLabel) const;
 
     GraphModel m_model;
     MatteboxBridgeClient *m_bridge = nullptr;
@@ -161,6 +291,8 @@ private:
     QLabel *m_statusLabel = nullptr;
     QString m_selectedNodeId;
     QString m_viewerNodeId;
+    QString m_polygonNodeId;
+    bool m_polygonClosed = false;
     bool m_fullscreen = false;
     bool m_nodePanelWanted = true;  // 全屏前的节点面板显隐
     bool m_paramPanelWanted = true;
@@ -173,6 +305,60 @@ private:
     int m_previewRequestFrame = -1;   // 这次请求算的是哪一帧
     int m_previewFrame = -1;          // 遮罩是哪一帧的
     bool m_previewPending = false;
+    UiSchedule *m_rotoPreviewTimer = nullptr;
+    int m_rotoPreviewRequestId = -1;
+    bool m_rotoPreviewPending = false;
+    int m_rotoPreviewGeneration = 0;
+    int m_rotoPreviewRequestGeneration = -1;
+    QString m_rotoPreviewNodeId;
+    int m_rotoPreviewFrame = -1;
+    QImage m_rotoPreviewMask;
+    QImage m_rotoPreviewFg;
+    QString m_rotoPreviewMaskFile;
+    bool m_rotoPreviewIsRefine = false;
+    bool m_rotoRefinePreviewWanted = false;
+    double m_rotoLastCoverage = -1.0;
+    int m_rotoLastCoverageFrame = -1;
+    QElapsedTimer m_rotoPreviewClock;
+    QString m_rotoSelectedStroke;
+    bool m_rotoStrokesVisible = true;
+    int m_rotoOverlayMode = 0;  // 0 无 / 1 alpha 轮廓线 / 2 背景压暗
+    UiSchedule *m_rotoPostTimer = nullptr;
+    int m_rotoPostRequestId = -1;
+    bool m_rotoPostPending = false;
+    QShortcut *m_rotoBracketLeft = nullptr;
+    QShortcut *m_rotoBracketRight = nullptr;
+    QShortcut *m_rotoStrokesShortcut = nullptr;
+    QHash<int, QPair<QString, QString>> m_rotoUnfreezeRequests;
+    QSet<QString> m_rotoUnfreezePending;
+    // 通用单帧预览状态（仿粗选/Roto 预览字段）：缓存按节点一份
+    // （当前帧那一份，换帧覆盖）；链逐步串行发，在飞只一份，
+    // pending 表示回包后要按最新图/帧重新规划，generation 作废
+    // 旧回包（不清 requestId，防并发堆积，同 Roto 预览规矩）。
+    QHash<QString, NodePreviewEntry> m_nodePreviewCache;
+    QHash<QString, QString> m_nodePreviewFailedHash; // 同 hash 不重试
+    QHash<QString, QString> m_nodePreviewFailedReason;
+    QHash<QString, QString> m_nodePreviewOpeningLoaders; // 已自动打开的导入节点 params 指纹，防重复打开
+    UiSchedule *m_nodePreviewTimer = nullptr;
+    QList<NodePreviewStep> m_nodePreviewQueue;
+    NodePreviewStep m_nodePreviewCurrent;
+    bool m_nodePreviewActive = false;    // 链执行中（含步间）
+    bool m_nodePreviewScheduled = false; // 防抖计时中（空文案用）
+    bool m_nodePreviewPending = false;
+    int m_nodePreviewRequestId = -1;
+    int m_nodePreviewGeneration = 0;
+    int m_nodePreviewRequestGeneration = -1;
+    QString m_nodePreviewTargetId; // 本次链要算到的节点（导出=其上游）
+    int m_nodePreviewFrame = -1;   // 本次链的全局帧
+    int m_nodePreviewComputed = 0; // 本次链真算了几步
+    int m_nodePreviewBusyRetries = 0;
+    bool m_nodePreviewTemporalNote = false; // 算了抠像（时序模型）
+    QString m_nodePreviewStaleNote; // 上游用了旧结果时的提示
+    QString m_nodePreviewFailure;   // 最近失败原因（空文案/状态栏）
+    QString m_nodePreviewFailureViewerId;
+    int m_nodePreviewFailureFrame = -1;
+    QString m_nodePreviewFailureShown; // 防同一失败反复刷状态栏
+    QElapsedTimer m_nodePreviewClock;
     // 查看器图片缓存（路径+大小+修改时间）：同帧反复刷新
     // 不重读盘；文件变了（重跑）靠 mtime 失效。
     QHash<QString, QPixmap> m_pixmapCache;

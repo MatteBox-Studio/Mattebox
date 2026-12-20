@@ -10,6 +10,17 @@
 #include <QIconEngine>
 namespace {void archiveArtwork(QPainter &,QPointF);}
 namespace {
+// 时间轴运输图标共用同一套 20 单位高的画布：指向左/右的正三角（等边）
+// 竖边是边长 20，横向高（中线）为 20*sqrt(3)/2，和 Fusion 播放三角比例一致。
+constexpr qreal kTransportHeight=20.0;
+constexpr qreal kTransportTriangleWidth=20.0*1.7320508075688772935/2.0;
+constexpr qreal kTransportGap=1.4;
+constexpr qreal kTransportBarWidth=2.6;
+constexpr qreal kTransportBarGap=1.2;
+constexpr qreal kTransportPrevWidth=2.0*kTransportTriangleWidth+kTransportGap;
+constexpr qreal kTransportJumpWidth=kTransportBarWidth+kTransportBarGap+
+    2.0*kTransportTriangleWidth+kTransportGap;
+
 // Process-lifetime caches must not retain GUI resources past QApplication.
 // QImage is detached from the platform/theme icon engines and is safe to
 // destroy during static teardown; callers receive a short-lived QIcon.
@@ -59,6 +70,15 @@ public:
 };
 }
 QIcon Icons::glyph(const QString &name){return name.isEmpty()?QIcon():QIcon(new GlyphIconEngine(name));}
+qreal Icons::transportGlyphAspect(const QString &name){
+  if(name=="transport-jump-start"||name=="transport-jump-end")
+    return kTransportJumpWidth/kTransportHeight;
+  if(name=="transport-prev"||name=="transport-next")
+    return kTransportPrevWidth/kTransportHeight;
+  if(name=="transport-reverse"||name=="transport-forward")
+    return kTransportTriangleWidth/kTransportHeight;
+  return 1.0;
+}
 qint64 Icons::nativeMenuIconCacheBytes(){return nativeMenuIconCache().totalCost();}
 
 QIcon Icons::nativeMenuIcon(const QVariantMap &metadata){
@@ -95,6 +115,8 @@ QStringList Icons::names(){
   result.append({"check","chevron","chevron-up","chevron-down","chevron-left","sort","menu","cut","rename","back","forward","up","refresh","account",
                  "folder-artwork","file-artwork","archive-artwork","archive","star-filled","paste","lock","unlock",
                  "server","import","terminal","play","pause","stop","deployment","save",
+                 "transport-jump-start","transport-prev","transport-reverse","transport-forward",
+                 "transport-next","transport-jump-end","transport-stop","transport-loop",
                  // MatteBox 的图标（竖工具栏 + 导航 + 动作）：Lucide 画的
                  // PNG 光栅，见 resources/icons/ui/，Icons::paint 里走
                  // RasterIcons::symbol，不再手画矢量分支。
@@ -127,6 +149,54 @@ void Icons::paint(QPainter &p, const QRectF &rect, const QString &name,
     QPainterPath outline;outline.moveTo(-7,-8);outline.lineTo(4,-8);outline.lineTo(7,-5);
     outline.lineTo(7,8);outline.lineTo(-7,8);outline.closeSubpath();p.drawPath(outline);
     p.drawRect(QRectF(-4,-8,7,5));p.drawRoundedRect(QRectF(-4,2,8,6),.5,.5);
+  }else if(name.startsWith("transport-")){
+    // 时间轴运输按钮（Fusion 面板样式）：实心三角、双箭头、竖杠和停止方块。
+    p.setPen(Qt::NoPen);p.setBrush(color);
+    const auto triangle=[&](QPointF a,QPointF b,QPointF c){
+      QPainterPath path;path.moveTo(a);path.lineTo(b);path.lineTo(c);path.closeSubpath();p.drawPath(path);
+    };
+    // 所有图形的高都占满 -10..10；三角用等边比例（宽 = 高 * sqrt(3)/2），
+    // 宽图标把画布横向放宽，外层按 transportGlyphAspect 设定图形宽高，
+    // 这样三角各边比例和 Fusion 一致，按钮背景再在图形四周各留 5px。
+    const qreal triW=kTransportTriangleWidth;
+    if(name=="transport-stop"){
+      p.drawRoundedRect(QRectF(-10,-10,20,20),2.0,2.0);
+    }else if(name=="transport-forward"){
+      triangle(QPointF(triW/2.0,0),QPointF(-triW/2.0,-10),QPointF(-triW/2.0,10));
+    }else if(name=="transport-reverse"){
+      triangle(QPointF(-triW/2.0,0),QPointF(triW/2.0,-10),QPointF(triW/2.0,10));
+    }else if(name=="transport-prev"){
+      const qreal left=-kTransportPrevWidth/2.0;
+      triangle(QPointF(left,0),QPointF(left+triW,-10),QPointF(left+triW,10));
+      const qreal tip=left+triW+kTransportGap;
+      triangle(QPointF(tip,0),QPointF(tip+triW,-10),QPointF(tip+triW,10));
+    }else if(name=="transport-next"){
+      const qreal left=-kTransportPrevWidth/2.0;
+      triangle(QPointF(left,-10),QPointF(left,10),QPointF(left+triW,0));
+      const qreal base=left+triW+kTransportGap;
+      triangle(QPointF(base,-10),QPointF(base,10),QPointF(base+triW,0));
+    }else if(name=="transport-jump-start"){
+      const qreal left=-kTransportJumpWidth/2.0;
+      p.drawRect(QRectF(left,-10,kTransportBarWidth,20));
+      const qreal tip=left+kTransportBarWidth+kTransportBarGap;
+      triangle(QPointF(tip,0),QPointF(tip+triW,-10),QPointF(tip+triW,10));
+      const qreal tip2=tip+triW+kTransportGap;
+      triangle(QPointF(tip2,0),QPointF(tip2+triW,-10),QPointF(tip2+triW,10));
+    }else if(name=="transport-jump-end"){
+      const qreal right=kTransportJumpWidth/2.0;
+      const qreal tip=right-kTransportBarWidth-kTransportBarGap;
+      triangle(QPointF(tip,0),QPointF(tip-triW,-10),QPointF(tip-triW,10));
+      const qreal tip2=tip-triW-kTransportGap;
+      triangle(QPointF(tip2,0),QPointF(tip2-triW,-10),QPointF(tip2-triW,10));
+      p.drawRect(QRectF(right-kTransportBarWidth,-10,kTransportBarWidth,20));
+    }else if(name=="transport-loop"){
+      p.setPen(QPen(color,1.7,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+      p.setBrush(Qt::NoBrush);
+      p.save();p.scale(1.12,1.12);
+      QPainterPath path;path.moveTo(6,-2);path.cubicTo(3,-9,-7,-6,-6,2);
+      path.cubicTo(-5,7,3,8,6,3);path.moveTo(6,-7);path.lineTo(6,-2);path.lineTo(1,-2);
+      p.drawPath(path);p.restore();
+    }
   }else if(name=="pause"){
     // Lucide pause：两根竖条（模型管理每行下载的暂停小按钮用）。
     p.setPen(QPen(color,1.2,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));

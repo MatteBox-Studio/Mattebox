@@ -249,7 +249,7 @@ CompareViewer::CompareViewer(QWidget *parent) : QWidget(parent) {
         button->setProperty("labelPixels", Theme::bodyFontPixels());
         button->setDesignHeight(button->parentWidget() == controls ? 29 : 25);
     }
-    // 画布 + 悬浮竖工具栏（参考图：胶囊条浮在画面右侧，不占布局宽度，
+    // 画布 + 悬浮竖工具栏（浮在画面左侧，不占布局宽度、无外框，
     // 查看器恢复满宽）。工具栏是画布的子控件，不进布局；位置在
     // positionToolBar 里按画布大小算。默认隐藏，各页调 setTools
     // 传自己的工具列表后才显示。
@@ -309,7 +309,7 @@ void CompareViewer::positionToolBar() {
     m_toolBar->raise();
     const int barWidth = m_toolBar->width();
     const int barHeight = m_toolBar->height();
-    const int x = qMax(0, m_canvas->width() - barWidth - Theme::dp(12));
+    const int x = Theme::dp(5);
     // 竖向居中偏上，但上下都不出画布：底边贴住时往上收。
     const int y = qBound(
         Theme::dp(12),
@@ -342,15 +342,23 @@ void CompareViewer::setToolEnabled(const QString &id, bool enabled) {
 }
 
 void CompareViewer::setToolMode(int mode) {
-    m_toolMode = qBound(0, mode, 8);
+    m_toolMode = qBound(0, mode, int(ToolPolygonModify));
     if (m_canvas) {
         m_canvas->toolMode = m_toolMode;
+        if (m_toolMode == ToolPolygonDone && m_canvas->polygonPoints.size() >= 3) {
+            m_canvas->polygonClosed = true;
+            emit polygonShapeChanged(m_canvas->polygonPoints, true);
+        }
+        const bool rotoTool = m_toolMode == ToolRotoFg
+            || m_toolMode == ToolRotoBg || m_toolMode == ToolRotoRefine;
+        m_canvas->setMouseTracking(rotoTool);
         // 画布光标跟工具走：手形 = 张开的手，画笔/取色 = 十字，其余 = 箭头。
         if (m_toolMode == ToolHand) {
             m_canvas->setCursor(Qt::OpenHandCursor);
         } else if (m_toolMode == ToolBrush || m_toolMode == ToolTrimap ||
                    m_toolMode == ToolEraser ||
-                   m_toolMode == ToolEyedropper) {
+                   m_toolMode == ToolEyedropper || rotoTool ||
+                   (m_toolMode >= ToolPolygonClick && m_toolMode != ToolPolygonDone)) {
             m_canvas->setCursor(Qt::CrossCursor);
         } else {
             m_canvas->setCursor(Qt::ArrowCursor);
@@ -359,11 +367,54 @@ void CompareViewer::setToolMode(int mode) {
     }
 }
 
+void CompareViewer::setRotoActive(bool active) {
+    if (!m_canvas)
+        return;
+    m_canvas->rotoActive = active;
+    if (!active) {
+        m_canvas->rotoPainting = false;
+        m_canvas->rotoAdjusting = false;
+        m_canvas->rotoLivePoints.clear();
+        m_canvas->rotoCursorValid = false;
+    }
+    m_canvas->update();
+}
+
+void CompareViewer::setRotoState(const QJsonArray &strokes, int frame,
+                                 const QString &selectedId) {
+    if (!m_canvas)
+        return;
+    m_canvas->rotoStrokes = strokes;
+    m_canvas->rotoFrame = frame;
+    m_canvas->rotoSelectedId = selectedId;
+    m_canvas->update();
+}
+
+void CompareViewer::setRotoDisplay(bool strokesVisible, bool previewReady) {
+    if (!m_canvas)
+        return;
+    m_canvas->rotoStrokesVisible = strokesVisible;
+    m_canvas->rotoPreviewReady = previewReady;
+    m_canvas->update();
+}
+
+void CompareViewer::setRotoSelectedStroke(const QString &id) {
+    if (m_canvas) {
+        m_canvas->rotoSelectedId = id;
+        m_canvas->update();
+    }
+}
+
 void CompareViewer::setBrushRadius(int px) {
     m_brushRadius = qBound(1, px, 200);
     if (m_canvas) {
         m_canvas->brushRadius = m_brushRadius;
+        m_canvas->update();
     }
+}
+
+int CompareViewer::brushRadius() const {
+    return m_canvas ? m_canvas->brushRadius : m_brushRadius;
 }
 
 void CompareViewer::setTrimapOverlay(const QImage &img) {
@@ -522,6 +573,77 @@ void CompareViewer::setSelectionEditing(bool enabled) {
     clearPointSelection();
     setViewMode(m_view);
     adjustTopBar();
+}
+
+void CompareViewer::setPolygonShape(const QPolygon &points, bool closed) {
+    if (!m_canvas) return;
+    // 拖点/拖画/形状框进行中：工程里的点还是上一次提交的，这时候
+    // 用旧点覆盖画布会把进行中的手势打断（拖到一半突然弹回去）。
+    if (m_canvas->polygonGestureActive()) return;
+    if (m_canvas->polygonPoints != points || m_canvas->polygonClosed != closed) {
+        m_canvas->selectedPolygonPoint = -1;
+        m_canvas->polygonAllSelected = false;
+        m_canvas->polygonSelection.clear();
+    }
+    m_canvas->polygonPoints = points;
+    m_canvas->polygonClosed = closed;
+    m_canvas->update();
+}
+
+void CompareViewer::deleteSelectedPolygonPoint() {
+    if (m_canvas) m_canvas->deleteSelectedPolygonPoint();
+}
+
+int CompareViewer::closePolygonShape() {
+    return m_canvas ? m_canvas->closePolygonShape() : 0;
+}
+
+void CompareViewer::deleteAllPolygonPoints() {
+    if (m_canvas) m_canvas->deleteAllPolygonPoints();
+}
+
+int CompareViewer::selectAllPolygonPoints() {
+    return m_canvas ? m_canvas->selectAllPolygonPoints() : 0;
+}
+
+int CompareViewer::reducePolygonPoints() {
+    if (!m_canvas || m_canvas->polygonPoints.size() < 4) return 0;
+    // 按“点到相邻保留点连线”的垂距减点：以前只删严格共线的点，
+    // 手绘或拖画出来的一百多个点几乎一个都删不掉，按钮像没反应。
+    constexpr double kTolerancePx = 2.0;
+    QPolygon reduced;
+    const QPolygon &points = m_canvas->polygonPoints;
+    reduced << points.first();
+    for (int i = 1; i < points.size() - 1; ++i) {
+        const QPointF line = points[i + 1] - reduced.last();
+        const double length = std::hypot(line.x(), line.y());
+        const double distance = length > 0
+            ? qAbs(line.x() * (points[i].y() - reduced.last().y())
+                   - line.y() * (points[i].x() - reduced.last().x())) / length
+            : 0.0;
+        if (distance > kTolerancePx)
+            reduced << points[i];
+    }
+    reduced << points.last();
+    if (reduced.size() < (m_canvas->polygonClosed ? 3 : 2)
+        || reduced.size() == points.size())
+        return 0;
+    m_canvas->polygonPoints = reduced;
+    // 点少了以后旧下标全对不上，选中态必须清掉，不然下一次拖动会挪错点。
+    m_canvas->polygonSelection.clear();
+    m_canvas->polygonAllSelected = false;
+    m_canvas->selectedPolygonPoint = -1;
+    emit polygonShapeChanged(reduced, m_canvas->polygonClosed);
+    m_canvas->update();
+    return reduced.size();
+}
+
+bool CompareViewer::togglePolygonControls() {
+    return m_canvas && m_canvas->togglePolygonControls();
+}
+
+bool CompareViewer::togglePolygonShapeBox() {
+    return m_canvas && m_canvas->togglePolygonShapeBox();
 }
 void CompareViewer::clearPointSelection() {
     m_canvas->selected = -1;

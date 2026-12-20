@@ -9,7 +9,7 @@ class QVariantAnimation;
 class Surface : public QWidget {
 public:
   enum class Kind { Toolbar, Table, Settings, Background, WorkspaceBar, TrackingBar, Groove };
-  static void paintGroove(QPainter &p, const QRect &area, Qt::Orientation split, bool hover=false);
+  static void paintGroove(QPainter &p, const QRect &area, Qt::Orientation split, bool hover=false, bool singleBrightLine=false);
   enum class Tone { Normal, Success, Warning, Error };
   static constexpr int SettingsHorizontalInset=16;
   static constexpr int SettingsVerticalInset=14;

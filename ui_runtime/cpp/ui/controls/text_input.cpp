@@ -100,8 +100,11 @@ TextInput::TextInput(QWidget *parent):QLineEdit(parent){
     setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
     const auto metrics=[this]{
         setFont(Theme::font(Theme::settingsFontPixels()));
+        const int extent=m_compactHeight>0?m_compactHeight:Theme::actionHeight();
+        if(m_compactHeight>0){setMinimumHeight(extent);setMaximumHeight(extent);}
+        else{setMinimumHeight(extent);setMaximumHeight(QWIDGETSIZE_MAX);}
         refreshAccessory();
-        setMinimumHeight(Theme::actionHeight());updateGeometry();
+        updateGeometry();
     };
     connect(Theme::notifier(),&Theme::Notifier::scaleChanged,this,metrics);metrics();
     connect(this,&QLineEdit::textChanged,this,[this]{refreshAccessory();});
@@ -164,9 +167,27 @@ void TextInput::refreshAccessory(){
         offset=PixelPaint::centeredGlyphShift(this,masked?displayText().front():QChar('H'),baseline);
     }
     // A fixed cap-height reference keeps plain text stable while typing.
-    const int vertical=qMax(Theme::dp(3),qAbs(offset));
+    const int vertical=m_compactVerticalInset>=0
+            ?qMax(m_compactVerticalInset,qAbs(offset))
+            :qMax(Theme::dp(3),qAbs(offset));
     setTextMargins(leading,vertical-offset,trailing,vertical+offset);
     refreshAdaptiveWidth();
+}
+void TextInput::setCompactHeight(int pixels){
+    const int compact=qMax(0,pixels);
+    if(m_compactHeight==compact)return;
+    m_compactHeight=compact;
+    const int extent=compact>0?compact:Theme::actionHeight();
+    if(compact>0){setMinimumHeight(extent);setMaximumHeight(extent);}
+    else{setMinimumHeight(extent);setMaximumHeight(QWIDGETSIZE_MAX);}
+    refreshAccessory();
+    updateGeometry();
+}
+void TextInput::setCompactVerticalInset(int pixels){
+    const int inset=pixels<0?-1:qMax(0,pixels);
+    if(m_compactVerticalInset==inset)return;
+    m_compactVerticalInset=inset;
+    refreshAccessory();
 }
 void TextInput::setAdaptiveWidth(int minimum,int maximum){
     m_adaptiveMinimum=qMax(1,minimum);m_adaptiveMaximum=qMax(m_adaptiveMinimum,maximum);refreshAdaptiveWidth();
@@ -251,8 +272,8 @@ void TextInput::changeEvent(QEvent *event){
     QLineEdit::changeEvent(event);
     if(event->type()==QEvent::LayoutDirectionChange||event->type()==QEvent::FontChange||event->type()==QEvent::StyleChange)refreshAccessory();
 }
-QSize TextInput::sizeHint() const {auto size=QLineEdit::sizeHint();size.setHeight(Theme::actionHeight());return size;}
-QSize TextInput::minimumSizeHint() const {auto size=QLineEdit::minimumSizeHint();size.setHeight(Theme::actionHeight());return size;}
+QSize TextInput::sizeHint() const {auto size=QLineEdit::sizeHint();size.setHeight(m_compactHeight>0?m_compactHeight:Theme::actionHeight());return size;}
+QSize TextInput::minimumSizeHint() const {auto size=QLineEdit::minimumSizeHint();size.setHeight(m_compactHeight>0?m_compactHeight:Theme::actionHeight());return size;}
 void TextInput::paintEvent(QPaintEvent *event){
     {
         QPainter background(this);

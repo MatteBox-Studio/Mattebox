@@ -700,6 +700,7 @@ QWidget *buildModelManagerBody(MatteboxBridgeClient *bridge, QWidget *host) {
                              const QString license = m.value(QStringLiteral("license")).toString();
                              const bool installed = m.value(QStringLiteral("installed")).toBool();
                              const bool gated = m.value(QStringLiteral("gated")).toBool();
+                             const bool isDir = m.value(QStringLiteral("dir")).toBool();
                              const bool hasUrl = !m.value(QStringLiteral("url")).toString().isEmpty();
                              const double sizeMb = m.value(QStringLiteral("size_mb")).toDouble();
                              // 模型介绍不堆在界面上：放进这行的悬浮提示里。
@@ -713,9 +714,14 @@ QWidget *buildModelManagerBody(MatteboxBridgeClient *bridge, QWidget *host) {
                                      "批了之后手动下载 %1，放到 models/%2/ 里。")
                                      .arg(file, module);
                              } else if (!hasUrl) {
-                                 rowTip += QStringLiteral(
-                                     "\n没有直接下载链接：手动下载 %1，放到 models/%2/ 里。")
-                                     .arg(file, module);
+                                 rowTip += isDir
+                                     ? QStringLiteral(
+                                           "\n目录型权重：把整个 %1 目录（config.json、"
+                                           "权重文件和模型代码）拷到 models/%2/ 里。")
+                                           .arg(file, module)
+                                     : QStringLiteral(
+                                           "\n没有直接下载链接：手动下载 %1，放到 models/%2/ 里。")
+                                           .arg(file, module);
                              }
                              // 下载源说明（桥 models_catalog 的 source_note）：
                              // 国外源失败自动切国内镜像；手动模型把手动页
@@ -795,10 +801,15 @@ QWidget *buildModelManagerBody(MatteboxBridgeClient *bridge, QWidget *host) {
                                                    "门控模型，应用内下不了：先在 Hugging Face 申请权限，"
                                                    "批了之后手动下载 %1，放到 models/%2/ 里。")
                                                    .arg(file, module)
-                                             : QStringLiteral(
-                                                   "这个模型没有直接下载链接：手动下载 %1，"
-                                                   "放到 models/%2/ 里。")
-                                                   .arg(file, module));
+                                             : isDir
+                                                 ? QStringLiteral(
+                                                       "这个模型是目录型权重：把整个 %1 目录"
+                                                       "拷到 models/%2/ 里。")
+                                                       .arg(file, module)
+                                                 : QStringLiteral(
+                                                       "这个模型没有直接下载链接：手动下载 %1，"
+                                                       "放到 models/%2/ 里。")
+                                                       .arg(file, module));
                                  downloadAction->setEnabled(canDownload);
                                  downloadButton = new ActionButton(
                                      downloadAction, QString(), 0, rowWidget,

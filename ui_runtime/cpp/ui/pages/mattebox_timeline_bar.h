@@ -7,6 +7,7 @@
 // 从 mattebox_page_shared.h/.cpp 里拆出来单独成文件。
 
 #include <QWidget>
+#include <QPair>
 #include <QSet>
 
 #include "../controls/action_button.h"  // TimelineBar::makeTransportButton 的默认参数要用 ActionButton::Appearance 的完整定义，光前置声明不够。
@@ -14,6 +15,7 @@
 class QLabel;
 class NumberInput;
 class QAction;
+class QShortcut;
 class UiSchedule;
 
 namespace PageShared {
@@ -43,8 +45,15 @@ public:
     void setOutFrame(int outFrame);
     // 运行中只锁入/出点，允许移动时间针预览。
     void setRangeLocked(bool locked);
+    // segments：传播段范围（本地帧 lo..hi 含端点），标尺上画色带；
+    // marks 是锚点旗标（reference 基准帧绿、修正帧黄），lost 红标。
     void setTracking(const QList<int> &frames, const QList<int> &marks,
-                     int reference, const QSet<int> &pending);
+                     int reference, const QSet<int> &pending,
+                     const QList<int> &lost = {},
+                     const QList<QPair<int, int>> &segments = {});
+    // Roto 工具激活时 [] 恒调笔刷：关掉标尺的 [] 逐帧快捷键
+    // （左右方向键逐帧不受影响），防焦点不在画布时误跳帧。
+    void setBracketFrameStepEnabled(bool enabled);
     bool rangeLocked() const { return m_rangeLocked; }
     // 有效入/出（钳到当前总帧数内，显示/播放用）；inFrame/
     // outFrame 是用户定的原始值，切到帧数少的节点不被钳写掉，
@@ -111,6 +120,9 @@ private:
     void updateLabels();
     void updatePlayButtons();
     void updatePrimaryButtons();
+    // 下行按字体高度排：左侧入/出点框和读数保持行高，运输按钮背景 = 图形 + 四周 5px，
+    // 整行控件与图标垂直居中对齐。
+    void applyRowMetrics();
     // 第 4 轮：运输按钮 / 主按钮是模板 ActionButton（QAction 驱动），
     // 入/出点是模板 NumberInput；下行左不再有帧号 / 帧率 / 时间码 /
     // 蓝色帧号 pill（CC：第 4 轮全删掉），只留入点 / 出点。
@@ -121,11 +133,20 @@ private:
                                           ActionButton::Appearance::Plain);
     void setPlaying(bool playing, int direction);
 
-    ActionButton *m_playButton = nullptr;  // 运输区播放 / 暂停（蓝底）
-    QAction *m_playAction = nullptr;
+    ActionButton *m_jumpStartButton = nullptr;  // 跳到范围开头（|◀◀）
+    ActionButton *m_prevButton = nullptr;       // 上一帧（◀◀）
+    ActionButton *m_reverseButton = nullptr;    // 倒放（◀，播放中变 ■）
+    QAction *m_reverseAction = nullptr;
+    ActionButton *m_forwardButton = nullptr;    // 正放（▶，播放中变 ■）
+    QAction *m_forwardAction = nullptr;
+    ActionButton *m_nextButton = nullptr;       // 下一帧（▶▶）
+    ActionButton *m_jumpEndButton = nullptr;    // 跳到范围结尾（▶▶|）
     ActionButton *m_loopButton = nullptr;  // 循环开关
     QAction *m_loopAction = nullptr;
     QWidget *m_ruler = nullptr;       // 刻度尺：帧号 + 播放头 + 入/出范围
+    QList<QShortcut *> m_bracketShortcuts;  // [] 逐帧（Roto 时禁用）
+    QLabel *m_inLabel = nullptr;
+    QLabel *m_outLabel = nullptr;
     NumberInput *m_inSpin = nullptr;  // 范围起点（入点）
     NumberInput *m_outSpin = nullptr;  // 范围终点（出点）
     QLabel *m_frameLabel = nullptr;  // 当前帧读数（第 X / 共 Y 帧）

@@ -23,7 +23,7 @@ import color_math
 from common import (
     BridgeError, _as_bool, _check_frame_numbers_match,
     _check_sequence_contiguous, _check_str, _expand_pattern,
-    _merged_node_params, unknown_node_params_warning)
+    _merged_node_params, route_window, unknown_node_params_warning)
 from node_outputs import build_outputs, prepare_frame_out_dir, require_out_dir
 from task_control import _check_stop, _set_partial, emit_progress
 
@@ -86,22 +86,19 @@ def _input_files(params):
     return files
 
 
-def _effect_mask_files(params, input_files):
+def _effect_mask_files(params):
+    """效果蒙版序列（可选）。配对/帧号检查在按时间线范围切完两路后做：
+    两路各有自己的 origin，切出来的总帧数本来就可能不同。"""
     pattern = params.get("effect_mask_pattern") or ""
     if not pattern:
         return None
     _check_str(pattern, "效果蒙版序列")
     files = _expand_pattern(pattern)
-    count = len(input_files)
-    if len(files) != count:
+    if not files:
         raise BridgeError(
-            "PARAM_INVALID",
-            "效果蒙版有 %d 帧，输入有 %d 帧，帧数对不上，"
-            "没法逐帧混合。检查蓝口接的是不是同一段素材。"
-            % (len(files), count))
-    _check_frame_numbers_match(
-        [("输入序列", input_files, None),
-         ("效果蒙版序列", files, pattern)])
+            "FILE_NOT_FOUND",
+            "效果蒙版序列一帧都找不到：%s\n先跑上游节点，或断开蓝口。"
+            % pattern)
     return files
 
 
@@ -220,7 +217,37 @@ def _run_sequence(params, label, transform, extra_result=None):
     _as_bool(params, "pre_divide", False, "预除开关")
     _as_bool(params, "post_multiply", False, "后乘开关")
     files = _input_files(params)
-    masks = _effect_mask_files(params, files)
+    masks = _effect_mask_files(params)
+    # 时间线入/出点：只处理这一段，两路各按自己的 origin 切。输出按
+    # 0 起重新编号，帧号起点由界面记在节点结果的 origin 里（和抠像/
+    # CorridorKey 一套口径）。
+    legacy_window = params.get("timeline_in") is None \
+        and params.get("timeline_out") is None
+    if masks is not None and legacy_window:
+        # 老调用没有全局范围：先按原口径查两路帧号和帧数完全一致。
+        if len(masks) != len(files):
+            raise BridgeError(
+                "PARAM_INVALID",
+                "效果蒙版有 %d 帧，输入有 %d 帧，帧数对不上，"
+                "没法逐帧混合。检查蓝口接的是不是同一段素材。"
+                % (len(masks), len(files)))
+        _check_frame_numbers_match(
+            [("输入序列", files, None),
+             ("效果蒙版序列", masks, params.get("effect_mask_pattern"))])
+    start, end = route_window(params, files, "image", "时间线范围")
+    files = files[start:end + 1]
+    if masks is not None:
+        m_start, m_end = route_window(params, masks, "effect_mask",
+                                      "效果蒙版序列")
+        masks = masks[m_start:m_end + 1]
+        if len(masks) != len(files):
+            raise BridgeError(
+                "PARAM_INVALID",
+                "切到时间线范围后，效果蒙版 %d 帧、输入 %d 帧，帧数对不上。"
+                "检查蓝口接的是不是同一段素材（Trim/Global 范围对齐）。"
+                % (len(masks), len(files)))
+        _check_sequence_contiguous(
+            masks, "效果蒙版序列", params.get("effect_mask_pattern"))
     out_dir = require_out_dir(params)
     node_id = params.get("node_id", "")
     _check_str(node_id, "节点编号")

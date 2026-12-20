@@ -115,7 +115,7 @@ QList<Action> actions() {
          QStringLiteral("Ctrl+R"), QString(), true,
          QCoreApplication::translate("MatteboxShortcuts", "只跑选中的那个节点，不连带上下游")},
         {QStringLiteral("add_tool"), QCoreApplication::translate("MatteboxShortcuts", "加工具（MatteBox 自定义）"), QCoreApplication::translate("MatteboxShortcuts", "视图"),
-         QStringLiteral("Shift+Space"), QString(), true,
+         QStringLiteral("Ctrl+Space"), QStringLiteral("Shift+Space"), true,
          QCoreApplication::translate("MatteboxShortcuts", "MatteBox 自定义默认，非 Fusion 9 原生；在节点面板里搜索添加节点")},
         {QStringLiteral("save"), QCoreApplication::translate("MatteboxShortcuts", "保存工程"), QCoreApplication::translate("MatteboxShortcuts", "文件"),
          QStringLiteral("Ctrl+S"), QString(), true, QString()},

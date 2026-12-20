@@ -6,6 +6,9 @@
   module      所属模块，也是 models/<module>/ 子文件夹名
   name        界面下拉里显示的名字
   file        权重文件名（下载后放在 models/<module>/ 里）
+  dir         True 表示 file 是目录名（Hugging Face transformers 权重目录，
+              比如 ViTMatte-B/ 里有 config.json + pytorch_model.bin），
+              只能整目录拷到 models/<module>/，应用内没有单文件直链
   size_mb     权重大小（十进制 MB，即字节数 / 1,000,000，不是 MiB：
               实测 tiny 156,008,466 字节 ≈ 156 MB）。下载器按
               1000*1000 算预期字节数，别改成 1024*1024，否则下完
@@ -58,6 +61,7 @@ MODELS = [
     # ---- 粗选：SAM2 ----
     {
         "id": "sam2.1_hiera_tiny", "module": "sam2",
+        "rel_path": "SAM2.1/sam2.1_hiera_tiny.pt",
         "family": "sam2.1",
         "name": "sam2.1_hiera_tiny",
         "file": "sam2.1_hiera_tiny.pt", "size_mb": 156,
@@ -71,6 +75,7 @@ MODELS = [
     },
     {
         "id": "sam2.1_hiera_small", "module": "sam2",
+        "rel_path": "SAM2.1/sam2.1_hiera_small.pt",
         "family": "sam2.1",
         "name": "sam2.1_hiera_small",
         "file": "sam2.1_hiera_small.pt", "size_mb": 184,
@@ -84,6 +89,7 @@ MODELS = [
     },
     {
         "id": "sam2.1_hiera_base_plus", "module": "sam2",
+        "rel_path": "SAM2.1/sam2.1_hiera_base_plus.pt",
         "family": "sam2.1",
         "name": "sam2.1_hiera_base_plus",
         "file": "sam2.1_hiera_base_plus.pt", "size_mb": 324,
@@ -97,6 +103,7 @@ MODELS = [
     },
     {
         "id": "sam2.1_hiera_large", "module": "sam2",
+        "rel_path": "SAM2.1/sam2.1_hiera_large.pt",
         "family": "sam2.1",
         "name": "sam2.1_hiera_large",
         "file": "sam2.1_hiera_large.pt", "size_mb": 898,
@@ -110,6 +117,7 @@ MODELS = [
     },
     {
         "id": "efficienttam_s_512", "module": "sam2",
+        "rel_path": "EfficientTAM/efficienttam_s_512x512.pt",
         "family": "efficienttam",
         "name": "EfficientTAM_s_512",
         "file": "efficienttam_s_512x512.pt", "size_mb": 136,
@@ -123,6 +131,7 @@ MODELS = [
     },
     {
         "id": "sam3", "module": "sam2",
+        "rel_path": "SAM3.1/sam3.pt",
         "family": "sam3",
         "name": "SAM3（facebook/sam3）",
         "file": "sam3.pt", "size_mb": 3450,
@@ -135,6 +144,7 @@ MODELS = [
     },
     {
         "id": "sam3.1", "module": "sam2",
+        "rel_path": "SAM3.1/sam3.1_multiplex.pt",
         "family": "sam3",
         "name": "SAM3.1（facebook/sam3.1）",
         "file": "sam3.1_multiplex.pt", "size_mb": 3503,
@@ -148,6 +158,7 @@ MODELS = [
     # ---- 抠像：MatAnyone / VideoMaMa / RVM ----
     {
         "id": "matanyone", "module": "matanyone2",
+        "rel_path": "MatAnyone/matanyone.pth",
         "family": "matanyone",
         "name": "MatAnyone 1",
         "file": "matanyone.pth", "size_mb": 141,
@@ -160,6 +171,7 @@ MODELS = [
     },
     {
         "id": "matanyone2", "module": "matanyone2",
+        "rel_path": "MatAnyone/matanyone2.pth",
         "family": "matanyone",
         "name": "MatAnyone 2",
         "file": "matanyone2.pth", "size_mb": 141,
@@ -173,6 +185,7 @@ MODELS = [
     },
     {
         "id": "corridorkey_green", "module": "corridorkey",
+        "rel_path": "corridorkey/CorridorKey_v1.0.safetensors",
         "family": "corridorkey",
         "name": "CorridorKey 绿幕",
         "file": "CorridorKey_v1.0.safetensors", "size_mb": 398.85,
@@ -186,6 +199,7 @@ MODELS = [
     },
     {
         "id": "corridorkey_blue", "module": "corridorkey",
+        "rel_path": "corridorkey/CorridorKeyBlue_1.0.safetensors",
         "family": "corridorkey",
         "name": "CorridorKey 蓝幕",
         "file": "CorridorKeyBlue_1.0.safetensors", "size_mb": 398.85,
@@ -199,6 +213,7 @@ MODELS = [
     },
     {
         "id": "videomama", "module": "matanyone2",
+        "rel_path": "MatAnyone/videomama_unet",
         "family": "videomama",
         "name": "VideoMaMa（SammyLim/VideoMaMa）",
         "file": "videomama_unet", "size_mb": None,
@@ -218,6 +233,7 @@ MODELS = [
     },
     {
         "id": "rvm_mobilenetv3", "module": "rvm",
+        "rel_path": "RVM/rvm_mobilenetv3.pth",
         "family": "rvm",
         "name": "RVM mobilenetv3",
         "file": "rvm_mobilenetv3_fp32.torchscript", "size_mb": 16,
@@ -232,6 +248,7 @@ MODELS = [
     },
     {
         "id": "rvm_resnet50", "module": "rvm",
+        "rel_path": "RVM/rvm_resnet50_fp32.torchscript",
         "family": "rvm",
         "name": "RVM resnet50",
         "file": "rvm_resnet50_fp32.torchscript", "size_mb": 108,
@@ -247,6 +264,7 @@ MODELS = [
     # ---- 精修：ViTMatte / MEMatte / BiRefNet ----
     {
         "id": "vitmatte_small", "module": "vitmatte",
+        "rel_path": "ViTMatte-B/ViTMatte_S_DIS.pth",
         "family": "vitmatte",
         "name": "vitmatte-small-composition-1k",
         "file": "ViTMatte_S_DIS.pth", "size_mb": 103,
@@ -259,6 +277,7 @@ MODELS = [
     },
     {
         "id": "vitmatte_base", "module": "vitmatte",
+        "rel_path": "ViTMatte-B/ViTMatte_B_DIS.pth",
         "family": "vitmatte",
         "name": "vitmatte-base-composition-1k",
         "file": "ViTMatte_B_DIS.pth", "size_mb": 387,
@@ -267,10 +286,11 @@ MODELS = [
         "url": "https://huggingface.co/lcolok/ViTMatte/resolve/main/ViTMatte_B_DIS.pth",
         "mirror_url": "https://hf-mirror.com/lcolok/ViTMatte/resolve/main/ViTMatte_B_DIS.pth",
         "source_note": "国外源 HF lcolok/ViTMatte；国内兜底 hf-mirror 同仓库同文件。",
-        "sha256": None, "gated": False, "recommended": True,
+        "sha256": None, "gated": False, "recommended": False,
     },
     {
         "id": "mematte_vits", "module": "vitmatte",
+        "rel_path": "mam2/mam2_matter.pth",
         "family": "mematte",
         "name": "MEMatte ViT-S",
         "file": "mam2_matter.pth", "size_mb": 117,
@@ -283,6 +303,7 @@ MODELS = [
     },
     {
         "id": "mematte_vitb", "module": "vitmatte",
+        "rel_path": "mam2/MEMatte_ViTB_DIM.pth",
         "family": "mematte",
         "name": "MEMatte ViT-B",
         "file": "MEMatte_ViTB_DIM.pth", "size_mb": None,
@@ -296,6 +317,7 @@ MODELS = [
     },
     {
         "id": "birefnet", "module": "vitmatte",
+        "rel_path": "BiRefNet/BiRefNet-general-epoch_244.pth",
         "family": "birefnet",
         "name": "BiRefNet（图片抠像备选）",
         # 885 = 十进制 MB（GitHub 页面显示 844 MiB，HF 指针文件
@@ -313,11 +335,205 @@ MODELS = [
         "sha256": "11341a6a1c12646627e8d28da025bfec8aad027929d377cbe8fd4759636cc77c",
         "gated": False, "recommended": False,
     },
+    # ---- 精修：Hugging Face 目录型权重（整目录拷贝，应用内无单文件直链）----
+    # 本机归档 F:\MatteBox\archive\models\ 已备好这四份，复制到
+    # models/vitmatte/ 即可离线用；目录里不要带 handler.py 之类无关文件。
+    {
+        "id": "vitmatte_base_hf", "module": "vitmatte",
+        "rel_path": "ViTMatte-B",
+        "family": "vitmatte",
+        "name": "ViTMatte-B（Hugging Face 目录版）",
+        "file": "ViTMatte-B", "dir": True, "size_mb": 387,
+        "remark": "约387MB，ViTMatte 大版目录权重（config.json + pytorch_model.bin），"
+                  "头发丝细，离线直接加载",
+        "license": "MIT（模型卡 Apache-2.0）",
+        "url": None, "mirror_url": None,
+        "manual_url": "https://huggingface.co/hustvl/vitmatte-base-composition-1k",
+        "manual_mirror_url": "https://hf-mirror.com/hustvl/vitmatte-base-composition-1k",
+        "source_note": "Hugging Face hustvl/vitmatte-base-composition-1k 的 transformers 目录格式；"
+                       "本机归档 F:\\MatteBox\\archive\\models\\ViTMatte-B 已有整份，把 ViTMatte-B 目录"
+                       "（config.json、preprocessor_config.json、pytorch_model.bin）拷到 "
+                       "models/vitmatte/ 即可；没有单文件直链，应用内下不了。",
+        "sha256": None, "gated": False, "recommended": True,
+    },
+    {
+        "id": "birefnet_hf", "module": "vitmatte",
+        "rel_path": "BiRefNet",
+        "family": "birefnet",
+        "name": "BiRefNet 通用分割（目录版）",
+        "file": "BiRefNet", "dir": True, "size_mb": 444.47,
+        "remark": "约444MB，BiRefNet 通用显著目标分割（整图重抠 + 粗蒙版约束），"
+                  "1024 输入，MIT 协议",
+        "license": "MIT",
+        "url": None, "mirror_url": None,
+        "manual_url": "https://huggingface.co/ZhengPeng7/BiRefNet",
+        "manual_mirror_url": "https://hf-mirror.com/ZhengPeng7/BiRefNet",
+        "source_note": "Hugging Face ZhengPeng7/BiRefNet 的 transformers 自定义代码目录；"
+                       "本机归档 F:\\MatteBox\\archive\\models\\BiRefNet 已有整份，把 BiRefNet 目录"
+                       "（config.json、BiRefNet_config.py、birefnet.py、model.safetensors）"
+                       "拷到 models/vitmatte/ 即可；没有单文件直链，应用内下不了。",
+        "sha256": None, "gated": False, "recommended": False,
+    },
+    {
+        "id": "birefnet_hr_matting", "module": "vitmatte",
+        "rel_path": "BiRefNet_HR-matting",
+        "family": "birefnet",
+        "name": "BiRefNet HR-Matting（目录版）",
+        "file": "BiRefNet_HR-matting", "dir": True, "size_mb": 444.47,
+        "remark": "约444MB，BiRefNet-HR 发丝级抠图（2048 输入，整图重抠 + 粗蒙版约束），"
+                  "MIT 协议",
+        "license": "MIT",
+        "url": None, "mirror_url": None,
+        "manual_url": "https://huggingface.co/ZhengPeng7/BiRefNet_HR-matting",
+        "manual_mirror_url": "https://hf-mirror.com/ZhengPeng7/BiRefNet_HR-matting",
+        "source_note": "Hugging Face ZhengPeng7/BiRefNet_HR-matting 的 transformers 自定义代码目录；"
+                       "本机归档 F:\\MatteBox\\archive\\models\\BiRefNet_HR-matting 已有整份，把 "
+                       "BiRefNet_HR-matting 目录（config.json、BiRefNet_config.py、birefnet.py、"
+                       "model.safetensors）拷到 models/vitmatte/ 即可；没有单文件直链，应用内下不了。",
+        "sha256": None, "gated": False, "recommended": False,
+    },
+    {
+        "id": "lucida", "module": "vitmatte",
+        "rel_path": "Lucida",
+        "family": "birefnet",
+        "name": "Lucida（目录版）",
+        "file": "Lucida", "dir": True, "size_mb": 884.88,
+        "remark": "约885MB，在 BiRefNet_HR 上微调的发丝抠图模型（2048 输入，"
+                  "整图重抠 + 粗蒙版约束），MIT 协议",
+        "license": "MIT",
+        "url": None, "mirror_url": None,
+        "manual_url": "https://huggingface.co/egeorcun/lucida",
+        "manual_mirror_url": "https://hf-mirror.com/egeorcun/lucida",
+        "source_note": "Hugging Face egeorcun/lucida 的 transformers 自定义代码目录（基于 "
+                       "BiRefNet_HR 微调）；本机归档 F:\\MatteBox\\archive\\models\\Lucida 已有整份，把 "
+                       "Lucida 目录（config.json、BiRefNet_config.py、birefnet.py、model.safetensors）"
+                       "拷到 models/vitmatte/ 即可；没有单文件直链，应用内下不了。",
+        "sha256": None, "gated": False, "recommended": False,
+    },
+    # ---- 2026-12-18 模型接入：一个模型一个文件夹（rel_path 指向并列目录）----
+    {"id": "corridorkey_v2", "module": "corridorkey", "family": "corridorkey2",
+     "rel_path": "CorridorKey2.0/corridorkey_v2.safetensors",
+     "name": "CorridorKey 2.0（绿/蓝幕，hint可选）", "file": "corridorkey_v2.safetensors", "size_mb": 2661.70,
+     "remark": "约2.66GB+基础模型，绿/蓝幕原生分辨率抠像出前景+Alpha，不连粗蒙版也能跑，非商用",
+     "license": "CORRIDOR KEY LICENCE 2.0（非商业）", "url": None, "mirror_url": None,
+     "manual_url": "https://huggingface.co/nikopueringer/CorridorKey2.0",
+     "source_note": "权重在 models/CorridorKey2.0/（含 foundations/ 三个基础模型），官方推理代码 vendored 在 modules/modelzoo/ck2_vendor/。",
+     "sha256": None, "gated": False, "recommended": False},
+    {"id": "matanyone_e", "module": "matanyone2", "family": "matanyone_e",
+     "rel_path": "MatAnyone-E/matanyone_e.pth",
+     "name": "MatAnyone-E（高效版）", "file": "matanyone_e.pth", "size_mb": 125.66,
+     "remark": "约126MB，MatAnyone2 高效版，高分辨率更快更省显存，需首帧蒙版（不连自动生成）",
+     "license": "NTU S-Lab（非商业）", "url": None, "mirror_url": None,
+     "manual_url": "https://github.com/Shuyun-Wang/MatAnyone-E",
+     "source_note": "权重在 models/MatAnyone-E/，官方推理代码 vendored。",
+     "sha256": None, "gated": False, "recommended": False},
+    {"id": "sam2matting_tiny", "module": "matanyone2", "family": "sam2matting",
+     "rel_path": "SAM2Matting/SAM2Matting-SAM2.1Tiny.pt",
+     "name": "SAM2Matting（SAM2.1 Tiny）", "file": "SAM2Matting-SAM2.1Tiny.pt", "size_mb": 215.57,
+     "remark": "约216MB，SAM2.1跟踪+matting头出软alpha，需首帧蒙版（不连自动生成）",
+     "license": "CC BY-NC-SA 4.0（非商业）", "url": None, "mirror_url": None,
+     "manual_url": "https://huggingface.co/FudanCVL/SAM2Matting",
+     "source_note": "权重在 models/SAM2Matting/，官方推理代码 vendored。",
+     "sha256": None, "gated": False, "recommended": False},
+    {"id": "sam2matting_base_plus", "module": "matanyone2", "family": "sam2matting",
+     "rel_path": "SAM2Matting/SAM2Matting-SAM2.1Base+.pt",
+     "name": "SAM2Matting（SAM2.1 Base+）", "file": "SAM2Matting-SAM2.1Base+.pt", "size_mb": 383.18,
+     "remark": "约383MB，SAM2.1 Base+跟踪+matting头，画质更好，需首帧蒙版（不连自动生成）",
+     "license": "CC BY-NC-SA 4.0（非商业）", "url": None, "mirror_url": None,
+     "manual_url": "https://huggingface.co/FudanCVL/SAM2Matting",
+     "source_note": "权重在 models/SAM2Matting/，官方推理代码 vendored。",
+     "sha256": None, "gated": False, "recommended": False},
+    {"id": "sam2matting_sam3", "module": "matanyone2", "family": "sam2matting",
+     "rel_path": "SAM2Matting/SAM2Matting-SAM3.pt",
+     "name": "SAM2Matting（SAM3）", "file": "SAM2Matting-SAM3.pt", "size_mb": 3509.72,
+     "remark": "约3.51GB，SAM3跟踪+matting头，需首帧蒙版（不连自动生成）",
+     "license": "CC BY-NC-SA 4.0（非商业）", "url": None, "mirror_url": None,
+     "manual_url": "https://huggingface.co/FudanCVL/SAM2Matting",
+     "source_note": "权重在 models/SAM2Matting/，官方推理代码 vendored。",
+     "sha256": None, "gated": False, "recommended": False},
+    {"id": "mam2_approx", "module": "matanyone2", "family": "mam2_approx",
+     "rel_path": "mam2/mam2_main.pt",
+     "name": "mam2 近似管线（SAM2.1大模型跟踪+MEMatte精修，非原版）", "file": "mam2_main.pt", "size_mb": 1035.48,
+     "remark": "mam2官方源码缺失的近似实现：SAM2.1 Large跟踪出粗mask，MEMatte逐帧精修软alpha；不是mam2原版",
+     "license": "见 Matting Anything 2 仓库", "url": None, "mirror_url": None,
+     "manual_url": None,
+     "source_note": "mam2_main.pt 在 models/mam2/（原版权重，官方源码缺失暂未直接驱动）；近似管线用 SAM2.1 Large + mam2/mam2_matter.pth。",
+     "sha256": None, "gated": False, "recommended": False},
+    {"id": "auto_birefnet", "module": "automatting", "family": "birefnet",
+     "rel_path": "BiRefNet", "name": "BiRefNet 通用分割（自动去背）", "file": "BiRefNet", "dir": True, "size_mb": 444.47,
+     "remark": "只连素材就能跑，整图自动出软alpha，1024输入", "license": "MIT",
+     "url": None, "mirror_url": None, "manual_url": "https://huggingface.co/ZhengPeng7/BiRefNet",
+     "source_note": "权重目录 models/BiRefNet/。", "sha256": None, "gated": False, "recommended": True},
+    {"id": "auto_birefnet_hr", "module": "automatting", "family": "birefnet",
+     "rel_path": "BiRefNet_HR-matting", "name": "BiRefNet HR-Matting（自动去背）", "file": "BiRefNet_HR-matting", "dir": True, "size_mb": 444.47,
+     "remark": "只连素材就能跑，发丝级软alpha，2048输入", "license": "MIT",
+     "url": None, "mirror_url": None, "manual_url": "https://huggingface.co/ZhengPeng7/BiRefNet_HR-matting",
+     "source_note": "权重目录 models/BiRefNet_HR-matting/。", "sha256": None, "gated": False, "recommended": False},
+    {"id": "auto_lucida", "module": "automatting", "family": "birefnet",
+     "rel_path": "Lucida", "name": "Lucida（自动去背）", "file": "Lucida", "dir": True, "size_mb": 884.88,
+     "remark": "只连素材就能跑，BiRefNet_HR微调发丝抠图，2048输入", "license": "MIT",
+     "url": None, "mirror_url": None, "manual_url": "https://huggingface.co/egeorcun/lucida",
+     "source_note": "权重目录 models/Lucida/。", "sha256": None, "gated": False, "recommended": False},
+    {"id": "auto_rvm", "module": "automatting", "family": "rvm",
+     "rel_path": "RVM/rvm_mobilenetv3.pth", "name": "RVM MobileNetV3（视频自动抠像）", "file": "rvm_mobilenetv3.pth", "size_mb": 15.22,
+     "remark": "只连素材就能跑，逐帧时序抠像出前景+alpha，速度快", "license": "GPL-3.0",
+     "url": None, "mirror_url": None, "manual_url": "https://github.com/PeterL1n/RobustVideoMatting",
+     "source_note": "权重 models/RVM/rvm_mobilenetv3.pth。", "sha256": None, "gated": False, "recommended": False},
+    {"id": "bmv2_mobilenetv2", "module": "automatting", "family": "bmv2",
+     "rel_path": "BackgroundMattingV2/pytorch_mobilenetv2.pth", "name": "BackgroundMattingV2 MobileNetV2（需空背景）", "file": "pytorch_mobilenetv2.pth", "size_mb": 20.31,
+     "remark": "素材+空背景plate出前景+alpha，固定机位效果好", "license": "见 BackgroundMattingV2 仓库",
+     "url": None, "mirror_url": None, "manual_url": "https://github.com/PeterL1n/BackgroundMattingV2",
+     "source_note": "权重 models/BackgroundMattingV2/。", "sha256": None, "gated": False, "recommended": False},
+    {"id": "bmv2_resnet50", "module": "automatting", "family": "bmv2",
+     "rel_path": "BackgroundMattingV2/pytorch_resnet50.pth", "name": "BackgroundMattingV2 ResNet50（需空背景）", "file": "pytorch_resnet50.pth", "size_mb": 161.36,
+     "remark": "素材+空背景plate出前景+alpha，ResNet50画质版", "license": "见 BackgroundMattingV2 仓库",
+     "url": None, "mirror_url": None, "manual_url": "https://github.com/PeterL1n/BackgroundMattingV2",
+     "source_note": "权重 models/BackgroundMattingV2/。", "sha256": None, "gated": False, "recommended": False},
+    {"id": "pixelmatte_prx7b", "module": "vitmatte", "family": "pixelmatte",
+     "rel_path": "PixelMatte-PRX-7B", "name": "PixelMatte PRX-7B（trimap精修）", "file": "PixelMatte-PRX-7B", "dir": True, "size_mb": 14012.84,
+     "remark": "约14GB bf16，像素空间DiT单步出alpha，1024推理，吃显存；粗蒙版自动生成trimap",
+     "license": "Apache-2.0", "url": None, "mirror_url": None,
+     "manual_url": "https://huggingface.co/WhiteYC/PixelMatte",
+     "source_note": "权重目录 models/PixelMatte-PRX-7B/，官方代码 vendored。",
+     "sha256": None, "gated": False, "recommended": False},
+    {"id": "sdmatte", "module": "vitmatte", "family": "sdmatte",
+     "rel_path": "SDMatte/SDMatte.pth", "name": "SDMatte（扩散精修）", "file": "SDMatte.pth", "size_mb": 12173.70,
+     "remark": "约12.2GB，SD扩散先验交互抠像，粗蒙版作mask提示", "license": "MIT",
+     "url": None, "mirror_url": None, "manual_url": "https://huggingface.co/LongfeiHuang/SDMatte",
+     "source_note": "权重 models/SDMatte/SDMatte.pth，config 在同目录。",
+     "sha256": None, "gated": False, "recommended": False},
+    {"id": "sdmatte_plus", "module": "vitmatte", "family": "sdmatte",
+     "rel_path": "SDMatte/SDMatte_plus.pth", "name": "SDMatte+（扩散精修）", "file": "SDMatte_plus.pth", "size_mb": 12143.37,
+     "remark": "约12.1GB，SDMatte plus版，粗蒙版作mask提示", "license": "MIT",
+     "url": None, "mirror_url": None, "manual_url": "https://huggingface.co/LongfeiHuang/SDMatte",
+     "source_note": "权重 models/SDMatte/SDMatte_plus.pth，config 在同目录。",
+     "sha256": None, "gated": False, "recommended": False},
+    {"id": "lama", "module": "inpaint", "family": "lama",
+     "rel_path": "LaMa/big-lama/models/best.ckpt", "name": "LaMa（擦除修复）", "file": "best.ckpt", "size_mb": 410.05,
+     "remark": "素材+擦除蒙版出修复整图，FFC大感受野，擦标记/道具好用", "license": "Apache-2.0",
+     "url": None, "mirror_url": None, "manual_url": "https://github.com/advimman/lama",
+     "source_note": "权重 models/LaMa/big-lama/models/best.ckpt。",
+     "sha256": None, "gated": False, "recommended": True},
+    {"id": "powerpaint_v2_1", "module": "inpaint", "family": "powerpaint",
+     "rel_path": "PowerPaint-v2-1", "name": "PowerPaint v2-1（文本引导擦除/重绘）", "file": "PowerPaint-v2-1", "dir": True, "size_mb": 3544.37,
+     "remark": "素材+擦除蒙版+可选文本提示，扩散重绘，慢但能生成内容", "license": "见 PowerPaint 仓库",
+     "url": None, "mirror_url": None, "manual_url": "https://huggingface.co/JunhaoZhuang/PowerPaint-v2-1",
+     "source_note": "权重目录 models/PowerPaint-v2-1/（BrushNet+SD1.5底座）。",
+     "sha256": None, "gated": False, "recommended": False},
+    {"id": "inspyrenet", "module": "automatting", "family": "inspyrenet",
+     "rel_path": "InSPyReNet", "name": "InSPyReNet（无权重，未接入）", "file": "InSPyReNet", "dir": True, "size_mb": None,
+     "remark": "F盘只有下载地址文本、没有权重文件，接不了；下到权重放 models/InSPyReNet/ 后再接",
+     "license": "见 InSPyReNet 仓库", "url": None, "mirror_url": None,
+     "manual_url": "https://github.com/plemeri/InSPyReNet",
+     "source_note": "models/InSPyReNet/ 里只有下载地址.txt。",
+     "sha256": None, "gated": False, "recommended": False},
 ]
 
 
 # 每条记录字段补齐：没写 extra/manual 的默认空，调用方不用到处 .get 猜。
 for _item in MODELS:
+    _item.setdefault("dir", False)
+    _item.setdefault("rel_path", None)
     _item.setdefault("extra_mirror_urls", [])
     _item.setdefault("manual_url", None)
     _item.setdefault("manual_mirror_url", None)

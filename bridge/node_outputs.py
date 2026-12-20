@@ -176,6 +176,8 @@ def normalize_result(result, params):
             os.path.join(result["frame_dir"], "frame_%04d.png"))
     if result.get("masks"):
         routes["mask"] = result["masks"]
+    if result.get("image"):
+        routes["image"] = result["image"]
     if result.get("fg"):
         routes["fg"] = result["fg"]
     if result.get("alpha"):

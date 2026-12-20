@@ -13,6 +13,7 @@
 
 #include <QHash>
 #include <QJsonArray>
+#include <QJsonObject>
 #include <QPointer>
 #include <QWidget>
 
@@ -40,6 +41,14 @@ public:
     // （时间线同步导出入/出点、任务结束）时刷新显示。
     void refresh();
     void setPromptFrame(int frame);
+    void setRotoSelectedStroke(const QString &strokeId);
+    // 样本学习只读信息（桥 copycatInfo：GPU/模型元数据/runs）。
+    void setCopycatInfo(const QJsonObject &info);
+    // 拖训练节点到推理模型路径框的落点判定（2026-12-19）：
+    // 当前面板正显示样本推理节点、且全局坐标落在它的模型
+    // 文件路径框内时返回该推理节点 id，否则空。画布松手时
+    // 问这里，判定明确才填模型，普通拖节点移动不触发。
+    QString inferenceModelFileDropTarget(const QPoint &globalPos) const;
     QColor maskTintColor() const;
     // 键盘定位到面板（F10/焦点流）：直接落到第一个能用的控件
     // （页签或第一个参数），不先停在面板/滚动区这种没反应的
@@ -56,9 +65,27 @@ signals:
     // 参数栏只有参数：节点信息卡整体去掉（CC 2026-12-12），开始/
     // 暂停/取消只在节点悬浮小面板，状态看节点本身的绿/橙/红标。
     void statusMessage(const QString &text, bool error);
+    // Roto 笔触卡片：选中某一笔（查看器高亮并跳帧）、撤销上一笔。
+    void rotoStrokeSelected(const QString &nodeId, const QString &strokeId);
+    void rotoStrokeUndoRequested(const QString &nodeId);
+    // 每节点独立导出：导出该节点当前结果，不依赖下游导出节点。
+    void exportNodeRequested(const QString &nodeId);
+    // 样本学习动作（工作区有时间线/图/执行器，面板只发信号）。
+    void copycatMarkSampleRequested(const QString &nodeId);
+    void copycatJumpSampleRequested(const QString &nodeId, int frame);
+    void copycatStartTrainingRequested(const QString &nodeId, bool resume);
+    void copycatCreateInferenceRequested(const QString &nodeId);
+    // 「打开模型路径」：在资源管理器打开训练节点数据目录。
+    // 带上路径框当前文字（可能刚手填还没失焦提交），空 =
+    // 工作区按默认目录解析（节点输出目录/copycat/节点名）。
+    void copycatOpenDataDirRequested(const QString &nodeId,
+                                     const QString &dataDirText);
 
 private:
     void rebuild();
+    // 样本学习特殊卡片（node_param_panel_copycat.cpp）。
+    void buildCopycatCards(const NodeInstance &node, int tabIndex,
+                           QWidget *content, QVBoxLayout *layout);
     QWidget *buildParamControl(const NodeInstance &node,
                                const ParamDef &def, QVBoxLayout *card);
     void applyParam(const QString &key, const QJsonValue &value);
@@ -69,6 +96,10 @@ private:
     QString m_nodeId;
     QJsonArray m_models;
     QPointer<QLineEdit> m_promptEdit;
+    // 当前显示的样本推理节点模型文件路径框（拖训练节点落点
+    // 判定用）；重建面板时清，控件销毁自动失效。
+    QPointer<QWidget> m_modelFileEdit;
+    QString m_modelFileNodeId;
     int m_promptFrame = -1;
     int m_maskHue = 165;
     int m_maskTransparency = 49;
@@ -83,6 +114,8 @@ private:
     bool m_locked = false;
     bool m_building = false; // 建控件时设初值不触发改参
     QString m_lastBuiltNodeId; // 上次重建的节点（滚动保留判断）
+    QString m_rotoSelectedStroke; // Roto 笔触卡片里选中的那一笔
+    QJsonObject m_copycatInfo; // copycatInfo 查询结果（GPU/模型/runs）
 };
 
 } // namespace mattebox::nodes

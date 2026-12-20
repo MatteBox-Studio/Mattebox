@@ -169,7 +169,12 @@ bool MatteboxBridgeClient::isQueryMethod(const QString &method) {
         QStringLiteral("saveProject"), QStringLiteral("loadProject"),
         // 粗选当前帧预览：走并发查询通道，不占 m_pendingId；桥那边
         // 有会话锁内部串行，长任务跑着时会直接回 TASK_ALREADY_RUNNING。
-        QStringLiteral("openSource"), QStringLiteral("sourceFrame"), QStringLiteral("sam2Preview")};
+        QStringLiteral("openSource"), QStringLiteral("sourceFrame"), QStringLiteral("sam2Preview"),
+        // Roto 画笔：单帧预览走只读通道（桥内部会话锁串行）；解冻只清磁盘缓存。
+        QStringLiteral("rotoBrushPreview"), QStringLiteral("rotoBrushRefinePreview"), QStringLiteral("rotoBrushUnfreeze"), QStringLiteral("rotoBrushApplyPost"),
+        // 通用单帧预览：params={method,params} 包一层原桥方法，只读通道；
+        // 桥内预览锁串行，长任务在跑回 TASK_ALREADY_RUNNING、预览忙回 PREVIEW_BUSY。
+        QStringLiteral("nodePreview")};
     return kQueries.contains(method);
 }
 
@@ -247,6 +252,9 @@ QString MatteboxBridgeClient::taskDescriptionForMethod(const QString &method) {
     if (method == QStringLiteral("gamut")) return QStringLiteral("色域转换");
     if (method == QStringLiteral("colorSpace")) return QStringLiteral("通道模型转换");
     if (method == QStringLiteral("merge")) return QStringLiteral("合成");
+    if (method == QStringLiteral("rotoBrush")) return QStringLiteral("Roto 传播");
+    if (method == QStringLiteral("rotoBrushFreeze")) return QStringLiteral("Roto 冻结");
+    if (method == QStringLiteral("erodeDilate")) return QStringLiteral("边缘收缩/扩张");
     return QString();
 }
 
@@ -424,7 +432,10 @@ bool MatteboxBridgeClient::isLongTaskMethod(const QString &method) {
         // 不然界面以为没任务在跑，重复点开始会撞桥的互斥。
         QStringLiteral("loaderNode"), QStringLiteral("colorCorrector"),
         QStringLiteral("ocioColorSpace"), QStringLiteral("gamut"),
-        QStringLiteral("colorSpace"), QStringLiteral("merge")};
+        QStringLiteral("colorSpace"), QStringLiteral("merge"),
+        // Roto 画笔：分段传播与冻结整段都是长任务（可停/可暂停，锁界面）。
+        QStringLiteral("rotoBrush"), QStringLiteral("rotoBrushFreeze"),
+        QStringLiteral("erodeDilate")};
     return kLongTasks.contains(method);
 }
 

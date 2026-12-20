@@ -15,7 +15,10 @@ import re
 import sys
 import threading
 
-BRIDGE_DIR = os.path.dirname(os.path.abspath(__file__))
+# 解析联接/符号链接：本机预览把 bridge/ 联接到 code/build/sdk/，这里按
+# 实体位置（主程序源码目录 code/）找 models/ 和 modules/；打包后 runtime/
+# 里的 bridge 是实体目录，仍按 runtime/models、runtime/modules 找。
+BRIDGE_DIR = os.path.dirname(os.path.realpath(__file__))
 APP_DIR = os.path.dirname(BRIDGE_DIR)
 MODELS_DIR = os.path.join(APP_DIR, "models")
 MODULES_DIR = os.path.join(APP_DIR, "modules")
@@ -56,7 +59,7 @@ DEFAULTS = {
         "image_size": 2048, "input_is_linear": False,
     },
     "vitmatte": {
-        "model": "vitmatte_base", "threshold": 0.5,
+        "model": "vitmatte_base_hf", "threshold": 0.5,
         "core_erode": 10, "outer_dilate": 10,
         "despill": False, "despill_strength": 50,
         "feather": 0, "blur_radius": 0, "shrink_expand": 0,
@@ -126,6 +129,11 @@ def module_installed(module):
 
 
 def model_path(model):
+    # 2026-12-18 一个模型一个文件夹并列：catalog 的 rel_path 指向
+    # models/<模型文件夹>/...；没有 rel_path 的旧条目仍按 module/file。
+    rel = model.get("rel_path")
+    if rel:
+        return os.path.join(MODELS_DIR, *rel.split("/"))
     return os.path.join(MODELS_DIR, model["module"], model["file"])
 
 
@@ -147,17 +155,23 @@ def require_model(model_id):
         # 在这里就讲清楚，界面下拉里也不列它们。
         raise BridgeError(
             "MODEL_UNSUPPORTED",
-            "模型 %s 在 Phase 1 里还跑不了：%s\n"
+            "模型 %s 还跑不了：%s\n"
             "请换同模块里推荐的模型（下拉里只列能跑的）。"
             % (model["name"], model["remark"]))
     path = model_path(model)
-    if not os.path.isfile(path):
+    if model.get("dir"):
+        if not os.path.isdir(path):
+            raise BridgeError(
+                "MODEL_NOT_INSTALLED",
+                "模型 %s 没下载：%s 目录不存在。\n"
+                "这个模型是目录型权重：把整个目录（%s）拷到这个位置再试。" % (
+                    model["name"], path, model["remark"]))
+    elif not os.path.isfile(path):
         raise BridgeError(
             "MODEL_NOT_INSTALLED",
-            "模型 %s 没下载：models/%s/%s 不存在。\n"
+            "模型 %s 没下载：%s 不存在。\n"
             "打开模型管理，下载 %s（%s）再试；也可以只拷这个文件过来。" % (
-                model["name"], model["module"], model["file"],
-                model["name"], model["remark"]))
+                model["name"], path, model["name"], model["remark"]))
     # 文件在不等于文件对：复用 download_manager.check_installed
     # 的大小/SHA/文件头口径（截断/稀疏假文件/随机字节/文本权重
     # 在这里中文拒绝，不进 runner 炸 torch 英文错）。
@@ -166,10 +180,11 @@ def require_model(model_id):
     if not _ok:
         raise BridgeError(
             "MODEL_CORRUPT",
-            "模型 %s 的文件不对：%s\n%s\n删掉它，在模型管理里"
-            "重新下载 %s（%s）再试。"
-            % (model["name"], _why, path, model["name"],
-               model["remark"]))
+            "模型 %s 的文件不对：%s\n%s\n%s 再试。"
+            % (model["name"], _why, path,
+               ("按说明补全这个目录里的文件后" if model.get("dir")
+                else "删掉它，在模型管理里重新下载 %s（%s）" % (
+                    model["name"], model["remark"]))))
     return model, path
 
 
@@ -295,15 +310,24 @@ def _emit(obj):
 
 
 _RUNNABLE_FILES = {
-    "vitmatte": {"vitmatte_s_dis.pth", "vitmatte_b_dis.pth"},
+    # ViTMatte 小/大版 .pth、MEMatte ViT-S 的 mam2_matter.pth 都能跑。
+    "vitmatte": {"vitmatte_s_dis.pth", "vitmatte_b_dis.pth", "mam2_matter.pth",
+                 "sdmatte.pth", "sdmatte_plus.pth"},
     "corridorkey": {"corridorkey_v1.0.safetensors",
-                    "corridorkeyblue_1.0.safetensors"},
+                    "corridorkeyblue_1.0.safetensors",
+                    "corridorkey_v2.safetensors"},
 }
+# 目录型权重（HF transformers 目录）能跑的家族：ViTMatte-B 目录、BiRefNet 系。
+_RUNNABLE_MODEL_DIRS = {"vitmatte": {"vitmatte", "birefnet", "pixelmatte"},
+                        "automatting": {"birefnet"},
+                        "inpaint": {"powerpaint"}}
 
 
 def model_supported(model):
-    """这个模型在 Phase 1 里能不能跑（不只是能不能下）。"""
+    """这个模型现在能不能跑（不只是能不能下）。"""
     if model["module"] == "vitmatte":
+        if model.get("dir"):
+            return model.get("family") in _RUNNABLE_MODEL_DIRS["vitmatte"]
         return model["file"].lower() in _RUNNABLE_FILES["vitmatte"]
     if model["module"] == "corridorkey":
         # 只认绿/蓝两份官方 safetensors；同模块塞别的权重不假装能跑。
@@ -311,10 +335,25 @@ def model_supported(model):
     if model["module"] == "sam2":
         return model.get('family') in ('sam2.1', 'efficienttam', 'sam3')
     if model["module"] == "rvm":
+        # 旧 rvm 模块条目（torchscript 名）不跑；RVM 在自动抠像节点
+        # 用 auto_rvm（RVM/rvm_mobilenetv3.pth）。
         return False
-    if model["id"] == "videomama":
+    if model["id"] in ("videomama", "inspyrenet"):
         return False
+    if model["module"] in ("automatting", "inpaint") and model.get("dir"):
+        return model.get("family") in _RUNNABLE_MODEL_DIRS.get(model["module"], set())
     return True
+
+
+def require_model_for_node(model_id, module, hint):
+    """模型 id 必须属于本节点模块；塞进别的模块的权重先中文拦下，
+    不拿别的权重喂 runner 才炸英文错。未知 id 交给 require_model 报。"""
+    model = by_id(model_id)
+    if model is not None and model["module"] != module:
+        raise BridgeError(
+            "MODEL_UNSUPPORTED",
+            "模型 %s 不是这个节点的模型（它属于 %s 模块）。%s"
+            % (model["name"], model["module"], hint))
 
 
 def _expand_pattern(pattern):
@@ -415,6 +454,86 @@ def _check_sequence_contiguous(files, label, pattern=None):
     return numbers
 
 
+def sequence_window(params, total, label="时间线范围"):
+    """时间线入/出点 → 输入文件列表的下标区间 [start, end]（end 含）。
+
+    界面把入/出点换算成“相对这个节点输入的帧号”发下来
+    （start_frame/end_frame）；没发就按整段。越界、空区间中文报错，
+    不静默钳到整段——不然用户以为截了段，实际跑了整条片子。
+    """
+    start = _as_int(params, "start_frame", 0, 0, 10 ** 9, "起始帧")
+    end = _as_int(params, "end_frame", -1, -1, 10 ** 9, "结束帧")
+    if total <= 0:
+        raise BridgeError("PARAM_INVALID",
+                          "%s没有帧：先跑上游节点再试。" % label)
+    if start >= total:
+        raise BridgeError(
+            "PARAM_INVALID",
+            "%s起始帧 %d 超出范围：输入只有 %d 帧（0 到 %d）。"
+            % (label, start, total, total - 1))
+    if end < 0:
+        end = total - 1
+    if end >= total:
+        raise BridgeError(
+            "PARAM_INVALID",
+            "%s结束帧 %d 超出范围：输入只有 %d 帧（0 到 %d）。"
+            % (label, end, total, total - 1))
+    if end < start:
+        raise BridgeError(
+            "PARAM_INVALID",
+            "%s没有交集：起始帧 %d、结束帧 %d。把入点/出点调到"
+            "素材范围内再跑。" % (label, start, end))
+    return start, end
+
+
+def input_origin(params, port="image"):
+    """某一路输入第 0 个文件对应的时间线全局帧号。
+
+    界面按输入口发 input_origins（{port: origin}）；老调用没有就退回
+    input_origin（主输入起点），再没有就是 0。
+    """
+    origins = params.get("input_origins")
+    if isinstance(origins, dict) and port in origins:
+        try:
+            return int(origins[port])
+        except (TypeError, ValueError):
+            pass
+    try:
+        return int(params.get("input_origin") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def route_window(params, files, port, label="输入序列"):
+    """时间线入/出点 → 这一路输入文件列表的下标区间 [start, end]（end 含）。
+
+    界面发 timeline_in/timeline_out（全局帧号）+ input_origins（每路
+    第 0 个文件的全局帧号）；本函数按这一路自己的起点换算，多路输入的
+    帧号口径不同也不会切错。没发全局范围时退回 start_frame/end_frame
+    （相对主输入），再没有就按整段。
+    """
+    total = len(files)
+    if total <= 0:
+        raise BridgeError("PARAM_INVALID",
+                          "%s没有帧：先跑上游节点再试。" % label)
+    if params.get("timeline_in") is None \
+            and params.get("timeline_out") is None:
+        return sequence_window(params, total, label)
+    start = _as_int(params, "timeline_in", 0, 0, 10 ** 9, "入点帧")
+    end = _as_int(params, "timeline_out", -1, -1, 10 ** 9, "出点帧")
+    origin = input_origin(params, port)
+    first = max(0, start - origin)
+    # 没定出点 = 到这一路的最后一帧，入点仍然生效。
+    last = total - 1 if end < 0 else min(total - 1, end - origin)
+    if first > last:
+        raise BridgeError(
+            "PARAM_INVALID",
+            "时间线入点/出点（第 %d–%d 帧）和「%s」的帧范围"
+            "（第 %d–%d 帧）没有交集，请调整入点/出点再跑。"
+            % (start, end, label, origin, origin + total - 1))
+    return first, last
+
+
 def _check_frame_numbers_match(pairs):
     """多路序列逐帧配对前查帧号一致：pairs=[(label, files, pattern)]。
     只查帧数相等不够——背景 0000-0002、前景 0001-0003 帧数一样
@@ -441,6 +560,11 @@ def _check_frame_numbers_match(pairs):
 KNOWN_NODE_PARAM_KEYS = {
     "add_curve", "alpha_pattern", "auto_despeckle",
     "background_pattern", "blur_radius", "box", "color_type",
+    "center_x", "center_y", "corner_radius", "crop", "fill",
+    "fill_method", "filter", "frame_count", "garbage_invert",
+    "garbage_pattern", "height", "height_px", "invert", "level",
+    "method", "num_passes", "paint_mode", "sample_colors", "soft_edge",
+    "solid", "time_mode", "width", "width_px",
     "config", "config_path", "conversion", "core_erode",
     "custom_primaries", "depth", "despill", "despill_strength",
     "dilate", "dwa_quality", "effect_mask_pattern", "end_frame",
@@ -450,8 +574,8 @@ KNOWN_NODE_PARAM_KEYS = {
     "frame_idx", "frames", "gain", "global_in", "global_out",
     "histogram_mode", "hold_first", "hold_last", "image",
     "image_pattern", "image_size", "in_frame", "input_dir",
-    "input_files", "input_is_linear", "input_name",
-    "input_pattern", "invert_alpha", "invert_effect_mask",
+    "input_files", "input_is_linear", "input_name", "input_origin",
+    "input_origins", "input_pattern", "invert_alpha", "invert_effect_mask",
     "labels", "level_black", "level_gamma", "level_out_high",
     "level_out_low", "level_white", "look", "loop", "make_alpha_solid",
     "mask", "mask_pattern", "max_size", "memory_frames",
@@ -465,6 +589,7 @@ KNOWN_NODE_PARAM_KEYS = {
     "remove_curve", "reverse", "sequence_files", "shrink_expand",
     "source_curve", "source_gamma", "source_space", "start_frame",
     "temporal_smooth", "temporal_smooth_strength", "threshold",
+    "timeline_in", "timeline_out",
     "track_direction", "trim_in", "trim_out", "video",
     "video_height", "video_width", "warmup", "white_adaptation",
     "window", "long_term_memory", "anchor_every_n_frames",
@@ -476,8 +601,26 @@ KNOWN_NODE_PARAM_KEYS |= {
     for key in ("tint_r", "tint_g", "tint_b", "hue", "saturation",
                 "contrast", "gain", "lift", "gamma", "brightness")}
 KNOWN_NODE_PARAM_KEYS |= {
+    "amount_solid", "amount_solid_x", "amount_solid_y",
+    "amount_soft", "amount_soft_x", "amount_soft_y",
+    "amount_both", "amount_both_x", "amount_both_y",
+    "blend", "channel_r", "channel_g", "channel_b", "channel_a",
+    "filter", "lock_xy", "strength_pattern"}
+KNOWN_NODE_PARAM_KEYS |= {
     "suppress_%s" % color for color in
     ("red", "yellow", "green", "cyan", "blue", "magenta")}
+KNOWN_NODE_PARAM_KEYS |= {
+    # 样本学习（CopyCat 式）节点参数。
+    "sample_frames", "epochs", "crop_size", "model_size",
+    "batch_size_type", "batch_size", "checkpoint_interval",
+    "contact_sheet_interval", "multi_resolution", "use_gpu",
+    "data_dir", "initial_weights", "checkpoint_file",
+    "resume_training", "node_name", "ground_truth_pattern",
+    "preview_pattern", "model_file", "optimize_speed_memory",
+    "image_present_frames", "ground_truth_present_frames",
+    "preview_present_frames",
+    "loss_smoothness", "loss_log_scale", "loss_show_original",
+    "keep_checkpoints"}
 
 
 def unknown_node_params_warning(merged):

@@ -114,6 +114,56 @@ class TestMatteParams(unittest.TestCase):
             with self.assertRaises(BridgeError, msg=str(params)):
                 bridge.METHODS["matanyone2Matte"](params)
 
+    def test_matte_rejects_other_module_model(self):
+        from unittest import mock
+        import matte_tasks
+        with mock.patch.object(matte_tasks, "require_module"):
+            with self.assertRaises(BridgeError) as ctx:
+                matte_tasks.do_matanyone2_matte(
+                    {"model": "corridorkey_green"})
+        self.assertEqual(ctx.exception.code, "MODEL_UNSUPPORTED")
+        self.assertIn("CorridorKey", ctx.exception.message)
+
+    def test_matanyone1_uses_same_matte_runner(self):
+        from unittest import mock
+        import matte_tasks
+        from models_catalog import by_id
+        with tempfile.TemporaryDirectory() as d:
+            video = os.path.join(d, "clip.mp4")
+            mask = os.path.join(d, "mask.png")
+            out = os.path.join(d, "out")
+            os.makedirs(out)
+            for path in (video, mask):
+                with open(path, "wb") as handle:
+                    handle.write(b"x")
+            captured = {}
+
+            def fake_runner(module, payload, **_kw):
+                captured["module"] = module
+                captured["payload"] = payload
+                return {"ok": True, "fg": ["fg"], "alpha": ["alpha"]}
+
+            with mock.patch.object(matte_tasks, "require_module"), \
+                    mock.patch.object(
+                        matte_tasks, "require_model",
+                        return_value=(by_id("matanyone"),
+                                      os.path.join(d, "matanyone.pth"))), \
+                    mock.patch.object(
+                        matte_tasks, "_check_mask_video_size",
+                        return_value=None), \
+                    mock.patch.object(
+                        matte_tasks, "_probe_video_frames",
+                        return_value=None), \
+                    mock.patch.object(
+                        matte_tasks, "run_runner", fake_runner):
+                result = matte_tasks.do_matanyone2_matte(
+                    {"model": "matanyone", "video": video,
+                     "mask": mask, "out_dir": out, "warmup": 2})
+        self.assertEqual(captured["module"], "matanyone2")
+        self.assertTrue(captured["payload"]["model_path"].endswith(
+            "matanyone.pth"))
+        self.assertEqual(result["fg"], ["fg"])
+
 
 class TestExportBadInput(unittest.TestCase):
     def _seqs(self, d, n=3):

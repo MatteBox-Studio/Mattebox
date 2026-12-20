@@ -202,6 +202,11 @@ QString NodeRunner::nodeOutDir(const QString &nodeId) const
         .filePath(QStringLiteral("mattebox_out/%1_%2").arg(nodeId, type));
 }
 
+QString NodeRunner::previewOutDir(const QString &nodeId) const
+{
+    return nodeOutDir(nodeId) + QStringLiteral("_preview");
+}
+
 bool NodeRunner::inputFrameInfo(const NodeInstance &node, int frame,
                                 QString *frameDir, QImage *frameImage,
                                 QString *problem) const
@@ -263,6 +268,27 @@ NodeRunner::Upstream NodeRunner::upstreamFor(const NodeInstance &node,
         for (const QJsonValue &value :
              up.entry.value(QStringLiteral("files")).toArray())
             up.files.append(value.toString());
+        if (up.pattern.isEmpty() && up.source().value(
+                QStringLiteral("sequence")).toBool()) {
+            // 导入节点的序列输出只有 source{path,prefix,codec}，
+            // 没有 dir/pattern/files：下游（抠像/自动抠像/擦除）
+            // 拿不到帧 pattern 就跑不起来，这里补出来。
+            const QJsonObject src = up.source();
+            const QString ext = src.value(QStringLiteral("codec"))
+                .toString(QStringLiteral("png"));
+            // path 可能是文件夹，也可能是序列里选中的一帧文件：
+            // 是文件就取它所在目录，别拼成 文件名/前缀%04d。
+            const QFileInfo srcInfo(
+                src.value(QStringLiteral("path")).toString());
+            const QString srcDir = srcInfo.isDir()
+                ? srcInfo.absoluteFilePath()
+                : srcInfo.absolutePath();
+            up.pattern = QDir(srcDir)
+                .filePath(src.value(QStringLiteral("prefix")).toString()
+                          + QStringLiteral("%04d.") + ext);
+            if (up.files.isEmpty())
+                up.files = expandPattern(up.pattern);
+        }
         return up;
     }
     return up;
@@ -357,12 +383,16 @@ QString NodeRunner::validateInputs(
                 return QStringLiteral("原始素材找不到了，请重新选择素材。");
             continue;
         }
-        if (from->state != NodeState::Done || up.files.isEmpty())
+        if (from->state != NodeState::Done || up.files.isEmpty()) {
+            // 可选口连着还没跑的上游：当没连处理（桥自动生成
+            // 蒙版/hint），不逼用户先跑上游或断线。
+            if (port.optional) { inputs->insert(port.id, Upstream()); continue; }
             return QStringLiteral(
                        "上游「%1」%2：「%3」的「%4」口要它的结果，"
                        "先点「%1」上的开始跑完它，再跑这个节点。")
                 .arg(from->name, stateText(from->state), node.name,
                      port.name);
+        }
         // 首帧/尾帧/帧数都查：只查首帧会把截断的序列当完整结果
         // 喂下去，下游算到一半才崩。缺帧把上游标脏，提示重跑。
         const int declared =
@@ -394,8 +424,9 @@ QString NodeRunner::validateInputs(
 bool NodeRunner::buildParams(const NodeInstance &node,
                              const QHash<QString, Upstream> &inputs,
                              QString *method, QJsonObject *params,
-                             QString *error)
+                             QString *error, const BuildOptions &options)
 {
+    const bool preview = options.preview;
     const NodeTypeDef *type = node.type();
     *method = type->bridgeMethod;
     QJsonObject p = node.params;
@@ -405,8 +436,18 @@ bool NodeRunner::buildParams(const NodeInstance &node,
     // 日志键统一：桥按 window 写 logs/<window>.log，导出按 typeId
     // 经映射找同一文件，所以发中文类型名，不发节点名（抠像1）。
     p[QStringLiteral("window")] = MatteBoxErrorLog::windowName(node.typeId);
-    const QString outDir = nodeOutDir(node.id);
+    // 单帧预览写独立目录，绝不覆盖正式整段结果。
+    const QString outDir = preview ? previewOutDir(node.id)
+                                   : nodeOutDir(node.id);
     p[QStringLiteral("out_dir")] = outDir;
+    if (preview && (node.typeId == QStringLiteral("matte")
+                    || node.typeId == QStringLiteral("autoMatte"))
+        && p.contains(QStringLiteral("warmup"))) {
+        // 时序模型单帧没有前后帧记忆，预热帧数封顶，免得为一帧
+        // 预览白算十帧预热（序列结果以跑完为准，界面会注明）。
+        p[QStringLiteral("warmup")] =
+            qMin(p.value(QStringLiteral("warmup")).toInt(0), 2);
+    }
 
     const auto input = [&inputs](const char *port) {
         return inputs.value(QString::fromLatin1(port));
@@ -424,31 +465,74 @@ bool NodeRunner::buildParams(const NodeInstance &node,
     for (auto it = inputs.cbegin(); it != inputs.cend(); ++it)
         if (!it->source().isEmpty())
             sources.insert(it.key(), it->source());
-    if (!sources.isEmpty())
+    // 预览不写 sources：上游已是单帧文件/整段 pattern，桥按
+    // pattern + 窗口切当前帧，不再走视频源透传（免得它把整段
+    // 视频当输入重算）。timeline_in/out + input_origins 照常发。
+    if (!sources.isEmpty() && !preview)
         p[QStringLiteral("sources")] = sources;
+    // 每个输入口第 0 个文件对应的时间线全局帧号：多路输入（粗蒙版/
+    // 前景/效果蒙版）各自的编号起点可能不同，桥按这个把同一段全局
+    // 范围切到每一路自己的下标，别拿主输入的下标硬套。
+    QJsonObject origins;
+    for (auto it = inputs.cbegin(); it != inputs.cend(); ++it)
+        if (it->connected)
+            origins.insert(it.key(), it->origin);
+    if (!origins.isEmpty())
+        p[QStringLiteral("input_origins")] = origins;
     const auto primary = node.typeId == "merge" ? input("background")
-        : node.typeId == "refine" ? input("mask")
-        : node.typeId == "export" ? (input("fg").connected ? input("fg") : input("alpha"))
+        : node.typeId == "cleanplate" ? input("image")
+        : node.typeId == "refine"
+              ? (input("mask").connected ? input("mask") : input("image"))
+        : node.typeId == "export" || node.typeId == "erodeDilate"
+              ? (input("fg").connected ? input("fg") : input("alpha"))
         : input("image");
     m_outputOrigin = primary.origin;
     m_inputFps = primary.fps;
-    if (primary.connected) {
+    if (primary.connected && !preview) {
         p["input_origin"] = primary.origin;
         p["input_count"] = primary.count();
     }
     const bool exporting = node.typeId == "export";
-    if (exporting || node.typeId == "matte" || node.typeId == "corridorkey") {
-        const int in = m_timelineHasRange ? m_timelineIn : (exporting ? p.value("in_frame").toInt() : 0);
-        const int out = m_timelineHasRange ? m_timelineOut : (exporting ? p.value("out_frame").toInt(-1) : -1);
+    // 时间线入/出点是工程渲染范围：所有按序列跑的节点都只算这一段
+    // （CC 2026-12-16：粗选/色彩/合成以前整段跑，入/出点不起作用）。
+    // 抠像/CorridorKey/导出本来就走这条；粗选跟踪在桥里按窗口跟，
+    // 色彩/合成在桥里按窗口切输入；输出都从 0 重新编号，帧号起点
+    // 记在节点结果的 origin 里。
+    const bool sequenceNode =
+        exporting || node.typeId == "matte" || node.typeId == "corridorkey"
+        || node.typeId == "cleanplate"
+        || node.typeId == "rotoBrush"
+        || node.typeId == "select" || node.typeId == "merge"
+        || node.typeId == "refine"
+        || node.typeId == "colorCorrector" || node.typeId == "colorSpace"
+        || node.typeId == "gamut" || node.typeId == "ocioColorSpace"
+        || node.typeId == "autoMatte" || node.typeId == "inpaint"
+        || node.typeId == "erodeDilate"
+        || node.typeId == "copycatInference";
+    if (sequenceNode) {
+        // 单帧预览：窗口收成当前全局帧一帧（入=出=globalFrame），
+        // 不看时间线入/出点——看哪一帧就算哪一帧。
+        const int in = preview ? options.globalFrame
+            : m_timelineHasRange ? m_timelineIn : (exporting ? p.value("in_frame").toInt() : 0);
+        const int out = preview ? options.globalFrame
+            : m_timelineHasRange ? m_timelineOut : (exporting ? p.value("out_frame").toInt(-1) : -1);
         const int first = qMax(0, in - primary.origin);
         const int last = out < 0 ? primary.count() - 1 : qMin(primary.count() - 1, out - primary.origin);
         if (primary.connected && first > last) {
-            *error = tr("时间线入点和出点与素材范围 %1–%2 没有交集，请调整范围。")
-                .arg(primary.origin).arg(primary.origin + primary.count() - 1);
+            *error = preview
+                ? tr("第 %1 帧不在上游结果范围 %2–%3 内，单帧预览算不了这一帧。")
+                      .arg(options.globalFrame).arg(primary.origin)
+                      .arg(primary.origin + primary.count() - 1)
+                : tr("时间线入点和出点与素材范围 %1–%2 没有交集，请调整范围。")
+                      .arg(primary.origin).arg(primary.origin + primary.count() - 1);
             return false;
         }
         p[exporting ? "in_frame" : "start_frame"] = first;
         p[exporting ? "out_frame" : "end_frame"] = last;
+        // 全局范围原样发一份：多路输入的节点（粗蒙版/前景/效果蒙版）
+        // 各有自己的 origin，桥按 origin 各切各的，不能共用主输入下标。
+        p[QStringLiteral("timeline_in")] = in;
+        p[QStringLiteral("timeline_out")] = out;
         m_outputOrigin += first;
     }
     if (node.typeId == QStringLiteral("loader")) {
@@ -515,12 +599,25 @@ bool NodeRunner::buildParams(const NodeInstance &node,
         p.remove(QStringLiteral("points"));
         p.remove(QStringLiteral("labels"));
         p.remove(QStringLiteral("box"));
+    } else if (node.typeId == QStringLiteral("rotoBrush")) {
+        if (input("effect_mask").connected)
+            return unsupported(QStringLiteral("效果蒙版口"));
+        const Upstream image = input("image");
+        // 视频源走 run_with_sources 透传 video_source；序列输入回退帧文件夹。
+        if (image.source().isEmpty() && !image.files.isEmpty())
+            p[QStringLiteral("frame_dir")] = QFileInfo(image.files.first()).absolutePath();
+        // 冻结要把跟踪记录原样带回 outputs（时间轴锚点/跟丢标记不丢）。
+        if (node.outputs.contains(QStringLiteral("tracking")))
+            p[QStringLiteral("tracking")] = node.outputs.value(QStringLiteral("tracking"));
     } else if (node.typeId == QStringLiteral("matte")) {
         if (input("effect_mask").connected)
             return unsupported(QStringLiteral("效果蒙版口"));
         const Upstream image = input("image");
         const Upstream mask = input("mask");
-        if (image.source().isEmpty() && !QFileInfo(image.pattern).fileName().startsWith(
+        const QString matteModel = p.value(QStringLiteral("model")).toString();
+        const bool legacyMatte = matteModel == QStringLiteral("matanyone")
+            || matteModel == QStringLiteral("matanyone2") || matteModel.isEmpty();
+        if (legacyMatte && image.source().isEmpty() && !QFileInfo(image.pattern).fileName().startsWith(
                 QStringLiteral("frame_"))) {
             *error = QStringLiteral(
                          "「%1」的素材口接的不是帧序列（%2）：抠像要 "
@@ -532,14 +629,20 @@ bool NodeRunner::buildParams(const NodeInstance &node,
         // 序列输入：frame_dir + 整段范围，桥会把帧拼成临时视频喂
         // MatAnyone2（和老抠像页截取段同一条路）。
         p[QStringLiteral("video")] = QString();
-        if (image.source().isEmpty())
+        p[QStringLiteral("image_pattern")] = image.pattern;
+        // 预览不发 sources，素材只能走帧文件：source 还在也给 frame_dir。
+        if ((preview || image.source().isEmpty()) && !image.files.isEmpty())
             p[QStringLiteral("frame_dir")] = QFileInfo(image.files.first()).absolutePath();
-        const int maskFrame = mask.count() == 1 ? 0 : m_outputOrigin - mask.origin;
-        if (maskFrame < 0 || maskFrame >= mask.count()) {
-            *error = tr("全局第 %1 帧没有起始蒙版，请检查蒙版范围。").arg(m_outputOrigin);
-            return false;
+        if (mask.connected) {
+            const int maskFrame = mask.count() == 1 ? 0 : m_outputOrigin - mask.origin;
+            if (maskFrame < 0 || maskFrame >= mask.count()) {
+                *error = tr("全局第 %1 帧没有起始蒙版，请检查蒙版范围。").arg(m_outputOrigin);
+                return false;
+            }
+            p["mask"] = mask.files.value(maskFrame);
+        } else {
+            p["mask"] = QString(); // 没连蒙版：桥自动生成首帧蒙版
         }
-        p["mask"] = mask.files.value(maskFrame);
         if (!p.contains(QStringLiteral("fps")))
             p[QStringLiteral("fps")] = image.fps > 0 ? image.fps : 25.0;
     } else if (node.typeId == QStringLiteral("corridorkey")) {
@@ -554,16 +657,38 @@ bool NodeRunner::buildParams(const NodeInstance &node,
             return unsupported(QStringLiteral("效果蒙版口"));
         const Upstream image = input("image");
         const Upstream mask = input("mask");
-        const int frame = p.value(QStringLiteral("frame")).toInt(0);
-        const int imageFrame = mask.origin + frame - image.origin;
-        if (frame < 0 || frame >= mask.count()
+        // 预览算查看器当前帧，不看参数里的关键帧：frame 换算成
+        // 蒙版（没连蒙版时素材）序列内的下标。
+        const int frame = preview
+            ? options.globalFrame
+                  - (mask.connected ? mask.origin : image.origin)
+            : p.value(QStringLiteral("frame")).toInt(0);
+        const int imageFrame = mask.connected
+            ? mask.origin + frame - image.origin : frame;
+        const int globalFrame = mask.connected ? mask.origin + frame
+                                               : image.origin + frame;
+        if (!preview && m_timelineHasRange
+            && (globalFrame < m_timelineIn || globalFrame > m_timelineOut)) {
+            *error = tr("精修关键帧（全局第 %1 帧）不在时间线入/出点"
+                        "范围（第 %2–%3 帧）内，请调整关键帧或范围。")
+                .arg(globalFrame).arg(m_timelineIn).arg(m_timelineOut);
+            return false;
+        }
+        if (frame < 0 || (mask.connected && frame >= mask.count())
             || imageFrame < 0 || imageFrame >= image.count()) {
-            *error = QStringLiteral(
-                         "关键帧 %1 超出范围：素材 %2 帧、蒙版 %3 帧。"
-                         "在右边参数里改关键帧。")
-                         .arg(frame)
-                         .arg(image.count())
-                          .arg(mask.count());
+            *error = preview
+                ? QStringLiteral(
+                      "第 %1 帧不在上游结果里：素材 %2 帧、蒙版 %3 帧，"
+                      "单帧预览算不了这一帧。")
+                      .arg(options.globalFrame)
+                      .arg(image.count())
+                      .arg(mask.count())
+                : QStringLiteral(
+                      "关键帧 %1 超出范围：素材 %2 帧、蒙版 %3 帧。"
+                      "在右边参数里改关键帧。")
+                      .arg(frame)
+                      .arg(image.count())
+                      .arg(mask.count());
             return false;
         }
         const QString refinedDir =
@@ -571,41 +696,69 @@ bool NodeRunner::buildParams(const NodeInstance &node,
         QDir().mkpath(refinedDir);
         p[QStringLiteral("image")] = image.files.value(imageFrame);
         p[QStringLiteral("source_frame")] = frame;
-        p[QStringLiteral("mask")] = mask.files.value(frame);
+        p[QStringLiteral("mask")] = mask.connected
+            ? mask.files.value(frame) : QString();
         const QString outPath =
             QDir(refinedDir)
                 .filePath(PageShared::frameFileName(
                     QStringLiteral("alpha_%04d.png"), frame));
         p[QStringLiteral("out")] = outPath;
-        // 撤销备份在精修之前做（老精修页同一规矩）。
-        if (QFileInfo::exists(outPath)) {
+        // 撤销备份在精修之前做（老精修页同一规矩）；预览写的是
+        // _preview 目录里的临时帧，不备份、不合并回序列。
+        if (!preview && QFileInfo::exists(outPath)) {
             QFile::remove(outPath + QStringLiteral(".bak"));
             QFile::copy(outPath, outPath + QStringLiteral(".bak"));
         }
-        // 画笔 trimap 覆盖层：查看器画笔存在节点输出目录下，有就发。
-        const QString overlay =
+        // 画笔 trimap 覆盖层：查看器画笔存在节点正式输出目录下；
+        // 预览时工作区把当前帧覆盖层对齐帧名放进 _preview/trimap
+        // （单帧蒙版下标是 0、覆盖层按时间线本地帧命名），先看那里。
+        QString overlay =
             QDir(outDir).filePath(QStringLiteral("trimap/%1").arg(
                 PageShared::frameFileName(
                     QStringLiteral("trimap_overlay_%04d.png"), frame)));
+        if (!QFileInfo::exists(overlay)) {
+            overlay = QDir(nodeOutDir(node.id))
+                          .filePath(QStringLiteral("trimap/%1").arg(
+                              PageShared::frameFileName(
+                                  QStringLiteral(
+                                      "trimap_overlay_%04d.png"),
+                                  frame)));
+        }
         if (QFileInfo::exists(overlay))
             p[QStringLiteral("trimap_overlay")] = overlay;
         // 第二步合并要用的上下文。
         m_refineContext = QJsonObject{
-            {QStringLiteral("alpha_pattern"), mask.pattern},
+            {QStringLiteral("alpha_pattern"),
+             mask.connected ? mask.pattern : image.pattern},
             {QStringLiteral("fg_pattern"), image.pattern},
             {QStringLiteral("refined_dir"), refinedDir},
             {QStringLiteral("out_dir"), outDir},
             {QStringLiteral("apply"),
-             p.value(QStringLiteral("apply_to_sequence")).toBool(true)
+             !preview && mask.connected
+                 && p.value(QStringLiteral("apply_to_sequence")).toBool(true)
                  && mask.count() > 1},
-            {"input_origin", mask.origin}, {"input_count", mask.count()},
+            {"input_origin", mask.connected ? mask.origin : image.origin},
+            {"input_count", mask.connected ? mask.count() : image.count()},
+            {"start_frame", p.value("start_frame").toInt(0)},
+            {"end_frame", p.value("end_frame").toInt(-1)},
             {QStringLiteral("frame"), frame},
             {QStringLiteral("image_file"), image.files.value(imageFrame)},
             {QStringLiteral("sources"), sources},
         };
-        if (!m_refineContext.value("apply").toBool()) m_outputOrigin += frame;
+        if (!m_refineContext.value("apply").toBool())
+            m_outputOrigin = globalFrame;
         p.remove(QStringLiteral("frame"));
         p.remove(QStringLiteral("apply_to_sequence"));
+    } else if (node.typeId == QStringLiteral("autoMatte")
+               || node.typeId == QStringLiteral("inpaint")) {
+        if (input("effect_mask").connected)
+            return unsupported(QStringLiteral("效果蒙版口"));
+        p[QStringLiteral("image_pattern")] = input("image").pattern;
+        p[QStringLiteral("mask_pattern")] = input("mask").connected
+            ? input("mask").pattern : QString();
+        p[QStringLiteral("background_pattern")] =
+            input("background").connected ? input("background").pattern
+                                          : QString();
     } else if (node.typeId == QStringLiteral("export")) {
         p[QStringLiteral("fg_pattern")] = input("fg").pattern;
         p[QStringLiteral("alpha_pattern")] = input("alpha").pattern;
@@ -614,11 +767,118 @@ bool NodeRunner::buildParams(const NodeInstance &node,
         const QString userDir =
             node.params.value(QStringLiteral("out_dir")).toString();
         p[QStringLiteral("out_dir")] = userDir.isEmpty() ? outDir : userDir;
+    } else if (node.typeId == QStringLiteral("erodeDilate")) {
+        // fg/alpha 分路：接了哪条传哪条，没接不传（桥侧不出那条）；
+        // 两条都没接直接报错，不跑空任务。
+        if (!input("fg").connected && !input("alpha").connected) {
+            *error = QStringLiteral(
+                         "「%1」的 fg 和 alpha 两个口都没接：至少接一条"
+                         "路径（只接 alpha 就只出 alpha），接上并跑"
+                         "上游再来。")
+                         .arg(node.name);
+            return false;
+        }
+        if (input("fg").connected)
+            p[QStringLiteral("fg_pattern")] = input("fg").pattern;
+        if (input("alpha").connected)
+            p[QStringLiteral("alpha_pattern")] = input("alpha").pattern;
+        if (input("strength").connected)
+            p[QStringLiteral("strength_pattern")] =
+                input("strength").pattern;
+        if (input("effect_mask").connected)
+            p[QStringLiteral("effect_mask_pattern")] =
+                input("effect_mask").pattern;
+    } else if (node.typeId == QStringLiteral("copycatTrain")) {
+        // 样本训练：三路 pattern + 节点名（数据目录/检查点命名用）。
+        // 样本帧号是时间线全局帧，桥按 input_origins 换算各路下标。
+        p[QStringLiteral("image_pattern")] = input("image").pattern;
+        p[QStringLiteral("ground_truth_pattern")] =
+            input("ground_truth").pattern;
+        // 防呆（2026-12-19 Hashimoto 实测）：灰度 mask 的真
+        // alpha 在 RGB 里、文件 A 通道全 255，导入节点 Alpha
+        // 口输出的是全白 A 通道，接 Ground Truth 会报全白。
+        // GT 接的是导入节点 Alpha 口时，改读同一批文件的
+        // image 路（去掉 source 的 channel='alpha'，pattern
+        // 换 image 路），桥 _alpha_of 照常提取 RGB 灰度，
+        // 两种接法结果一致。只对导入节点映射：抠像等节点
+        // 输出的真 alpha 文件接 GT 不受影响。
+        const Upstream gt = input("ground_truth");
+        const NodeInstance *gtFrom =
+            m_model ? m_model->node(gt.nodeId) : nullptr;
+        if (gtFrom
+            && gtFrom->typeId == QStringLiteral("loader")
+            && gt.fromPort == QStringLiteral("alpha")) {
+            QJsonObject sourcesObj =
+                p.value(QStringLiteral("sources")).toObject();
+            QJsonObject gtSource = sourcesObj
+                .value(QStringLiteral("ground_truth")).toObject();
+            if (!gtSource.isEmpty()) {
+                gtSource.remove(QStringLiteral("channel"));
+                sourcesObj[QStringLiteral("ground_truth")] =
+                    gtSource;
+                p[QStringLiteral("sources")] = sourcesObj;
+            }
+            const QJsonObject imageEntry = gtFrom->outputs
+                .value(QStringLiteral("image")).toObject();
+            const QString dir = imageEntry
+                .value(QStringLiteral("dir")).toString();
+            const QString pattern = imageEntry
+                .value(QStringLiteral("pattern")).toString();
+            const QString imagePattern =
+                dir.isEmpty() || pattern.contains(QLatin1Char('/'))
+                    ? pattern
+                    : QDir(dir).filePath(pattern);
+            if (!imagePattern.isEmpty())
+                p[QStringLiteral("ground_truth_pattern")] =
+                    imagePattern;
+        }
+        if (input("preview").connected)
+            p[QStringLiteral("preview_pattern")] =
+                input("preview").pattern;
+        // 稀疏上游发实际帧号给桥按帧号取样（不能按下标）。
+        for (const char *port : {"image", "ground_truth", "preview"}) {
+            const Upstream up = input(port);
+            const QJsonArray present = up.entry
+                .value(QStringLiteral("present_frames")).toArray();
+            if (up.entry.value(QStringLiteral("sparse")).toBool()
+                && !present.isEmpty())
+                p[QStringLiteral("%1_present_frames")
+                      .arg(QString::fromLatin1(port))] = present;
+        }
+        p[QStringLiteral("node_name")] = node.name;
+        p.remove(QStringLiteral("loss_smoothness"));
+        p.remove(QStringLiteral("loss_log_scale"));
+        p.remove(QStringLiteral("loss_show_original"));
+    } else if (node.typeId == QStringLiteral("copycatInference")) {
+        p[QStringLiteral("image_pattern")] = input("image").pattern;
+        if (input("effect_mask").connected)
+            p[QStringLiteral("effect_mask_pattern")] =
+                input("effect_mask").pattern;
     } else if (node.typeId == QStringLiteral("merge")) {
         p[QStringLiteral("background_pattern")] =
             input("background").pattern;
         p[QStringLiteral("foreground_pattern")] =
             input("foreground").pattern;
+        if (input("effect_mask").connected)
+            p[QStringLiteral("effect_mask_pattern")] =
+                input("effect_mask").pattern;
+    } else if (node.typeId == QStringLiteral("cleanplate")) {
+        const Upstream image = input("image");
+        p[QStringLiteral("image_pattern")] = image.pattern;
+        if (input("garbage_mask").connected)
+            p[QStringLiteral("garbage_pattern")] = input("garbage_mask").pattern;
+        if (input("effect_mask").connected)
+            p[QStringLiteral("effect_mask_pattern")] =
+                input("effect_mask").pattern;
+    } else if (node.typeId == QStringLiteral("polygon")
+               || node.typeId == QStringLiteral("ellipse")
+               || node.typeId == QStringLiteral("rectangle")) {
+        // Standalone Fusion masks use explicit output size and duration until
+        // Viewer shape editing can bind geometry to the timeline.
+        // 单帧预览只出一帧，不按参数里的整段帧数生成。
+        p[QStringLiteral("frame_count")] = preview
+            ? 1
+            : qMax(1, p.value(QStringLiteral("frame_count")).toInt(1));
         if (input("effect_mask").connected)
             p[QStringLiteral("effect_mask_pattern")] =
                 input("effect_mask").pattern;
@@ -638,6 +898,118 @@ bool NodeRunner::buildParams(const NodeInstance &node,
     }
     *params = p;
     return true;
+}
+
+bool NodeRunner::resolvePreviewUpstream(const NodeInstance &node,
+                                        const QString &portId,
+                                        QString *fromNodeId,
+                                        QString *fromPort) const
+{
+    // resolveUpstream 的身份部分只看连线 + 直通端口打分，不依赖
+    // 上游 outputs（outputs 只填 entry/files，预览时可能为空）；
+    // 这里只要节点身份，直接借它。直通但没接输入时它会把直通
+    // 节点自己返回——那不算有上游，报没连。
+    QStringList visited;
+    const Upstream up = resolveUpstream(node, portId, &visited);
+    if (!up.connected)
+        return false;
+    const NodeInstance *from = m_model ? m_model->node(up.nodeId) : nullptr;
+    if (!from || from->passThrough)
+        return false;
+    *fromNodeId = up.nodeId;
+    *fromPort = up.fromPort;
+    return true;
+}
+
+bool NodeRunner::buildPreviewRequest(
+    const NodeInstance &node, int globalFrame,
+    const QHash<QString, PreviewInput> &inputs, QString *method,
+    QJsonObject *innerParams, QString *error)
+{
+    const NodeTypeDef *type = node.type();
+    if (!type) {
+        *error = QStringLiteral("不认识这个节点类型：%1。").arg(node.typeId);
+        return false;
+    }
+    // 这四种不走通用单帧预览：导入看素材帧、粗选看打点预览、
+    // Roto 看画笔预览、导出只在跑全段时算（看上游前景预览）。
+    if (node.typeId == QStringLiteral("loader")) {
+        *error = QStringLiteral(
+            "「%1」是导入节点：单帧预览直接看素材帧，不用通用预览。")
+            .arg(node.name);
+        return false;
+    }
+    if (node.typeId == QStringLiteral("select")) {
+        *error = QStringLiteral(
+            "「%1」是粗选节点：单帧预览走打点预览，不用通用预览。")
+            .arg(node.name);
+        return false;
+    }
+    if (node.typeId == QStringLiteral("rotoBrush")) {
+        *error = QStringLiteral(
+            "「%1」是 Roto 画笔节点：单帧预览走画笔预览，不用通用预览。")
+            .arg(node.name);
+        return false;
+    }
+    if (node.typeId == QStringLiteral("export")) {
+        *error = QStringLiteral(
+            "「%1」是导出节点，不算单帧预览：看它上游前景节点的"
+            "单帧预览，导出跑全段时再点开始。")
+            .arg(node.name);
+        return false;
+    }
+    if (node.typeId == QStringLiteral("copycatTrain")) {
+        *error = QStringLiteral(
+            "「%1」是样本训练节点，不算单帧预览：训练是长任务，"
+            "在参数栏点开始训练；查看器显示三联预览图。")
+            .arg(node.name);
+        return false;
+    }
+    QHash<QString, Upstream> upstream;
+    for (const PortDef &port : type->inputs) {
+        const auto it = inputs.constFind(port.id);
+        if (it == inputs.constEnd() || !it->connected) {
+            if (!port.optional) {
+                *error = QStringLiteral(
+                             "「%1」的「%2」口还没连好上游，单帧预览"
+                             "算不了：先连线，调参会自动算单帧。")
+                             .arg(node.name, port.name);
+                return false;
+            }
+            upstream.insert(port.id, Upstream());
+            continue;
+        }
+        Upstream up;
+        up.connected = true;
+        up.pattern = it->pattern;
+        up.files = it->files;
+        up.origin = it->origin;
+        up.fps = it->source.value(QStringLiteral("fps")).toDouble(0);
+        QJsonObject entry;
+        entry[QStringLiteral("pattern")] = it->pattern;
+        entry[QStringLiteral("files")] =
+            QJsonArray::fromStringList(it->files);
+        entry[QStringLiteral("frame_count")] =
+            it->count > 0 ? it->count : int(it->files.size());
+        if (!it->source.isEmpty())
+            entry[QStringLiteral("source")] = it->source;
+        up.entry = entry;
+        upstream.insert(port.id, up);
+    }
+    // buildParams 会写 m_outputOrigin/m_inputFps/m_refineContext
+    // （整段跑的收尾要用）：预览构建保存/恢复，不留副作用。
+    const int savedOrigin = m_outputOrigin;
+    const double savedFps = m_inputFps;
+    const QJsonObject savedRefine = m_refineContext;
+    BuildOptions options;
+    options.preview = true;
+    options.globalFrame = globalFrame;
+    const bool ok = buildParams(node, upstream, method, innerParams,
+                                error, options);
+    m_outputOrigin = savedOrigin;
+    m_inputFps = savedFps;
+    m_refineContext = savedRefine;
+    return ok;
 }
 
 void NodeRunner::setRunning(const QString &nodeId)
@@ -660,8 +1032,98 @@ void NodeRunner::runTracking(const QString &id, int frame, const QString &direct
     m_trackOptions = {};
 }
 
+void NodeRunner::runNodeWithMethod(const QString &nodeId, const QString &method)
+{
+    m_methodOverride = method;
+    runNode(nodeId);
+    m_methodOverride.clear();
+}
+
+void NodeRunner::runNodeWithParamOverrides(
+    const QString &nodeId, const QJsonObject &overrides)
+{
+    m_paramOverrides = overrides;
+    runNode(nodeId);
+    m_paramOverrides = QJsonObject();
+}
+
+
+void NodeRunner::exportNodeOutputs(const QString &nodeId)
+{
+    const NodeInstance *node = m_model ? m_model->node(nodeId) : nullptr;
+    if (!node)
+        return;
+    if (isRunning() || m_bridge->isTaskRunning()) {
+        emit statusMessage(
+            QStringLiteral("有任务正在跑，等它结束再导出「%1」。")
+                .arg(node->name),
+            true);
+        return;
+    }
+    const auto patternOf = [&node](const char *route) {
+        const QJsonObject entry =
+            node->outputs.value(QString::fromLatin1(route)).toObject();
+        const QString dir = entry.value(QStringLiteral("dir")).toString();
+        const QString pattern =
+            entry.value(QStringLiteral("pattern")).toString();
+        if (pattern.isEmpty())
+            return QString();
+        return dir.isEmpty() || pattern.contains(QLatin1Char('/'))
+                   ? pattern
+                   : QDir(dir).filePath(pattern);
+    };
+    QString fgPattern = patternOf("fg");
+    if (fgPattern.isEmpty())
+        fgPattern = patternOf("image");
+    QString alphaPattern = patternOf("alpha");
+    if (alphaPattern.isEmpty())
+        alphaPattern = patternOf("mask");
+    if (fgPattern.isEmpty() && alphaPattern.isEmpty()) {
+        emit statusMessage(
+            QStringLiteral("「%1」还没有结果可导出：先点它的开始跑完，"
+                           "再点导出本节点。")
+                .arg(node->name),
+            true);
+        return;
+    }
+    const QString outDir = nodeOutDir(nodeId) + QStringLiteral("_export");
+    QDir().mkpath(outDir);
+    // 节点名当文件名前缀：名字里带 / 等字符（边缘收缩/扩张、
+    // 色域/转线性）会让桥的导出校验直接拒绝，清洗成下划线。
+    QString prefix = node->name;
+    for (const QChar bad : QStringLiteral("/\\:*?\"<>|"))
+        prefix.replace(bad, QLatin1Char('_'));
+    QJsonObject params{
+        {QStringLiteral("node_id"), nodeId},
+        {QStringLiteral("window"),
+         MatteBoxErrorLog::windowName(node->typeId)},
+        {QStringLiteral("fg_pattern"), fgPattern},
+        {QStringLiteral("alpha_pattern"), alphaPattern},
+        {QStringLiteral("out_dir"), outDir},
+        {QStringLiteral("format"), QStringLiteral("png_sequence")},
+        {QStringLiteral("prefix"), prefix},
+        {QStringLiteral("fps"),
+         node->outputs.value(QStringLiteral("fps")).toDouble(25.0)},
+        {QStringLiteral("export_fg"), !fgPattern.isEmpty()},
+        {QStringLiteral("export_alpha"), !alphaPattern.isEmpty()},
+        {QStringLiteral("in_frame"), 0},
+        {QStringLiteral("out_frame"), -1},
+    };
+    m_exportingNodeId = nodeId;
+    m_stage = 1;
+    m_paused = false;
+    m_cancelRequested = false;
+    setRunning(nodeId);
+    emit statusMessage(
+        QStringLiteral("正在导出「%1」的当前结果到 %2 …")
+            .arg(node->name, outDir),
+        false);
+    sendStage(QStringLiteral("export"), params, 3600000);
+}
+
 void NodeRunner::runNode(const QString &nodeId)
 {
+    const QString methodOverride = m_methodOverride;
     const NodeInstance *node = m_model ? m_model->node(nodeId) : nullptr;
     if (!node)
         return;
@@ -710,6 +1172,11 @@ void NodeRunner::runNode(const QString &nodeId)
         emit statusMessage(error, true);
         return;
     }
+    if (!methodOverride.isEmpty())
+        method = methodOverride;
+    for (auto it = m_paramOverrides.begin();
+         it != m_paramOverrides.end(); ++it)
+        params[it.key()] = it.value();
     QDir().mkpath(nodeOutDir(nodeId));
     m_stage = 1;
     m_paused = false;
@@ -806,13 +1273,18 @@ void NodeRunner::onBridgeEvent(const QString &name,
         return;
     }
     const NodeInstance *node = m_model->node(m_runningNodeId);
+    const QString stage = data.value(QStringLiteral("stage")).toString();
     if (node && total > 1)
         emit statusMessage(
-            QStringLiteral("正在跑「%1」…第 %2 / %3 帧（%4%）")
-                .arg(node->name)
-                .arg(frame)
-                .arg(total)
-                .arg(qRound(qBound(0.0, percent, 100.0))),
+            stage.isEmpty()
+                ? QStringLiteral("正在跑「%1」…第 %2 / %3 帧（%4%）")
+                      .arg(node->name)
+                      .arg(frame)
+                      .arg(total)
+                      .arg(qRound(qBound(0.0, percent, 100.0)))
+                : QStringLiteral("正在跑「%1」…%2（%3%）")
+                      .arg(node->name, stage)
+                      .arg(qRound(qBound(0.0, percent, 100.0))),
             false);
 }
 
@@ -858,6 +1330,15 @@ void NodeRunner::onRequestFinished(int id, bool ok,
         setRunning(QString());
         return;
     }
+    if (!ok && !m_exportingNodeId.isEmpty()) {
+        const QString message = PageShared::bridgeErrorText(payload);
+        m_exportingNodeId.clear();
+        setRunning(QString());
+        emit statusMessage(
+            QStringLiteral("「%1」导出失败：%2").arg(node->name, message),
+            true);
+        return;
+    }
     if (!ok) {
         const QString code =
             payload.value(QStringLiteral("code")).toString();
@@ -898,6 +1379,16 @@ void NodeRunner::onRequestFinished(int id, bool ok,
         emit nodeRunFinished(nodeId, false);
         return;
     }
+    if (!m_exportingNodeId.isEmpty()) {
+        const QString outDir = nodeOutDir(nodeId) + QStringLiteral("_export");
+        m_exportingNodeId.clear();
+        setRunning(QString());
+        emit statusMessage(
+            QStringLiteral("「%1」已导出到 %2（不依赖下游导出节点）。")
+                .arg(node->name, outDir),
+            false);
+        return;
+    }
     // 精修第一步完成：要应用到全序列就发第二步合并。
     if (node->typeId == QStringLiteral("refine") && m_stage == 1
         && m_refineContext.value(QStringLiteral("apply")).toBool()) {
@@ -917,6 +1408,8 @@ void NodeRunner::onRequestFinished(int id, bool ok,
         };
         params["input_origin"] = m_refineContext.value("input_origin");
         params["input_count"] = m_refineContext.value("input_count");
+        params["start_frame"] = m_refineContext.value("start_frame");
+        params["end_frame"] = m_refineContext.value("end_frame");
         if (!m_refineContext.value(QStringLiteral("sources")).toObject().isEmpty())
             params[QStringLiteral("sources")] = m_refineContext.value(QStringLiteral("sources"));
         emit statusMessage(
@@ -1009,7 +1502,8 @@ void NodeRunner::finishRun(bool ok, const QJsonObject &payload)
     const bool changedWhileRunning =
         m_model->consumeDirtyWhileRunning(nodeId);
     const auto tracking = outputs.value("tracking").toObject();
-    if (!tracking.isEmpty() && (!ok || !outputs.contains("mask"))) {
+    if (!tracking.isEmpty() && (!ok || !outputs.contains("mask"))
+        && node && node->typeId == "select") {
         const auto message = QStringLiteral("%1 · 已更新 %2 / %3 帧，可回看、补点或继续跟踪。")
             .arg(ok ? QStringLiteral("区间跟踪完成") : QStringLiteral("已停止跟踪"))
             .arg(tracking.value("frames").toArray().size() - tracking.value("pending").toArray().size())
@@ -1038,11 +1532,22 @@ void NodeRunner::finishRun(bool ok, const QJsonObject &payload)
         return;
     }
     m_model->setNodeState(nodeId, NodeState::Done);
-    const QString warning = PageShared::displayText(
+    QString warning = PageShared::displayText(
         payload.value(QStringLiteral("warning")).toString());
+    if (warning.isEmpty()) // 稀疏导入等桥 message 也要上状态栏
+        warning = PageShared::displayText(
+            payload.value(QStringLiteral("message")).toString());
+    const bool rotoFrozen = node && node->typeId == "rotoBrush"
+        && payload.value(QStringLiteral("frozen")).toBool();
     setRunning(QString());
     emit statusMessage(
-        warning.isEmpty()
+        rotoFrozen
+            ? QStringLiteral("「%1」已冻结整段（%2 帧）：Alpha 缓存到磁盘，"
+                             "播放/导出直接读缓存；改笔触或解冻后缓存失效。")
+                  .arg(node ? node->name : nodeId)
+                  .arg(outputs.value(QStringLiteral("frame_count"))
+                           .toInt())
+        : warning.isEmpty()
             ? QStringLiteral("「%1」跑完了（%2 帧）。点节点能在查看器"
                              "里看结果，下游节点点开始接着跑。")
                   .arg(node ? node->name : nodeId)

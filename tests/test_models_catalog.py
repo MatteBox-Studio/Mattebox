@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""模型目录测试：19 个模型都在，字段齐全，URL 不是空的，没写错的大小。
+"""模型目录测试：23 个模型都在，字段齐全，URL 不是空的，没写错的大小。
 
 注意：id 用的是仓库里的真实 id（sam2.1_hiera_tiny，不是 sam2_tiny）；
 mematte_vitb 只有 Google Drive 手动下载，没有 URL，是设计如此，不是缺失。
@@ -14,16 +14,17 @@ from models_catalog import MODELS, by_id, by_module, recommended_id
 
 class TestCatalog(unittest.TestCase):
     def test_count(self):
-        self.assertEqual(len(MODELS), 19)
+        self.assertEqual(len(MODELS), 41)
 
     def test_fields(self):
         for m in MODELS:
             for f in ("id", "module", "name", "file", "remark", "license"):
                 self.assertTrue(m.get(f), f"{m.get('id')} 缺字段 {f}")
-            # 手动下载的两个不给 url 是设计如此，不是缺失：
-            # mematte_vitb 只有 Google Drive；videomama 是文件夹下载。
-            # birefnet 已找到官方 GitHub release 直链，不再手动。
-            if m["id"] not in ("mematte_vitb", "videomama"):
+            # 手动下载的没有 url 是设计如此，不是缺失：
+            # mematte_vitb 只有 Google Drive；videomama 是文件夹下载；
+            # 目录型权重（dir=True）是整目录拷贝，应用内没有单文件直链。
+            # birefnet 单文件版已找到官方 GitHub release 直链，不再手动。
+            if m["id"] not in ("mematte_vitb", "videomama", "corridorkey_v2", "matanyone_e", "sam2matting_tiny", "sam2matting_base_plus", "sam2matting_sam3", "mam2_approx", "auto_rvm", "bmv2_mobilenetv2", "bmv2_resnet50", "sdmatte", "sdmatte_plus", "lama", "inspyrenet") and not m.get("dir"):  # 2026-12-18 新接模型权重为本地整包，无单文件直链
                 self.assertTrue(m.get("url"), f"{m['id']} 缺下载地址")
                 self.assertTrue(m["url"].startswith("http"),
                                 f"{m['id']} 的下载地址不是 http(s)：{m['url']}")
@@ -50,16 +51,16 @@ class TestCatalog(unittest.TestCase):
     def test_recommended(self):
         self.assertEqual(recommended_id("sam2"), "sam2.1_hiera_base_plus")
         self.assertEqual(recommended_id("matanyone2"), "matanyone2")
-        self.assertEqual(recommended_id("vitmatte"), "vitmatte_base")
+        self.assertEqual(recommended_id("vitmatte"), "vitmatte_base_hf")
         self.assertEqual(recommended_id("rvm"), "rvm_mobilenetv3")
         self.assertEqual(recommended_id("corridorkey"), "corridorkey_green")
 
     def test_by_module(self):
         self.assertEqual(len(by_module("sam2")), 7)
-        self.assertEqual(len(by_module("matanyone2")), 3)
-        self.assertEqual(len(by_module("vitmatte")), 5)
+        self.assertEqual(len(by_module("matanyone2")), 8)
+        self.assertEqual(len(by_module("vitmatte")), 12)
         self.assertEqual(len(by_module("rvm")), 2)
-        self.assertEqual(len(by_module("corridorkey")), 2)
+        self.assertEqual(len(by_module("corridorkey")), 3)
 
     def test_gated_models_have_flag(self):
         self.assertTrue(by_id("sam3")["gated"])

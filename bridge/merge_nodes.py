@@ -19,8 +19,8 @@ import numpy as np
 from color_nodes import _merged_params, _read_frame, _write_frame
 from common import (
     BridgeError, _as_bool, _as_float, _as_int,
-    _check_frame_numbers_match, _check_str, _expand_pattern,
-    unknown_node_params_warning)
+    _check_frame_numbers_match, _check_sequence_contiguous, _check_str,
+    _expand_pattern, route_window, unknown_node_params_warning)
 from node_outputs import build_outputs, prepare_frame_out_dir, require_out_dir
 from task_control import _check_stop, _set_partial, emit_progress
 
@@ -164,29 +164,62 @@ def do_merge(params):
                            "反转效果蒙版开关")
     bg_files = _pattern_files(params, "background_pattern", "背景序列")
     fg_files = _pattern_files(params, "foreground_pattern", "前景序列")
-    if len(bg_files) != len(fg_files):
-        raise BridgeError(
-            "PARAM_INVALID",
-            "背景有 %d 帧、前景有 %d 帧，帧数对不上没法逐帧合成。\n"
-            "检查两个口接的是不是同一段素材（Trim/Global 范围对齐）。"
-            % (len(bg_files), len(fg_files)))
     mask_files = None
     if params.get("effect_mask_pattern"):
         mask_files = _pattern_files(params, "effect_mask_pattern",
                                     "效果蒙版序列")
-        if len(mask_files) != len(bg_files):
+    legacy_window = params.get("timeline_in") is None \
+        and params.get("timeline_out") is None
+    if legacy_window:
+        # 老调用没有全局范围：先按原口径查三路帧数、帧号完全一致
+        # （帧号错位 0000-0002 / 0001-0003 会逐帧配错）。
+        if len(bg_files) != len(fg_files):
+            raise BridgeError(
+                "PARAM_INVALID",
+                "背景有 %d 帧、前景有 %d 帧，帧数对不上没法逐帧合成。\n"
+                "检查两个口接的是不是同一段素材（Trim/Global 范围对齐）。"
+                % (len(bg_files), len(fg_files)))
+        if mask_files is not None and len(mask_files) != len(bg_files):
             raise BridgeError(
                 "PARAM_INVALID",
                 "效果蒙版有 %d 帧，背景有 %d 帧，帧数对不上。"
                 % (len(mask_files), len(bg_files)))
-    # 帧数相等不够：帧号错位（背景 0000-0002、前景 0001-0003）
-    # 也会逐帧配错；中间缺号同理。先查帧号连续且三路一致。
-    pairs = [("背景序列", bg_files, params.get("background_pattern")),
-             ("前景序列", fg_files, params.get("foreground_pattern"))]
+        pairs = [("背景序列", bg_files, params.get("background_pattern")),
+                 ("前景序列", fg_files, params.get("foreground_pattern"))]
+        if mask_files is not None:
+            pairs.append(("效果蒙版序列", mask_files,
+                          params.get("effect_mask_pattern")))
+        _check_frame_numbers_match(pairs)
+    # 时间线入/出点：三路各按自己的 origin 切到同一段全局范围，
+    # 输出从 0 重新编号（帧号起点由界面记在节点结果的 origin 里）。
+    b_start, b_end = route_window(params, bg_files, "background",
+                                  "背景序列")
+    bg_files = bg_files[b_start:b_end + 1]
+    f_start, f_end = route_window(params, fg_files, "foreground",
+                                  "前景序列")
+    fg_files = fg_files[f_start:f_end + 1]
     if mask_files is not None:
-        pairs.append(("效果蒙版序列", mask_files,
-                      params.get("effect_mask_pattern")))
-    _check_frame_numbers_match(pairs)
+        m_start, m_end = route_window(params, mask_files, "effect_mask",
+                                      "效果蒙版序列")
+        mask_files = mask_files[m_start:m_end + 1]
+    if len(bg_files) != len(fg_files):
+        raise BridgeError(
+            "PARAM_INVALID",
+            "切到时间线范围后，背景 %d 帧、前景 %d 帧，帧数对不上。\n"
+            "检查两个口接的是不是同一段素材（Trim/Global 范围对齐）。"
+            % (len(bg_files), len(fg_files)))
+    if mask_files is not None and len(mask_files) != len(bg_files):
+        raise BridgeError(
+            "PARAM_INVALID",
+            "切到时间线范围后，效果蒙版 %d 帧、背景 %d 帧，帧数对不上。"
+            % (len(mask_files), len(bg_files)))
+    _check_sequence_contiguous(bg_files, "背景序列",
+                               params.get("background_pattern"))
+    _check_sequence_contiguous(fg_files, "前景序列",
+                               params.get("foreground_pattern"))
+    if mask_files is not None:
+        _check_sequence_contiguous(mask_files, "效果蒙版序列",
+                                   params.get("effect_mask_pattern"))
     out_dir = require_out_dir(params)
     node_id = params.get("node_id", "")
     _check_str(node_id, "节点编号")

@@ -31,6 +31,7 @@
 #include <QMetaObject>
 #include <QVBoxLayout>
 #include <cmath>
+#include <memory>
 
 namespace mattebox::nodes {
 namespace {
@@ -47,8 +48,15 @@ bool paramNotWired(const QString &key)
     return keys.contains(key);
 }
 
-QString modelModuleFor(const QString &typeId)
+QString modelModuleFor(const QString &typeId, const QString &key = QString())
 {
+    if (typeId == QStringLiteral("rotoBrush")) {
+        // 主模型三选一跨 sam2 / matanyone2，单独建下拉；精修模型走 vitmatte。
+        if (key.isEmpty())
+            return QStringLiteral("vitmatte");
+        return key == QStringLiteral("refine_model")
+            ? QStringLiteral("vitmatte") : QString();
+    }
     if (typeId == QStringLiteral("select"))
         return QStringLiteral("sam2");
     if (typeId == QStringLiteral("matte"))
@@ -57,6 +65,10 @@ QString modelModuleFor(const QString &typeId)
         return QStringLiteral("corridorkey");
     if (typeId == QStringLiteral("refine"))
         return QStringLiteral("vitmatte");
+    if (typeId == QStringLiteral("autoMatte"))
+        return QStringLiteral("automatting");
+    if (typeId == QStringLiteral("inpaint"))
+        return QStringLiteral("inpaint");
     return QString();
 }
 
@@ -170,8 +182,40 @@ void NodeParamPanel::showNode(const QString &nodeId)
 {
     if (m_nodeId == nodeId && m_content)
         return;
+    if (m_nodeId != nodeId)
+        m_rotoSelectedStroke.clear();
     m_nodeId = nodeId;
     rebuild();
+}
+
+void NodeParamPanel::setRotoSelectedStroke(const QString &strokeId)
+{
+    m_rotoSelectedStroke = strokeId;
+}
+
+void NodeParamPanel::setCopycatInfo(const QJsonObject &info)
+{
+    if (info == m_copycatInfo)
+        return;
+    m_copycatInfo = info;
+    const NodeInstance *node = m_model ? m_model->node(m_nodeId) : nullptr;
+    if (node && (node->typeId == QStringLiteral("copycatTrain")
+                 || node->typeId == QStringLiteral("copycatInference")))
+        rebuild();
+}
+
+QString NodeParamPanel::inferenceModelFileDropTarget(
+    const QPoint &globalPos) const
+{
+    // 只认当前显示的样本推理节点模型文件路径框本身：框外
+    // （含面板其它区域）一律不算落点，拖训练节点松手在
+    // 面板上只是普通移动，不误填模型。
+    if (!m_modelFileEdit || m_modelFileNodeId.isEmpty()
+        || m_modelFileNodeId != m_nodeId || !m_modelFileEdit->isVisible())
+        return {};
+    const QRect rect(m_modelFileEdit->mapToGlobal(QPoint(0, 0)),
+                     m_modelFileEdit->size());
+    return rect.contains(globalPos) ? m_modelFileNodeId : QString();
 }
 
 void NodeParamPanel::setModels(const QJsonArray &models)
@@ -277,6 +321,8 @@ void NodeParamPanel::setPromptFrame(int frame)
 void NodeParamPanel::rebuild()
 {
     m_promptEdit.clear();
+    m_modelFileEdit.clear();
+    m_modelFileNodeId.clear();
     // 同一节点重建（任务结束/套预设/切页签）保留滚动位置，
     // 不跳回顶部；换节点才从头看。
     const int savedScroll =
@@ -369,9 +415,14 @@ void NodeParamPanel::rebuild()
     }
 
     // ---- 参数卡：按 schema 分组（有页签只显示本页分组）----
+    auto paramVisible = [node](const ParamDef &def) {
+        return def.visibleWhenKey.isEmpty()
+            || node->params.value(def.visibleWhenKey).toBool(true)
+                   == def.visibleWhenValue;
+    };
     QStringList groups;
     for (const ParamDef &def : type->params)
-        if (!groups.contains(def.group)
+        if (paramVisible(def) && !groups.contains(def.group)
             && (type->tabs.isEmpty()
                 || type->tabs.at(tabIndex).groups.contains(def.group)))
             groups.append(def.group);
@@ -379,7 +430,7 @@ void NodeParamPanel::rebuild()
         QVBoxLayout *card = nullptr;
         auto *box = PageShared::makeParamCard(group, content, &card);
         for (const ParamDef &def : type->params)
-            if (def.group == group)
+            if (def.group == group && paramVisible(def))
                 buildParamControl(*node, def, card);
         layout->addWidget(box);
     }
@@ -406,6 +457,122 @@ void NodeParamPanel::rebuild()
             RuntimePaths::settings().setValue("nodeWorkspace/maskTransparency", value);
             emit maskTintStyleChanged();
         });
+        layout->addWidget(box);
+    }
+    if (node->typeId == QStringLiteral("export")) {
+        // 导出源一目了然 + 一键切换（Roto 直达 / 默认精修链）。
+        // 旧工程打开不自动改线，在这里手动切，状态就是普通连线。
+        QVBoxLayout *card = nullptr;
+        auto *box = PageShared::makeParamCard(
+            QStringLiteral("导出源"), content, &card);
+        QString fgSource = QStringLiteral("未连接");
+        QString alphaSource = QStringLiteral("未连接");
+        QString fgSourceId, alphaSourceId;
+        for (const Connection &conn : m_model->connections()) {
+            if (conn.toNode != node->id)
+                continue;
+            const NodeInstance *from = m_model->node(conn.fromNode);
+            if (!from)
+                continue;
+            if (conn.toPort == QStringLiteral("fg")) {
+                fgSource = from->name;
+                fgSourceId = from->id;
+            } else if (conn.toPort == QStringLiteral("alpha")) {
+                alphaSource = from->name;
+                alphaSourceId = from->id;
+            }
+        }
+        card->addWidget(PageShared::makeHintLabel(
+            QStringLiteral("前景来自「%1」，Alpha 来自「%2」。\n"
+                           "跑导出节点就导出这条链的结果。")
+                .arg(fgSource, alphaSource),
+            box));
+        const QString exportId = node->id;
+        auto addSwitch = [this, card, box, exportId](
+                             const QString &label,
+                             const QString &sourceType) {
+            const NodeInstance *source = nullptr;
+            for (const NodeInstance &candidate : m_model->nodes())
+                if (candidate.typeId == sourceType) {
+                    source = &candidate;
+                    break;
+                }
+            if (!source)
+                return;
+            const QString sourceId = source->id;
+            const QString sourceName = source->name;
+            auto *action = new QAction(label, box);
+            auto *button = new ActionButton(
+                action, QString(), 0, box,
+                ActionButton::Appearance::Outline);
+            connect(button, &ActionButton::clicked, this,
+                    [this, exportId, sourceId, sourceName] {
+                        if (m_locked)
+                            return;
+                        m_model->beginUndoGroup();
+                        QString error;
+                        m_model->connectNodes(
+                            sourceId, QStringLiteral("fg"), exportId,
+                            QStringLiteral("fg"), &error);
+                        m_model->connectNodes(
+                            sourceId, QStringLiteral("alpha"), exportId,
+                            QStringLiteral("alpha"), &error);
+                        m_model->endUndoGroup();
+                        emit paramEdited(exportId);
+                        emit statusMessage(
+                            QStringLiteral("导出已改接「%1」，"
+                                           "跑导出节点即导出它的结果。")
+                                .arg(sourceName),
+                            false);
+                        rebuild();
+                    });
+            card->addWidget(button);
+        };
+        const NodeInstance *fgNode = m_model->node(fgSourceId);
+        if (!fgNode || fgNode->typeId != QStringLiteral("rotoBrush"))
+            addSwitch(QStringLiteral("切到 Roto画笔直达"),
+                      QStringLiteral("rotoBrush"));
+        if (!fgNode || fgNode->typeId != QStringLiteral("refine"))
+            addSwitch(QStringLiteral("切回默认精修链"),
+                      QStringLiteral("refine"));
+        layout->addWidget(box);
+    }
+
+    buildCopycatCards(*node, tabIndex, content, layout);
+    if (node->typeId != QStringLiteral("copycatTrain")) {
+        // 每节点独立导出入口（硬要求：每个节点都能单独导出文件）。
+        QVBoxLayout *card = nullptr;
+        auto *box = PageShared::makeParamCard(
+            QStringLiteral("导出本节点"), content, &card);
+        const bool hasOutputs = node->outputs.contains(QStringLiteral("fg"))
+            || node->outputs.contains(QStringLiteral("alpha"))
+            || node->outputs.contains(QStringLiteral("image"))
+            || node->outputs.contains(QStringLiteral("mask"));
+        card->addWidget(PageShared::makeHintLabel(
+            hasOutputs
+                ? QStringLiteral("把这个节点当前的前景/Alpha（或图像/蒙版）"
+                                 "直接导出 PNG 序列到它的 _export 目录，"
+                                 "不依赖下游导出节点。")
+                : QStringLiteral("这个节点还没有结果：先跑完它，"
+                                 "这里就能单独导出它的文件。"),
+            box));
+        const QString exportNodeId = node->id;
+        auto *action = new QAction(QStringLiteral("导出本节点结果"), box);
+        auto *button = new ActionButton(
+            action, QString(), 0, box, ActionButton::Appearance::Outline);
+        button->setEnabled(hasOutputs);
+        connect(button, &ActionButton::clicked, this,
+                [this, exportNodeId] {
+                    if (m_locked) {
+                        emit statusMessage(
+                            QStringLiteral("有任务正在跑，参数面板已锁定："
+                                           "等它结束再导出本节点。"),
+                            true);
+                        return;
+                    }
+                    emit exportNodeRequested(exportNodeId);
+                });
+        card->addWidget(button);
         layout->addWidget(box);
     }
     layout->addStretch();
@@ -518,11 +685,71 @@ QWidget *NodeParamPanel::buildParamControl(const NodeInstance &node,
         return combo;
     }
     if (key == QStringLiteral("model")
-        && !modelModuleFor(node.typeId).isEmpty()) {
+        && node.typeId == QStringLiteral("rotoBrush")) {
+        // Roto 主模型三选一（SAM2.1 / SAM3.1 / MatAnyone）：没装的也列出来
+        // 标清状态，不藏功能；当前选中的没装时给打开模型管理的入口。
+        auto *combo = new OptionSelect(card->parentWidget());
+        const QString rawCurrent = value.toString(def.defaultValue.toString());
+        const QString current =
+            (rawCurrent == QStringLiteral("sam2.1") || rawCurrent == QStringLiteral("sam2"))
+                ? QStringLiteral("sam2.1_hiera_base_plus")
+            : (rawCurrent == QStringLiteral("sam3") || rawCurrent == QStringLiteral("sam3.1"))
+                ? QStringLiteral("sam3.1")
+            : (rawCurrent == QStringLiteral("matanyone") || rawCurrent == QStringLiteral("matanyone2"))
+                ? QStringLiteral("matanyone2") : rawCurrent;
+        const QVector<QPair<QString, QString>> options = {
+            {QStringLiteral("sam2.1_hiera_base_plus"),
+             QStringLiteral("SAM2.1（sam2.1_hiera_base_plus）")},
+            {QStringLiteral("sam3.1"), QStringLiteral("SAM3.1（sam3.1）")},
+            {QStringLiteral("matanyone2"), QStringLiteral("MatAnyone（matanyone2）")}};
+        bool missing = false;
+        for (const auto &entry : options) {
+            QString state = QStringLiteral("未找到");
+            for (const auto &item : m_models) {
+                const auto m = item.toObject();
+                if (m.value(QStringLiteral("id")).toString() != entry.first)
+                    continue;
+                const bool supported = m.value(QStringLiteral("supported")).toBool(true);
+                const bool installed = m.value(QStringLiteral("installed")).toBool(false);
+                state = !supported ? QStringLiteral("未接入")
+                    : installed ? QStringLiteral("已有权重") : QStringLiteral("缺权重");
+                combo->setItemData(combo->count(), m.value(QStringLiteral("remark")).toString(),
+                                   Qt::ToolTipRole);
+                break;
+            }
+            combo->addItem(entry.second + QStringLiteral(" · ") + state, entry.first);
+            if (entry.first == current && state != QStringLiteral("已有权重"))
+                missing = true;
+        }
+        if (combo->findData(current) < 0) {
+            combo->addItem(current + QStringLiteral(" · 状态未知"), current);
+            missing = true;
+        }
+        combo->setCurrentIndex(combo->findData(current));
+        PageShared::makeFullWidthRow(card, def.label, combo, tooltip);
+        ActionButton *hintButton = nullptr;
+        QWidget *hint = PageShared::makeModelHint(card->parentWidget(), &hintButton);
+        connect(hintButton, &ActionButton::clicked, this,
+                &NodeParamPanel::openModelManagerRequested);
+        hint->setVisible(missing);
+        card->addWidget(hint);
+        connect(combo, &QComboBox::currentIndexChanged, this,
+                [this, combo, nodeId, key](int index) {
+                    if (index < 0 || nodeId != m_nodeId)
+                        return;
+                    applyParamTo(nodeId, key, combo->itemData(index).toString());
+                });
+        return combo;
+    }
+    const QString modelModule = modelModuleFor(node.typeId, key);
+    if ((key == QStringLiteral("model")
+         || (node.typeId == QStringLiteral("rotoBrush")
+             && key == QStringLiteral("refine_model")))
+        && !modelModule.isEmpty()) {
         auto *combo = new OptionSelect(card->parentWidget());
         const QString current = value.toString();
         const int installed = PageShared::fillInstalledModels(
-            combo, m_models, modelModuleFor(node.typeId), current);
+            combo, m_models, modelModule, current);
         ActionButton *hintButton = nullptr;
         QWidget *hint =
             PageShared::makeModelHint(card->parentWidget(), &hintButton);
@@ -549,7 +776,13 @@ QWidget *NodeParamPanel::buildParamControl(const NodeInstance &node,
         sw->setChecked(value.toBool(def.defaultValue.toBool()));
         card->addLayout(PageShared::switchRow(def.label, sw, tooltip));
         connect(sw, &PageShared::Switch::toggled, this,
-                [this, key](bool checked) { applyParam(key, checked); });
+                [this, key](bool checked) {
+                    applyParam(key, checked);
+                    if (key == QStringLiteral("lock_xy"))
+                        QMetaObject::invokeMethod(
+                            this, [this] { rebuild(); },
+                            Qt::QueuedConnection);
+                });
         control = sw;
     } else if (def.type == ParamType::Enum) {
         auto *combo = new OptionSelect(card->parentWidget());
@@ -718,6 +951,10 @@ QWidget *NodeParamPanel::buildParamControl(const NodeInstance &node,
         control = slider;
     } else if (def.type == ParamType::Int) {
         auto *spin = new NumberInput(card->parentWidget());
+        // 和参数名同一行的数值框（打点帧/目标编号这类大范围整数）：
+        // 框高 = 字体行高 + 上下各 3px（CC 2026-12-16 定），字号不变；
+        // 以前吃 actionHeight=32px，行高 16px 上下各空 8px，比参数名那行松一圈。
+        spin->setTextInsetMetrics(3);
         spin->setRange(int(def.minValue), int(def.maxValue));
         spin->setValue(int(std::round(clampedValue(def, value))));
         // 特殊值文本只给 min==-1 的参数（-1=不限/到结尾）；
@@ -749,38 +986,70 @@ QWidget *NodeParamPanel::buildParamControl(const NodeInstance &node,
         const double step = def.step > 0 ? def.step : 0.01;
         const int scale = qBound(1, int(std::round(1.0 / step)), 100000);
         ScaleSlider *slider = nullptr;
-        const int decimals = step >= 1 ? 0 : (step >= 0.1 ? 1 : (step >= 0.01 ? 2 : 3));
+        const int decimals = step >= 1 ? 0
+            : (step >= 0.1 ? 1
+               : (step >= 0.01 ? 2 : (step >= 0.001 ? 3 : 5)));
+        // 滑杆范围可小于参数范围（Amount：滑杆 ±0.01，手动 ±1）：
+        // 实际值在滑杆外时滑杆停在端点、数值标签显示实际值，
+        // 手动输入越界值直接写参数（见下面 parse 与 valueChanged）。
+        const bool narrowSlider = def.sliderMax > def.sliderMin;
+        const double sliderLo = narrowSlider ? def.sliderMin : def.minValue;
+        const double sliderHi = narrowSlider ? def.sliderMax : def.maxValue;
+        auto actual = std::make_shared<double>(
+            clampedValue(def, value));
+        auto suppress = std::make_shared<bool>(false);
         card->addLayout(PageShared::makeSliderRow(
-            def.label, int(std::round(def.minValue * scale)),
-            int(std::round(def.maxValue * scale)), 1,
-            int(std::round(clampedValue(def, value) * scale)),
+            def.label, int(std::round(sliderLo * scale)),
+            int(std::round(sliderHi * scale)), 1,
+            int(std::round(qBound(sliderLo, *actual, sliderHi) * scale)),
             QString(), tooltip, &slider, nullptr,
-            [scale, decimals](int v) {
-                return QString::number(v / double(scale), 'f', decimals);
+            [scale, decimals, actual, sliderLo, sliderHi](int v) {
+                const double shown =
+                    (*actual < sliderLo || *actual > sliderHi)
+                        && v == int(std::round(
+                               qBound(sliderLo, *actual, sliderHi) * scale))
+                    ? *actual
+                    : v / double(scale);
+                return QString::number(shown, 'f', decimals);
             },
             // 拖拽步长按显示位数：显示 25.00 时普通拖一步
             // 0.01、Shift 精细到内部最小单位 0.001、Ctrl
             // 吸附 0.1（位数增减，Blender 习惯）。
             qMax(1, int(std::pow(10.0,
                                  std::log10(double(scale)) - decimals))),
-            [def, scale](const QString &text, int *out) {
+            [this, def, key, scale, actual, suppress,
+             sliderLo, sliderHi](const QString &text, int *out) {
                 bool ok = false;
                 const double number = text.trimmed().toDouble(&ok);
                 // nan/inf/大数：拒绝或先钳 double 再转 int，
                 // 不溢出成最小值；科学计数 toDouble 支持。
                 if (!ok || !std::isfinite(number))
                     return false;
+                const double clamped =
+                    qBound(def.minValue, number, def.maxValue);
+                *actual = clamped;
+                if (clamped < sliderLo || clamped > sliderHi) {
+                    // 手动输入越过滑杆范围：直接写参数，滑杆停端点；
+                    // suppress 防滑杆移到端点的 valueChanged 把
+                    // 刚写的值覆盖回端点值。
+                    *suppress = true;
+                    applyParam(key, clamped);
+                }
                 *out = int(std::round(
-                    qBound(def.minValue, number, def.maxValue)
-                    * scale));
+                    qBound(sliderLo, clamped, sliderHi) * scale));
                 return true;
             },
             [this](const QString &message) {
                 emit statusMessage(message, true);
             }));
         connect(slider, &QSlider::valueChanged, this,
-                [this, key, scale](int v) {
-                    applyParam(key, v / double(scale));
+                [this, key, scale, actual, suppress](int v) {
+                    if (*suppress) {
+                        *suppress = false;
+                        return;
+                    }
+                    *actual = v / double(scale);
+                    applyParam(key, *actual);
                 });
         control = slider;
     } else if (def.type == ParamType::Path) {
@@ -789,7 +1058,49 @@ QWidget *NodeParamPanel::buildParamControl(const NodeInstance &node,
         edit->setPlaceholderText(
             key == QStringLiteral("out_dir")
                 ? QStringLiteral("留空 = 节点自己的输出目录")
-                : QStringLiteral("点下面按钮选文件"));
+                : key == QStringLiteral("data_dir")
+                    ? QStringLiteral("留空 = 节点输出目录/copycat/节点名")
+                    : (key == QStringLiteral("model_file")
+                       || key == QStringLiteral("checkpoint_file"))
+                        ? QStringLiteral(
+                              "把 .mbcat 或样本训练节点拖到这里，"
+                              "或点下面按钮选文件")
+                        : QStringLiteral("点下面按钮选文件"));
+        if (key == QStringLiteral("model_file")
+            || key == QStringLiteral("checkpoint_file")) {
+            // 模型路径拖拽（Hashimoto 2026-12-19）：.mbcat
+            // 拖进路径框自动填并走 applyParam 重算单帧；
+            // 非 .mbcat 明确提示、不乱填。
+            edit->acceptLocalFileDrops(
+                [this, edit, key, id = m_nodeId](
+                    const QString &path) {
+                    if (m_locked || id != m_nodeId)
+                        return;
+                    if (!path.endsWith(QStringLiteral(".mbcat"),
+                                       Qt::CaseInsensitive)) {
+                        emit statusMessage(
+                            QStringLiteral(
+                                "拖进来的不是 .mbcat 模型文件：%1。"
+                                "模型路径没改。")
+                                .arg(path),
+                            true);
+                        return;
+                    }
+                    edit->setText(path);
+                    applyParam(key, path);
+                    emit statusMessage(
+                        QStringLiteral("模型文件已填入：%1")
+                            .arg(path),
+                        false);
+                });
+        }
+        if (key == QStringLiteral("model_file")
+            && node.typeId == QStringLiteral("copycatInference")) {
+            // 登记落点：拖样本训练节点到这个路径框松手，
+            // 自动填该训练节点训好的 latest 模型。
+            m_modelFileEdit = edit;
+            m_modelFileNodeId = node.id;
+        }
         PageShared::makeFullWidthRow(card, def.label, edit, tooltip);
         auto *row = new QHBoxLayout();
         row->setSpacing(6);
@@ -819,6 +1130,33 @@ QWidget *NodeParamPanel::buildParamControl(const NodeInstance &node,
             addPick(QStringLiteral("选序列文件夹"), true);
         } else if (key == QStringLiteral("out_dir")) {
             addPick(QStringLiteral("选导出目录"), true);
+        } else if (key == QStringLiteral("data_dir")) {
+            addPick(QStringLiteral("选数据目录"), true);
+            // 打开模型路径（Hashimoto 2026-12-19）：选数据
+            // 目录右边，在资源管理器打开该训练节点的数据
+            // 目录（模型所在文件夹）；目录不存在时工作区
+            // 先创建再打开，创建失败给中文提示，不点了
+            // 没反应。带路径框当前文字，手填没失焦也算。
+            auto *openAction = new QAction(
+                QStringLiteral("打开模型路径"), card->parentWidget());
+            auto *openButton = new ActionButton(
+                openAction, QString(), 0, card->parentWidget(),
+                ActionButton::Appearance::Outline);
+            openButton->setToolTip(QStringLiteral(
+                "在资源管理器打开这个训练节点的数据目录"
+                "（模型 .mbcat 所在文件夹）。目录还不存在"
+                "会先创建再打开。"));
+            connect(openButton, &ActionButton::clicked, this,
+                    [this, edit, id = m_nodeId] {
+                        if (m_locked || id != m_nodeId)
+                            return;
+                        emit copycatOpenDataDirRequested(
+                            id, edit->text().trimmed());
+                    });
+            row->addWidget(openButton);
+        } else if (key == QStringLiteral("model_file")
+                   || key == QStringLiteral("checkpoint_file")) {
+            addPick(QStringLiteral("选 .mbcat 模型文件"), false);
         } else {
             addPick(QStringLiteral("选文件"), false);
         }
@@ -830,7 +1168,219 @@ QWidget *NodeParamPanel::buildParamControl(const NodeInstance &node,
     } else if (def.type == ParamType::Json) {
         // 打点/框选在查看器上操作，这里只显示当前值；自定义原色
         // 允许手填 JSON（填错中文提示，不存坏值）。
-        if (key == QStringLiteral("custom_primaries")) {
+        if (key == QStringLiteral("strokes")
+            && node.typeId == QStringLiteral("rotoBrush")) {
+            auto *box = new QWidget(card->parentWidget());
+            auto *boxLayout = new QVBoxLayout(box);
+            boxLayout->setContentsMargins(0, 0, 0, 0);
+            boxLayout->setSpacing(4);
+            const QJsonArray strokes = value.toArray();
+            if (strokes.isEmpty()) {
+                boxLayout->addWidget(PageShared::makeHintLabel(
+                    QStringLiteral("还没有笔触：选前景笔在画面上左键画一笔，"
+                                   "松手立即出当前帧分割预览；Alt+左键画背景笔。"),
+                    box));
+            } else {
+                for (int i = 0; i < strokes.size(); ++i) {
+                    const QJsonObject s = strokes.at(i).toObject();
+                    const QString id = s.value(QStringLiteral("id")).toString();
+                    const QString kind = s.value(QStringLiteral("kind")).toString();
+                    const QString kindText = kind == QStringLiteral("fg") ? QStringLiteral("前景")
+                        : kind == QStringLiteral("bg") ? QStringLiteral("背景")
+                        : kind == QStringLiteral("refine_erase")
+                            ? QStringLiteral("精修擦除")
+                            : QStringLiteral("精修");
+                    const int frame = s.value(QStringLiteral("frame")).toInt();
+                    const int radius = s.value(QStringLiteral("radius")).toInt(24);
+                    const int pointCount = s.value(QStringLiteral("points")).toArray().size();
+                    const bool selected = nodeId == m_nodeId && id == m_rotoSelectedStroke;
+                    const QString label = QStringLiteral(
+                        "%1. 第 %2 帧 · %3笔 · 半径 %4 · %5 点")
+                        .arg(i + 1).arg(frame).arg(kindText).arg(radius).arg(pointCount);
+                    auto *row = new QHBoxLayout();
+                    row->setSpacing(4);
+                    auto *pickAction = new QAction(label, box);
+                    auto *pick = new ActionButton(pickAction, QString(), 0, box,
+                        selected ? ActionButton::Appearance::Primary
+                                 : ActionButton::Appearance::Outline);
+                    pick->setToolTip(QStringLiteral(
+                        "选中这一笔：查看器高亮并跳到第 %1 帧。").arg(frame));
+                    connect(pick, &ActionButton::clicked, this, [this, nodeId, id] {
+                        if (m_building)
+                            return;
+                        m_rotoSelectedStroke = id;
+                        emit rotoStrokeSelected(nodeId, id);
+                        QMetaObject::invokeMethod(this, &NodeParamPanel::refresh, Qt::QueuedConnection);
+                    });
+                    row->addWidget(pick, 1);
+                    auto *delAction = new QAction(QStringLiteral("删除"), box);
+                    delAction->setToolTip(QStringLiteral("删除这一笔笔触（可撤销）。"));
+                    auto *del = new ActionButton(delAction, QStringLiteral("trash"), 0, box,
+                                                 ActionButton::Appearance::Outline);
+                    connect(del, &ActionButton::clicked, this, [this, nodeId, id, kindText] {
+                        if (m_building || m_locked)
+                            return;
+                        const auto *cur = m_model->node(nodeId);
+                        if (!cur)
+                            return;
+                        QJsonArray arr = cur->params.value(QStringLiteral("strokes")).toArray();
+                        const int oldBase = cur->params.value(QStringLiteral("base_frame")).toInt(-1);
+                        int found = -1;
+                        int removedFrame = 0;
+                        for (int k = 0; k < arr.size(); ++k) {
+                            const QJsonObject o = arr.at(k).toObject();
+                            if (o.value(QStringLiteral("id")).toString() != id)
+                                continue;
+                            found = k;
+                            removedFrame = o.value(QStringLiteral("frame")).toInt();
+                            break;
+                        }
+                        if (found < 0)
+                            return;
+                        arr.removeAt(found);
+                        m_model->beginUndoGroup();
+                        m_model->setParam(nodeId, QStringLiteral("strokes"), arr);
+                        int firstAnchor = -1;
+                        bool baseHasStroke = false;
+                        for (const QJsonValue &v : arr) {
+                            const QJsonObject o = v.toObject();
+                            const QString k = o.value(QStringLiteral("kind")).toString();
+                            if (k != QStringLiteral("fg") && k != QStringLiteral("bg"))
+                                continue;
+                            if (firstAnchor < 0)
+                                firstAnchor = o.value(QStringLiteral("frame")).toInt();
+                            if (oldBase >= 0
+                                && o.value(QStringLiteral("frame")).toInt() == oldBase)
+                                baseHasStroke = true;
+                        }
+                        if (!baseHasStroke)
+                            m_model->setParam(nodeId, QStringLiteral("base_frame"), firstAnchor);
+                        m_model->endUndoGroup();
+                        if (m_rotoSelectedStroke == id)
+                            m_rotoSelectedStroke.clear();
+                        emit paramEdited(nodeId);
+                        emit paramEditedKey(nodeId, QStringLiteral("strokes"));
+                        emit statusMessage(QStringLiteral(
+                            "已删除第 %1 笔（%2笔，第 %3 帧）。Ctrl+Z 可撤销。")
+                            .arg(found + 1).arg(kindText).arg(removedFrame), false);
+                        QMetaObject::invokeMethod(this, &NodeParamPanel::refresh, Qt::QueuedConnection);
+                    });
+                    row->addWidget(del);
+                    boxLayout->addLayout(row);
+                }
+                auto *undoAction = new QAction(QStringLiteral("撤销上一笔"), box);
+                undoAction->setToolTip(QStringLiteral(
+                    "撤销上一步改图（Ctrl+Z）：删除的笔触和改过的参数都还原。"));
+                auto *undoButton = new ActionButton(undoAction, QStringLiteral("undo-2"), 0,
+                                                    box, ActionButton::Appearance::Plain);
+                connect(undoButton, &ActionButton::clicked, this, [this, nodeId] {
+                    emit rotoStrokeUndoRequested(nodeId);
+                });
+                boxLayout->addWidget(undoButton, 0, Qt::AlignLeft);
+            }
+            PageShared::makeFullWidthRow(card, def.label, box, tooltip);
+            return box;
+        }
+        if (key == QStringLiteral("sample_frames")) {
+            // 样本帧列表：跳转/删除在这里，标记在下方特殊卡片
+            // （要读时间线当前帧，面板发信号给工作区）。
+            auto *box = new QWidget(card->parentWidget());
+            auto *boxLayout = new QVBoxLayout(box);
+            boxLayout->setContentsMargins(0, 0, 0, 0);
+            boxLayout->setSpacing(4);
+            const QJsonArray frames = value.toArray();
+            if (frames.isEmpty()) {
+                boxLayout->addWidget(PageShared::makeHintLabel(
+                    QStringLiteral("还没标记样本帧：导入稀疏 alpha"
+                                   "（只有几帧）接 Ground Truth 后"
+                                   "会自动按实际帧号标记，直接点"
+                                   "开始训练；连续 alpha 才需手动"
+                                   "标记代表帧。至少 2 帧，建议 6 帧。"),
+                    box));
+            } else {
+                for (const QJsonValue &entry : frames) {
+                    const int frame = entry.toInt();
+                    auto *row = new QHBoxLayout();
+                    row->setSpacing(4);
+                    auto *jumpAction = new QAction(
+                        QStringLiteral("第 %1 帧（样本）").arg(frame), box);
+                    auto *jump = new ActionButton(
+                        jumpAction, QString(), 0, box,
+                        ActionButton::Appearance::Outline);
+                    jump->setToolTip(QStringLiteral(
+                        "跳到第 %1 帧看这帧样本。").arg(frame));
+                    connect(jump, &ActionButton::clicked, this,
+                            [this, nodeId, frame] {
+                                emit copycatJumpSampleRequested(nodeId, frame);
+                            });
+                    row->addWidget(jump, 1);
+                    auto *delAction = new QAction(QStringLiteral("删除"), box);
+                    delAction->setToolTip(QStringLiteral(
+                        "取消第 %1 帧的样本标记（可撤销）。").arg(frame));
+                    auto *del = new ActionButton(
+                        delAction, QStringLiteral("trash"), 0, box,
+                        ActionButton::Appearance::Outline);
+                    connect(del, &ActionButton::clicked, this,
+                            [this, nodeId, frame] {
+                                if (m_building || m_locked)
+                                    return;
+                                const auto *cur = m_model->node(nodeId);
+                                if (!cur)
+                                    return;
+                                QJsonArray arr = cur->params
+                                    .value(QStringLiteral("sample_frames"))
+                                    .toArray();
+                                QJsonArray kept;
+                                for (const QJsonValue &v : arr)
+                                    if (v.toInt() != frame)
+                                        kept.append(v);
+                                m_model->setParam(
+                                    nodeId,
+                                    QStringLiteral("sample_frames"), kept);
+                                emit paramEdited(nodeId);
+                                emit paramEditedKey(
+                                    nodeId,
+                                    QStringLiteral("sample_frames"));
+                                emit statusMessage(
+                                    QStringLiteral("已取消第 %1 帧的"
+                                                   "样本标记。").arg(frame),
+                                    false);
+                                QMetaObject::invokeMethod(
+                                    this, &NodeParamPanel::refresh,
+                                    Qt::QueuedConnection);
+                            });
+                    row->addWidget(del);
+                    boxLayout->addLayout(row);
+                }
+            }
+            PageShared::makeFullWidthRow(card, def.label, box, tooltip);
+            return box;
+        }
+        if (key == QStringLiteral("points")
+            || key == QStringLiteral("sample_colors")) {
+            auto *edit = new TextInput(card->parentWidget());
+            edit->setText(QString::fromUtf8(QJsonDocument(value.toArray())
+                               .toJson(QJsonDocument::Compact)));
+            edit->setPlaceholderText(key == QStringLiteral("points")
+                ? QStringLiteral("[[x1,y1],[x2,y2],[x3,y3]]")
+                : QStringLiteral("[[R,G,B]]"));
+            PageShared::makeFullWidthRow(card, def.label, edit, tooltip);
+            connect(edit, &QLineEdit::editingFinished, this,
+                    [this, edit, key] {
+                        QJsonParseError parseError;
+                        const auto doc = QJsonDocument::fromJson(
+                            edit->text().toUtf8(), &parseError);
+                        if (parseError.error != QJsonParseError::NoError
+                            || !doc.isArray()) {
+                            emit statusMessage(
+                                QStringLiteral("%1 必须是 JSON 数组，内容未保存。")
+                                    .arg(key), true);
+                            return;
+                        }
+                        applyParam(key, doc.array());
+                    });
+            control = edit;
+        } else if (key == QStringLiteral("custom_primaries")) {
             auto *edit = new TextInput(card->parentWidget());
             edit->setText(primariesText(value));
             edit->setPlaceholderText(QStringLiteral(

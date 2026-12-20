@@ -43,7 +43,13 @@ LONG_METHODS = {"importVideo", "sam2Track", "matanyone2Matte",
                 # 节点化（第一阶段）：导入节点 + 四个色彩节点也是长任务，
                 # 同样互斥/可停/可暂停，进度带 node_id。
                 "loaderNode", "colorCorrector", "ocioColorSpace",
-                "gamut", "colorSpace", "merge"}
+                 "gamut", "colorSpace", "merge", "polygonMask",
+                 "ellipseMask", "rectangleMask", "cleanPlate", "modelNode",
+                 # Roto 画笔：分段传播 + 冻结都是长任务（可停/可暂停）。
+                 # 边缘收缩/扩张逐帧形态学也是长任务。
+                 "rotoBrush", "rotoBrushFreeze", "erodeDilate",
+                 # 样本训练/推理：长任务互斥、暂停/取消、进度带 node_id。
+                 "copycatTrain", "copycatInference"}
 
 
 _current_runner = None  # 正在跑的 runner 子进程（关桥时要一起杀掉，别留孤儿占 GPU）

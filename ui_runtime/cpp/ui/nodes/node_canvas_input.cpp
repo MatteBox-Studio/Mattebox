@@ -11,7 +11,11 @@
 #include "../controls/pointer_input.h"
 #include "../windows/mattebox_shortcuts.h"
 
+#include <QDragEnterEvent>
+#include <QElapsedTimer>
+#include <QDropEvent>
 #include <QHelpEvent>
+#include <QMimeData>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QResizeEvent>
@@ -35,26 +39,27 @@ NodeCanvas::PortHit NodeCanvas::portAt(const QPointF &scenePos,
     for (const NodeInstance &node : m_model->nodes()) {
         if (node.id == excludeNode || !node.type())
             continue;
-        if (wantInput) {
-            for (int i = 0; i < node.type()->inputs.size(); ++i) {
-                const qreal d = QLineF(scenePos,
-                                       geometry::inputPortPos(node, i))
-                                    .length();
-                if (d < bestDistance) {
-                    bestDistance = d;
-                    best = {node.id, node.type()->inputs.at(i).id, true};
-                }
-            }
-        }
-        if (wantOutput) {
-            for (int i = 0; i < node.type()->outputs.size(); ++i) {
-                const qreal d = QLineF(scenePos,
-                                       geometry::outputPortPos(node, i))
-                                    .length();
-                if (d < bestDistance) {
-                    bestDistance = d;
-                    best = {node.id, node.type()->outputs.at(i).id, false};
-                }
+        const QVector<geometry::PortPlacement> layout = portLayoutOf(node);
+        const int total =
+            node.type()->inputs.size() + node.type()->outputs.size();
+        for (int i = 0; i < total && i < layout.size(); ++i) {
+            const bool input = i < node.type()->inputs.size();
+            if (input && !wantInput)
+                continue;
+            if (!input && !wantOutput)
+                continue;
+            const qreal d = QLineF(
+                scenePos,
+                geometry::portHitPoint(layout.at(i), input)).length();
+            if (d < bestDistance) {
+                bestDistance = d;
+                best = {node.id,
+                        input ? node.type()->inputs.at(i).id
+                              : node.type()
+                                    ->outputs.at(
+                                        i - node.type()->inputs.size())
+                                    .id,
+                        input};
             }
         }
     }
@@ -72,8 +77,8 @@ QString NodeCanvas::connectionAt(const QPointF &scenePos, QPointF *nearest,
         if (!from || !to)
             continue;
         const QPainterPath path = geometry::connectionPath(
-            geometry::portPos(*from, conn.fromPort, false),
-            geometry::portPos(*to, conn.toPort, true), conn.waypoints,
+            portScenePos(*from, conn.fromPort, false),
+            portScenePos(*to, conn.toPort, true), conn.waypoints,
             m_model->settings().straightLines);
         QPointF candidateNearest;
         qreal candidatePercent = 0;
@@ -113,8 +118,8 @@ NodeCanvas::Hit NodeCanvas::hitTest(const QPointF &scenePos) const
             return hit;
         }
     }
-    // 端口优先于节点本体，半径 15 屏幕像素：端口圆本身只有
-    // 7 场景半径，抓偏一点就拖走节点（审计实测），放大命中区。
+    // 端口优先于节点本体，半径 15 屏幕像素（以三角重心/
+    // 方块中心为命中中心）：抓偏一点就拖走节点，放大命中区。
     const PortHit port = portAt(scenePos, 15 / m_zoom, true, true);
     if (port.valid()) {
         hit.kind = Hit::Port;
@@ -140,10 +145,15 @@ NodeCanvas::Hit NodeCanvas::hitTest(const QPointF &scenePos) const
         const QRectF rect = geometry::nodeRect(node);
         if (!rect.contains(scenePos))
             continue;
-        const QPointF dot(rect.right() - 18,
-                          rect.top() + geometry::kTitleHeight / 2);
-        if (QLineF(scenePos, dot).length() < 11 / m_zoom) {
+        const QPointF viewerDot(rect.left() + 14, rect.top() + 12);
+        if (QLineF(scenePos, viewerDot).length() < 11 / m_zoom) {
             hit.kind = Hit::ViewerDot;
+            hit.nodeId = node.id;
+            return hit;
+        }
+        const QPointF statusDot(rect.right() - 14, rect.top() + 12);
+        if (QLineF(scenePos, statusDot).length() < 11 / m_zoom) {
+            hit.kind = Hit::StatusDot;
             hit.nodeId = node.id;
             return hit;
         }
@@ -176,14 +186,58 @@ NodeCanvas::Hit NodeCanvas::hitTest(const QPointF &scenePos) const
     return hit;
 }
 
+QString NodeCanvas::copycatDropTargetAt(const QPointF &scenePos,
+                                        const QPointF &widgetPos,
+                                        const QPoint &globalPos) const
+{
+    // 落点判定要明确（2026-12-19）：只认单选拖一个样本
+    // 训练节点；多选整体拖动、Shift 抽出保连线都不算投放，
+    // 普通挪位置松手不在推理节点上更不触发。鼠标在画布内
+    // 只看推理节点本体（后画的在上，倒序查）；鼠标拖出
+    // 画布（到右侧参数栏）只问工作区的模型路径框判定，
+    // 不拿画布外看不见的场景坐标猜节点。
+    if (!m_model || m_selection.size() != 1 || m_shiftExtracted)
+        return {};
+    const NodeInstance *dragged = m_model->node(m_selection.first());
+    if (!dragged
+        || dragged->typeId != QStringLiteral("copycatTrain"))
+        return {};
+    if (rect().contains(widgetPos.toPoint())) {
+        for (int i = m_model->nodes().size() - 1; i >= 0; --i) {
+            const NodeInstance &node = m_model->nodes().at(i);
+            if (node.id == dragged->id
+                || node.typeId != QStringLiteral("copycatInference"))
+                continue;
+            if (geometry::nodeRect(node).contains(scenePos))
+                return node.id;
+        }
+        return {};
+    }
+    return m_modelFileDropTarget ? m_modelFileDropTarget(globalPos)
+                                 : QString();
+}
+
 void NodeCanvas::mousePressEvent(QMouseEvent *event)
 {
     setFocus();
+    // 按下即收端口名：拖线/拖节点过程中不出名（2026-12-19
+    // 定）；松手后 refreshHover 按悬停计时重新判定。
+    m_hoverPortNameVisible = false;
+    AppToolTip::hide();
     m_mouseWidget = event->position();
     m_mouseScene = widgetToScene(event->position());
     m_mouseInside = true;
     if (!m_model)
         return;
+    // 中键永远平移：放置跟手中、别的拖动状态残留时也一样，
+    // 不能让中键拖面板没反应（2026-12-19 用户报中键拖不动）。
+    if (event->button() == Qt::MiddleButton) {
+        m_drag = DragMode::Pan;
+        m_dragStartWidget = event->position();
+        m_panStart = m_pan;
+        setCursor(Qt::ClosedHandCursor);
+        return;
+    }
     // 跟手放置：左键落位，右键取消。
     if (!m_placementType.isEmpty()) {
         if (m_editingLocked) {
@@ -204,13 +258,6 @@ void NodeCanvas::mousePressEvent(QMouseEvent *event)
     }
     if (m_drag != DragMode::None)
         return; // 拖动中再按别的键不打断当前拖动状态机
-    if (event->button() == Qt::MiddleButton) {
-        m_drag = DragMode::Pan;
-        m_dragStartWidget = event->position();
-        m_panStart = m_pan;
-        setCursor(Qt::ClosedHandCursor);
-        return;
-    }
     if (m_editingLocked && event->button() == Qt::RightButton) {
         showStatus(QStringLiteral("任务运行中：先暂停/取消或等它跑完，"
                                   "再改节点图。"));
@@ -228,7 +275,8 @@ void NodeCanvas::mousePressEvent(QMouseEvent *event)
         return;
     if (m_editingLocked) {
         const Hit hit = hitTest(m_mouseScene);
-        if (hit.kind == Hit::HoverButton || hit.kind == Hit::ViewerDot) {
+        if (hit.kind == Hit::HoverButton || hit.kind == Hit::ViewerDot
+            || hit.kind == Hit::StatusDot) {
             // 落到下面正常处理（暂停/取消/查看）。
         } else if (hit.kind == Hit::Node) {
             setSelection({hit.nodeId}, hit.nodeId);
@@ -250,6 +298,7 @@ void NodeCanvas::mousePressEvent(QMouseEvent *event)
     m_shiftExtracted = false;
     m_shakeTrail.clear();
     m_shakeFired = false;
+    m_copycatDropTarget.clear();
 
     switch (hit.kind) {
     case Hit::HoverButton: {
@@ -273,6 +322,9 @@ void NodeCanvas::mousePressEvent(QMouseEvent *event)
         m_viewerNodeId = hit.nodeId;
         emit viewNodeRequested(hit.nodeId);
         update();
+        return;
+    case Hit::StatusDot:
+        setSelection({hit.nodeId}, hit.nodeId);
         return;
     case Hit::Port:
         // 输入输出都能起拖新线。
@@ -303,6 +355,19 @@ void NodeCanvas::mousePressEvent(QMouseEvent *event)
                 selection.append(hit.nodeId);
             setSelection(selection, hit.nodeId);
             return;
+        }
+        // 按下样本训练节点、参数栏正显示样本推理节点时暂缓
+        // 选中信号：不然一按下推理模型路径框就被训练参数
+        // 顶掉，想拖训练节点到路径框根本没落点。松手补发，
+        // 普通点击/挪位置只是面板晚一个松手切换。
+        if (const NodeInstance *hitNode = m_model->node(hit.nodeId);
+            hitNode
+            && hitNode->typeId == QStringLiteral("copycatTrain")) {
+            if (const NodeInstance *active =
+                    m_model->node(m_activeNodeId);
+                active && active->typeId
+                              == QStringLiteral("copycatInference"))
+                m_deferSelectionEmit = true;
         }
         if (!m_selection.contains(hit.nodeId))
             setSelection({hit.nodeId}, hit.nodeId);
@@ -357,8 +422,8 @@ void NodeCanvas::mousePressEvent(QMouseEvent *event)
         const NodeInstance *from = m_model->node(conn->fromNode);
         const NodeInstance *to = m_model->node(conn->toNode);
         const QPointF fromPos =
-            geometry::portPos(*from, conn->fromPort, false);
-        const QPointF toPos = geometry::portPos(*to, conn->toPort, true);
+            portScenePos(*from, conn->fromPort, false);
+        const QPointF toPos = portScenePos(*to, conn->toPort, true);
         const QPainterPath path = geometry::connectionPath(
             fromPos, toPos, conn->waypoints,
             m_model->settings().straightLines);
@@ -422,7 +487,20 @@ void NodeCanvas::mouseMoveEvent(QMouseEvent *event)
     m_mouseInside = true;
     if (!m_model)
         return;
-    if (!m_placementType.isEmpty()) {
+    // 中键按住移动就平移：按下事件被窗口激活/子控件吞掉、
+    // 或拖动状态残留时，按下没进 Pan 也能从移动补进来，
+    // 不让中键拖面板整段没反应（2026-12-19 用户报）。
+    // 左键拖动进行中不抢（左键还按着时中键不接管）。
+    if (event->buttons().testFlag(Qt::MiddleButton)
+        && m_drag != DragMode::Pan
+        && !event->buttons().testFlag(Qt::LeftButton)) {
+        m_drag = DragMode::Pan;
+        m_dragStartWidget = event->position();
+        m_panStart = m_pan;
+        setCursor(Qt::ClosedHandCursor);
+        return;
+    }
+    if (!m_placementType.isEmpty() && m_drag != DragMode::Pan) {
         if (m_editingLocked) {
             cancelPlacement();
             return;
@@ -443,6 +521,8 @@ void NodeCanvas::mouseMoveEvent(QMouseEvent *event)
         m_drag = DragMode::None;
         m_insertCandidateConnection.clear();
         m_dropFrameCandidate.clear();
+        m_copycatDropTarget.clear();
+        flushDeferredSelection();
         m_wireSnap = {};
         guardEditingLocked();
         update();
@@ -496,8 +576,8 @@ void NodeCanvas::mouseMoveEvent(QMouseEvent *event)
                         if (!from || !to)
                             continue;
                         const QPainterPath path = geometry::connectionPath(
-                            geometry::portPos(*from, conn.fromPort, false),
-                            geometry::portPos(*to, conn.toPort, true),
+                            portScenePos(*from, conn.fromPort, false),
+                            portScenePos(*to, conn.toPort, true),
                             conn.waypoints,
                             m_model->settings().straightLines);
                         for (const QPointF &point :
@@ -525,6 +605,14 @@ void NodeCanvas::mouseMoveEvent(QMouseEvent *event)
             }
             shakeCheck(m_mouseScene);
         }
+        // 拖样本训练节点悬在推理节点/模型路径框上：高亮
+        // 落点，松手填模型。拖动不足 12 屏幕像素只是微调
+        // 位置，不算投放，免得挨着推理节点挪一下就误触发。
+        m_copycatDropTarget =
+            QLineF(m_dragStartWidget, event->position()).length() > 12
+            ? copycatDropTargetAt(m_mouseScene, event->position(),
+                                  event->globalPosition().toPoint())
+            : QString();
         update();
         return;
     }
@@ -587,12 +675,67 @@ void NodeCanvas::mouseMoveEvent(QMouseEvent *event)
     case DragMode::None:
         break;
     }
+    refreshHover();
+}
+
+void NodeCanvas::refreshHover()
+{
+    m_mouseInside = true;
     // 无拖动：悬停状态。
     const Hit hit = hitTest(m_mouseScene);
     m_hoverNodeId = hit.nodeId;
     m_hoverConnectionId = hit.connectionId;
     m_hoverFrameId = hit.frameId;
-    m_hoverPort = hit.kind == Hit::Port ? hit.port : PortHit();
+    const PortHit newHoverPort =
+        hit.kind == Hit::Port ? hit.port : PortHit();
+    if (newHoverPort.nodeId != m_hoverPort.nodeId
+        || newHoverPort.portId != m_hoverPort.portId
+        || newHoverPort.input != m_hoverPort.input) {
+        // 换端口/离开端口：1 秒计时重来，旧名收起。满 1 秒
+        // 才由定时器置位出名，未满不出（唯一出名条件）。
+        m_hoverPort = newHoverPort;
+        m_hoverPortSinceMs = newHoverPort.valid() && m_clock
+            ? m_clock->elapsed()
+            : -1;
+        m_hoverPortNameVisible = false;
+        AppToolTip::hide();
+        if (newHoverPort.valid()) {
+            if (!m_portTipTimer) {
+                m_portTipTimer = new UiSchedule(this, [this] {
+                    if (!m_hoverPort.valid() || !m_clock
+                        || m_hoverPortSinceMs < 0)
+                        return;
+                    // 还没满 1 秒、或正拖动/鼠标不在画布：
+                    // 不出名，但别把定时器一次打死——旧版在
+                    // 拖动中到点直接 return 且不再排，松手后
+                    // 同一端口 refreshHover 又不重启计时，
+                    // 名字就永远出不来（2026-12-19 查实）。
+                    // 改为 120ms 后重试，直到满 1 秒且停稳。
+                    if (!m_mouseInside || m_drag != DragMode::None
+                        || m_clock->elapsed() - m_hoverPortSinceMs
+                               < 1000) {
+                        m_portTipTimer->start(120);
+                        return;
+                    }
+                    m_hoverPortNameVisible = true;
+                    update(); // 画布内浮名（见 paint）
+                    const QString tip = portTipText(m_hoverPort);
+                    if (!tip.isEmpty())
+                        AppToolTip::show(this, tip,
+                                         portTipAnchor(m_hoverPort));
+                });
+            }
+            m_portTipTimer->start(1000);
+        } else if (m_portTipTimer) {
+            m_portTipTimer->stop();
+        }
+    } else if (newHoverPort.valid() && !m_hoverPortNameVisible
+               && m_portTipTimer) {
+        // 同一端口内移动：计时不重置（满 1 秒以进入该端口
+        // 起算）；定时器若曾被拖动/按下打断，这里补排，
+        // 免得停在同一端口上永远等不到出名。
+        m_portTipTimer->start(120);
+    }
     setCursor(hit.kind == Hit::Port || hit.kind == Hit::HoverButton
                       || hit.kind == Hit::ViewerDot
                   ? Qt::PointingHandCursor
@@ -626,6 +769,8 @@ void NodeCanvas::mouseReleaseEvent(QMouseEvent *event)
             m_model->moveNode(it.key(), it.value());
         m_insertCandidateConnection.clear();
         m_dropFrameCandidate.clear();
+        m_copycatDropTarget.clear();
+        flushDeferredSelection();
         m_wireSnap = {};
         m_rewireConnectionId.clear();
         update();
@@ -637,7 +782,35 @@ void NodeCanvas::mouseReleaseEvent(QMouseEvent *event)
     case DragMode::Pan:
         applySettingsToModel();
         break;
-    case DragMode::DragNodes:
+    case DragMode::DragNodes: {
+        // 拖样本训练节点松手落在样本推理节点/其模型路径框
+        // 上（拖动 >12 屏幕像素）：投放模型，不当挪位置——
+        // 训练节点还原原位，工作区找 latest 填推理路径并
+        // 重算单帧；找不到模型工作区给中文提示、路径不变。
+        // 松手不在推理节点上就是普通移动，绝不误触发。
+        const QString dropTarget =
+            m_dragMoved
+                    && QLineF(m_dragStartWidget, event->position())
+                               .length()
+                           > 12
+                ? copycatDropTargetAt(
+                      m_mouseScene, event->position(),
+                      event->globalPosition().toPoint())
+                : QString();
+        if (!dropTarget.isEmpty()) {
+            const QString trainId = m_selection.first();
+            for (auto it = m_dragNodeStarts.begin();
+                 it != m_dragNodeStarts.end(); ++it)
+                m_model->moveNode(it.key(), it.value());
+            m_insertCandidateConnection.clear();
+            m_dropFrameCandidate.clear();
+            m_copycatDropTarget.clear();
+            // 投放成功：不补发训练节点选中，工作区随即选中
+            // 推理节点（参数栏/查看器切过去看重算结果）。
+            m_deferSelectionEmit = false;
+            emit copycatTrainDropped(trainId, dropTarget);
+            break;
+        }
         if (m_dragMoved) {
             if (!m_insertCandidateConnection.isEmpty()
                 && m_selection.size() == 1)
@@ -648,7 +821,10 @@ void NodeCanvas::mouseReleaseEvent(QMouseEvent *event)
         }
         m_insertCandidateConnection.clear();
         m_dropFrameCandidate.clear();
+        m_copycatDropTarget.clear();
+        flushDeferredSelection(); // 普通移动/点击：松手切面板
         break;
+    }
     case DragMode::DragFrame:
         if (m_dragMoved)
             notifyEdited();
@@ -728,6 +904,9 @@ void NodeCanvas::mouseReleaseEvent(QMouseEvent *event)
     case DragMode::None:
         break;
     }
+    // 松手后按当前位置刷新悬停：停在端口上满 1 秒出端口名
+    // （拖动中不更新悬停，松手不补的话 tooltip 永不触发）。
+    refreshHover();
     update();
 }
 
@@ -757,6 +936,95 @@ void NodeCanvas::mouseDoubleClickEvent(QMouseEvent *event)
     }
 }
 
+namespace {
+// 拖进画布的本地文件路径（只取第一个，模型一次填一个）。
+QString droppedLocalFile(const QMimeData *mime)
+{
+    if (!mime || !mime->hasUrls())
+        return {};
+    for (const QUrl &url : mime->urls()) {
+        if (url.isLocalFile() && !url.toLocalFile().isEmpty())
+            return url.toLocalFile();
+    }
+    return {};
+}
+} // namespace
+
+void NodeCanvas::dragEnterEvent(QDragEnterEvent *event)
+{
+    // 只接本地文件拖拽；是不是 .mbcat、落点对不对，
+    // drop 时给中文提示，不在这里静默拒绝让人摸不着头脑。
+    if (!droppedLocalFile(event->mimeData()).isEmpty()) {
+        event->setDropAction(Qt::CopyAction);
+        event->accept();
+        return;
+    }
+    event->ignore();
+}
+
+void NodeCanvas::dragMoveEvent(QDragMoveEvent *event)
+{
+    if (!droppedLocalFile(event->mimeData()).isEmpty()) {
+        event->setDropAction(Qt::CopyAction);
+        event->accept();
+        return;
+    }
+    event->ignore();
+}
+
+void NodeCanvas::dropEvent(QDropEvent *event)
+{
+    const QString path = droppedLocalFile(event->mimeData());
+    if (path.isEmpty() || !m_model) {
+        event->ignore();
+        return;
+    }
+    event->setDropAction(Qt::CopyAction);
+    event->accept();
+    const Hit hit = hitTest(widgetToScene(event->position()));
+    const NodeInstance *node =
+        hit.nodeId.isEmpty() ? nullptr : m_model->node(hit.nodeId);
+    if (!path.endsWith(QStringLiteral(".mbcat"),
+                       Qt::CaseInsensitive)) {
+        showStatus(QStringLiteral(
+                       "拖进来的不是 .mbcat 模型文件：%1。"
+                       "模型路径没改。")
+                       .arg(path),
+                   true);
+        return;
+    }
+    if (!node
+        || node->typeId != QStringLiteral("copycatInference")) {
+        showStatus(QStringLiteral(
+                       "把 .mbcat 拖到「样本推理」节点上，"
+                       "或拖进它的模型文件路径框。"),
+                   true);
+        return;
+    }
+    if (guardEditingLocked())
+        return;
+    const QString nodeId = node->id;
+    const QString nodeName = node->name;
+    // 同一文件重复拖入：setParam 同值返回 false，但用户
+    // 意图明确，按成功处理并重算单帧，不报没填上。
+    const bool samePath =
+        node->params.value(QStringLiteral("model_file")).toString()
+        == path;
+    if (!samePath
+        && !m_model->setParam(nodeId,
+                              QStringLiteral("model_file"), path)) {
+        showStatus(QStringLiteral("模型路径没填上：%1").arg(path),
+                   true);
+        return;
+    }
+    setSelection({nodeId}, nodeId);
+    emit viewNodeRequested(nodeId); // 查看器切过来，单帧自动重算
+    emit paramsRefreshRequested(nodeId);
+    notifyEdited(); // graphEdited：标未保存 + 单帧预览重算
+    showStatus(QStringLiteral("模型文件已填入「%1」：%2")
+                   .arg(nodeName, path));
+}
+
 void NodeCanvas::wheelEvent(QWheelEvent *event)
 {
     const auto steps = PointerInput::verticalWheelSteps(*event);
@@ -772,6 +1040,10 @@ void NodeCanvas::wheelEvent(QWheelEvent *event)
     index = qBound(0, index, 3);
     setZoomPercent(kZoomSteps[index], event->position());
     event->accept();
+    // 缩放后端口位置变了：按鼠标当前位置刷新悬停/计时。
+    m_mouseWidget = event->position();
+    m_mouseScene = widgetToScene(event->position());
+    refreshHover();
 }
 
 void NodeCanvas::keyPressEvent(QKeyEvent *event)
@@ -793,7 +1065,7 @@ void NodeCanvas::keyPressEvent(QKeyEvent *event)
         || matches("canvas_paste") || matches("undo")
         || matches("redo") || matches("redo", true)
         || matches("canvas_pass_through")
-        || matches("add_tool");
+        || matches("add_tool") || matches("add_tool", true);
     if (m_editingLocked && editingKey) {
         showStatus(QStringLiteral("任务运行中：先暂停/取消或等它跑完，"
                                   "再改节点图。"));
@@ -848,8 +1120,98 @@ void NodeCanvas::keyPressEvent(QKeyEvent *event)
         togglePassThroughSelection();
         return;
     }
-    if (matches("add_tool")) { showSearchAddNode(); return; }
+    // Ctrl+Space 主键（Hashimoto 2026-12-19 定），
+    // Shift+Space 备用：中文输入法可能吞 Ctrl+Space。
+    if (matches("add_tool") || matches("add_tool", true)) {
+        showSearchAddNode();
+        return;
+    }
     QWidget::keyPressEvent(event);
+}
+
+
+bool NodeCanvas::toolTipTarget(QPoint position, QString &text,
+                               QRect &anchor) const
+{
+    // AppToolTip 全局控制器在 Enter/MouseMove/ToolTip 时问
+    // 这里（虚拟控件正路）。旧版没接这个接口：控制器按
+    // 空 toolTip() 在每次移动时 hide()，画布 event() 的
+    // ToolTip 分支被它截走轮不到，定时器直弹的提示只要
+    // 鼠标再动一下就被收掉且不再回来——悬停出名界面验
+    // 不出的根因（2026-12-19 查实）。
+    if (!m_model || m_drag != DragMode::None)
+        return false; // 拖线/拖节点中不出任何名
+    const Hit hit = hitTest(widgetToScene(QPointF(position)));
+    switch (hit.kind) {
+    case Hit::Port:
+        // 端口名唯一条件：悬停该端口满 1 秒已置位。未满
+        // 不给文本，控制器的 650ms 延迟也提前不了。
+        if (!m_hoverPortNameVisible
+            || hit.port.nodeId != m_hoverPort.nodeId
+            || hit.port.portId != m_hoverPort.portId
+            || hit.port.input != m_hoverPort.input)
+            return false;
+        text = portTipText(hit.port);
+        anchor = portTipAnchor(hit.port);
+        return !text.isEmpty();
+    case Hit::StatusDot:
+        if (const NodeInstance *node = m_model->node(hit.nodeId)) {
+            if (node->passThrough)
+                text = QStringLiteral("直通中 · 不算");
+            else if (node->state == NodeState::Done)
+                text = QStringLiteral("已算完");
+            else if (node->state == NodeState::Dirty)
+                text = QStringLiteral("需重跑");
+            else if (node->state == NodeState::Running)
+                text = QStringLiteral("计算中（进度看下方状态栏）");
+            else if (node->state == NodeState::Paused)
+                text = QStringLiteral("已暂停");
+            else if (node->state == NodeState::Failed)
+                text = node->lastError.isEmpty()
+                    ? QStringLiteral("报错")
+                    : QStringLiteral("报错：") + node->lastError;
+            else
+                text = QStringLiteral("未跑");
+            const QRectF rect = geometry::nodeRect(*node);
+            const QPointF centre = sceneToWidget(
+                {rect.right() - 14, rect.top() + 12});
+            anchor = QRect(qRound(centre.x()) - 11,
+                           qRound(centre.y()) - 11, 22, 22);
+            return true;
+        }
+        return false;
+    case Hit::HoverButton:
+        text = hit.hoverButton == 0
+            ? QStringLiteral("开始算这个节点（只跑它一个）")
+            : hit.hoverButton == 1 ? QStringLiteral("暂停")
+                                   : QStringLiteral("取消");
+        anchor = QRect(position, QSize(1, 1));
+        return true;
+    case Hit::ViewerDot:
+        text = QStringLiteral("在查看器里看这个节点的结果");
+        anchor = QRect(position, QSize(1, 1));
+        return true;
+    case Hit::Node:
+        if (const NodeInstance *node = m_model->node(hit.nodeId);
+            node && node->type()) {
+            text = QStringLiteral("%1\n%2")
+                       .arg(node->name, node->type()->description);
+            if (node->state == NodeState::Failed
+                && !node->lastError.isEmpty())
+                text += QStringLiteral("\n失败原因：")
+                    + node->lastError;
+            anchor = QRect(position, QSize(1, 1));
+            return true;
+        }
+        return false;
+    case Hit::Connection:
+        text = QStringLiteral("拖中点断线/改接，Alt+点击加折点，"
+                              "双击删线");
+        anchor = QRect(position, QSize(1, 1));
+        return true;
+    default:
+        return false;
+    }
 }
 
 void NodeCanvas::leaveEvent(QEvent *event)
@@ -859,6 +1221,11 @@ void NodeCanvas::leaveEvent(QEvent *event)
     m_hoverConnectionId.clear();
     m_hoverFrameId.clear();
     m_hoverPort = {};
+    m_hoverPortSinceMs = -1;
+    m_hoverPortNameVisible = false;
+    if (m_portTipTimer)
+        m_portTipTimer->stop();
+    AppToolTip::hide();
     update();
     QWidget::leaveEvent(event);
 }
@@ -923,20 +1290,35 @@ bool NodeCanvas::event(QEvent *event)
         const Hit hit = hitTest(scenePos);
         QString tip;
         if (hit.kind == Hit::Port) {
-            if (const NodeInstance *node = m_model->node(hit.nodeId);
-                node && node->type()) {
-                const PortDef *port = hit.port.input
-                    ? node->type()->inputPort(hit.port.portId)
-                    : node->type()->outputPort(hit.port.portId);
-                if (port)
-                    tip = QStringLiteral("%1「%2」口（%3%4）\n%5")
-                              .arg(hit.port.input ? QStringLiteral("输入")
-                                                  : QStringLiteral("输出"),
-                                   port->name, portTypeName(port->type),
-                                   port->optional
-                                       ? QStringLiteral("，可选")
-                                       : QString(),
-                                   port->tooltip);
+            // 端口名悬停满 1 秒才出：未满先压住，到点由
+            // m_portTipTimer 置位弹出。（注：AppToolTip 全局
+            // 控制器会先截走 ToolTip 事件问 toolTipTarget，
+            // 本分支只是兜底，两路规则一致。）
+            if (m_hoverPortNameVisible
+                && hit.port.nodeId == m_hoverPort.nodeId
+                && hit.port.portId == m_hoverPort.portId
+                && hit.port.input == m_hoverPort.input)
+                tip = portTipText(hit.port);
+            else
+                return true;
+        } else if (hit.kind == Hit::StatusDot) {
+            if (const NodeInstance *node = m_model->node(hit.nodeId)) {
+                if (node->passThrough)
+                    tip = QStringLiteral("直通中 · 不算");
+                else if (node->state == NodeState::Done)
+                    tip = QStringLiteral("已算完");
+                else if (node->state == NodeState::Dirty)
+                    tip = QStringLiteral("需重跑");
+                else if (node->state == NodeState::Running)
+                    tip = QStringLiteral("计算中（进度看下方状态栏）");
+                else if (node->state == NodeState::Paused)
+                    tip = QStringLiteral("已暂停");
+                else if (node->state == NodeState::Failed)
+                    tip = node->lastError.isEmpty()
+                        ? QStringLiteral("报错")
+                        : QStringLiteral("报错：") + node->lastError;
+                else
+                    tip = QStringLiteral("未跑");
             }
         } else if (hit.kind == Hit::HoverButton) {
             tip = hit.hoverButton == 0

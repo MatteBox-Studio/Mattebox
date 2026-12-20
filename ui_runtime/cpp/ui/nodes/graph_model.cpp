@@ -433,7 +433,8 @@ bool GraphModel::setParam(const QString &nodeId, const QString &key,
             const auto from = pending.takeLast();
             for (const auto &edge : std::as_const(m_connections)) {
                 if (edge.fromNode != from || affected.contains(edge.toNode)
-                    || edge.toPort == "effect_mask" || edge.toPort == "mask") continue;
+                    || edge.toPort == "effect_mask" || edge.toPort == "mask"
+                    || edge.toPort == "strength") continue;
                 auto *target = node(edge.toNode);
                 if (!target || target->typeId == "loader") continue;
                 affected.insert(edge.toNode);
@@ -1209,6 +1210,99 @@ bool GraphModel::fromJson(const QJsonObject &graph, QString *error)
     parsed.zoom =
         qBound(0.1, settings.value(QStringLiteral("zoom")).toDouble(1.0), 4.0);
     parsed.pan = pointFromJson(settings.value(QStringLiteral("pan")));
+    // outputs 出处校验（2026-12-19 实测事故）：工程被脚本改过
+    // params（换素材/换模型）但 outputs/state 还留着旧结果时，
+    // state=Done 会让单帧预览直接显示旧图、永不重算，用户看到
+    // 的和参数对不上。outputs 里记了出处的节点，加载时和当前
+    // params 对一遍：对不上就清 outputs 标脏，下游连带标脏，
+    // 选中节点时单帧预览按新参数自动重算。只查有明确出处的
+    // 三类，不猜其它节点的 outputs。
+    const auto normalizePath = [](QString path) {
+        path.replace(QLatin1Char('\\'), QLatin1Char('/'));
+        while (path.size() > 1 && path.endsWith(QLatin1Char('/')))
+            path.chop(1);
+        return path.toCaseFolded();
+    };
+    const auto samePath = [&normalizePath](const QString &a,
+                                           const QString &b) {
+        const QString na = normalizePath(a);
+        const QString nb = normalizePath(b);
+        if (na.isEmpty() || nb.isEmpty())
+            return na == nb;
+        // 相对/绝对写法互认：一个是另一个的完整尾段就算同一处。
+        return na == nb || na.endsWith(QLatin1Char('/') + nb)
+            || nb.endsWith(QLatin1Char('/') + na);
+    };
+    QSet<QString> stale;
+    for (const NodeInstance &instance : nodes) {
+        if (instance.outputs.isEmpty())
+            continue;
+        bool mismatch = false;
+        if (instance.typeId == QStringLiteral("loader")) {
+            const QString sourcePath =
+                instance.outputs.value(QStringLiteral("image"))
+                    .toObject()
+                    .value(QStringLiteral("source"))
+                    .toObject()
+                    .value(QStringLiteral("path"))
+                    .toString();
+            const QString paramPath =
+                instance.params.value(QStringLiteral("path")).toString();
+            mismatch = !sourcePath.isEmpty()
+                && !samePath(sourcePath, paramPath);
+        } else if (instance.typeId
+                   == QStringLiteral("copycatInference")) {
+            const QString outModel =
+                instance.outputs.value(QStringLiteral("copycat"))
+                    .toObject()
+                    .value(QStringLiteral("model_file"))
+                    .toString();
+            const QString paramModel =
+                instance.params.value(QStringLiteral("model_file"))
+                    .toString();
+            mismatch = !outModel.isEmpty()
+                && !samePath(outModel, paramModel);
+        } else if (instance.typeId
+                   == QStringLiteral("copycatTrain")) {
+            const QString outDir =
+                instance.outputs.value(QStringLiteral("copycat"))
+                    .toObject()
+                    .value(QStringLiteral("data_dir"))
+                    .toString();
+            const QString paramDir =
+                instance.params.value(QStringLiteral("data_dir"))
+                    .toString();
+            // data_dir 留空是自动目录，outputs 记实际目录不算对不上；
+            // 填了就要求 outputs 在它下面（桥会再拼节点名子目录）。
+            if (!outDir.isEmpty() && !paramDir.isEmpty()) {
+                const QString no = normalizePath(outDir);
+                const QString np = normalizePath(paramDir);
+                mismatch = no != np
+                    && !no.startsWith(np + QLatin1Char('/'));
+            }
+        }
+        if (mismatch)
+            stale.insert(instance.id);
+    }
+    // 下游连带：上游结果作废，下游 Done 结果同样不能再当现行结果。
+    bool grew = true;
+    while (grew) {
+        grew = false;
+        for (const Connection &conn : connections) {
+            if (stale.contains(conn.fromNode)
+                && !stale.contains(conn.toNode)) {
+                stale.insert(conn.toNode);
+                grew = true;
+            }
+        }
+    }
+    for (NodeInstance &instance : nodes) {
+        if (!stale.contains(instance.id))
+            continue;
+        instance.outputs = {};
+        instance.state = NodeState::Dirty;
+        instance.progress = 0;
+    }
     m_nodes = nodes;
     m_connections = connections;
     m_frames = frames;

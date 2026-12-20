@@ -10,7 +10,7 @@ import os
 import re
 import shutil
 
-from common import (BridgeError, _check_sequence_contiguous,
+from common import (BridgeError, _as_int, _check_sequence_contiguous,
                     _check_str, _expand_pattern)
 from task_control import _check_stop, _set_partial
 
@@ -65,6 +65,23 @@ def do_apply_refined(params):
     if not matte_files:
         raise BridgeError("EXPORT_NO_FRAMES",
                           "没找到抠像出的 alpha 序列：%s" % alpha_pattern)
+    # 精修合并也遵守时间线窗口。输入帧号保留用于匹配精修帧，合并
+    # 输出重新从 0 编号；C++ outputs.origin 记录窗口的全局起点。
+    start = _as_int(params, "start_frame", 0, 0, 10 ** 9, "起始帧")
+    end = _as_int(params, "end_frame", -1, -1, 10 ** 9, "结束帧")
+    if start >= len(matte_files):
+        raise BridgeError(
+            "PARAM_INVALID",
+            "精修合并起始帧 %d 超出 alpha 序列范围（共 %d 帧）。"
+            % (start, len(matte_files)))
+    if end < 0:
+        end = len(matte_files) - 1
+    if end >= len(matte_files) or end < start:
+        raise BridgeError(
+            "PARAM_INVALID",
+            "精修合并帧范围不对：起始帧 %d、结束帧 %d，alpha 序列共 %d 帧。"
+            % (start, end, len(matte_files)))
+    matte_files = matte_files[start:end + 1]
     # R20：别用裸 glob 读 alpha_*.png——混进 alpha_0001_backup.png
     # 也会被当成一帧精修结果。走 _expand_pattern，只认纯数字帧号。
     refined_files = _expand_pattern(os.path.join(refined_dir, "alpha_%04d.png"))
@@ -156,6 +173,13 @@ def do_apply_refined(params):
             "EXPORT_NO_FRAMES",
             "没找到前景序列：%s\n检查 fg_pattern 是不是抠像出的"
             "前景序列。" % fg_pattern)
+    if fg_files:
+        if end >= len(fg_files):
+            raise BridgeError(
+                "PARAM_INVALID",
+                "精修合并帧范围超出前景序列：结束帧 %d，前景共 %d 帧。"
+                % (end, len(fg_files)))
+        fg_files = fg_files[start:end + 1]
     fg_by_no = {_frame_no(p): p for p in fg_files}
     for _p in fg_files:
         _size = _image_size(_p)
@@ -226,13 +250,12 @@ def do_apply_refined(params):
                 "这次合并。" % (_old, e))
     merged = []
     used_refined = 0
-    for src in matte_files:
+    for index, src in enumerate(matte_files):
         _check_stop("应用到导出")
         _set_partial(merged=len(merged), total=len(matte_files),
                      merged_dir=merged_dir)
         no = _frame_no(src)
-        dst = os.path.join(merged_dir, "alpha_%04d.png" % no if no >= 0
-                           else os.path.basename(src))
+        dst = os.path.join(merged_dir, "alpha_%04d.png" % index)
         if no in refined_by_no:
             shutil.copyfile(refined_by_no[no], dst)
             used_refined += 1
@@ -274,11 +297,10 @@ def do_apply_refined(params):
                         "第 %d 帧的去溢色图读不出来，文件可能坏了：%s\n"
                         "重新精修这一帧再点“应用到导出”。" % (_no, _p))
             used_despill = 0
-            for src in fg_files:
+            for index, src in enumerate(fg_files):
                 _check_stop("应用到导出")
                 no = _frame_no(src)
-                dst = os.path.join(merged_dir, "fg_%04d.png" % no if no >= 0
-                                   else os.path.basename(src))
+                dst = os.path.join(merged_dir, "fg_%04d.png" % index)
                 if no in despilled_by_no:
                     shutil.copyfile(despilled_by_no[no], dst)
                     used_despill += 1
@@ -287,5 +309,4 @@ def do_apply_refined(params):
             result["fg_pattern"] = os.path.join(merged_dir, "fg_%04d.png")
             result["despilled_frames"] = used_despill
     return result
-
 

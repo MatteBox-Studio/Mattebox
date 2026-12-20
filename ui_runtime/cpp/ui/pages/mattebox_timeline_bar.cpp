@@ -6,12 +6,14 @@
 #include "../controls/number_input.h"
 #include "mattebox_number_drag.h"
 #include "../theme/pixel_paint.h"
+#include "../theme/icons.h"
 #include "../theme/mattebox_colors.h"
 #include "../theme/theme.h"
 #include "../windows/mattebox_shortcuts.h"
 #include <QAbstractSpinBox>
 #include <QApplication>
 #include <QEvent>
+#include <QFontMetrics>
 #include <QLineEdit>
 #include <QShortcut>
 #include <QHBoxLayout>
@@ -36,7 +38,10 @@ namespace PageShared {
 class TimelineRuler final : public QWidget {
 public:
     explicit TimelineRuler(QWidget *parent = nullptr) : QWidget(parent) {
-        setMinimumHeight(30);
+        // 标尺高度按帧号字体行高算：数字行 + 下方刻度/色带，
+        // 不写死 30 把 12px 字体的行高裁掉底（2026-12-19）。
+        const QFontMetrics metrics(Theme::font(Theme::auxiliaryFontPixels()));
+        setMinimumHeight(metrics.height() + 18);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         setMouseTracking(true);
     }
@@ -48,7 +53,8 @@ public:
         update();
     }
     std::function<void(int)> onSeek;
-    QList<int> tracked, marks;
+    QList<int> tracked, marks, lost;
+    QList<QPair<int, int>> segments;  // 传播段 lo..hi（本地帧）
     int reference = -1;
     int origin = 0;
     QSet<int> pending;
@@ -91,7 +97,9 @@ protected:
             // 页面不准自己写 QPen/drawLine。
             PixelPaint::line(painter, QPointF(x, h - 8), QPointF(x, h),
                              tickColor, 1);
-            painter.drawText(QRect(x + 3, 2, 60, 14), Qt::AlignLeft | Qt::AlignTop,
+            painter.drawText(QRect(x + 3, 1, 60,
+                                   painter.fontMetrics().height()),
+                             Qt::AlignLeft | Qt::AlignVCenter,
                              QString::number(f));
         }
         if (m_total > 0) {
@@ -101,14 +109,39 @@ protected:
                                  Theme::timelineBound(), 3);
             }
         }
+        // 传播段色带：相邻段深浅交替，段界一眼可分；锚点旗标
+        // 压在色带左端（基准绿/修正黄），跟丢帧整格标红同层。
+        for (int i = 0; i < segments.size(); ++i) {
+            const int lo = segments.at(i).first;
+            const int hi = segments.at(i).second;
+            const int x0 = frameToX(lo + origin);
+            const int x1 = frameToX(hi + origin + 1);
+            QColor band = Theme::playhead();
+            band.setAlpha(i % 2 == 0 ? 150 : 80);
+            painter.fillRect(QRect(x0, h - 13, qMax(2, x1 - x0), 7), band);
+            PixelPaint::line(painter, QPointF(x0, h - 13),
+                             QPointF(x0, h - 6), Theme::timelineBound(), 1);
+        }
         for (int f : tracked) {
             const int x = frameToX(f + origin);
-            painter.fillRect(QRect(x, h-14, qMax(1, frameToX(f+origin+1)-x), 4),
+            painter.fillRect(QRect(x, h - 5, qMax(1, frameToX(f+origin+1)-x), 3),
                 pending.contains(f) ? Theme::trackingPending() : Theme::playhead());
         }
-        for (int f : marks)
-            painter.fillRect(QRect(frameToX(f+origin)-3, h-10, 7, 8),
-                f == reference ? Theme::foregroundPoint() : Theme::trackingCorrection());
+        for (int f : lost) {
+            const int x = frameToX(f + origin);
+            painter.fillRect(QRect(x, h - 13,
+                                   qMax(4, frameToX(f + origin + 1) - x), 7),
+                             Theme::backgroundPoint());
+        }
+        for (int f : marks) {
+            const int x = frameToX(f + origin);
+            const QColor flag = f == reference
+                ? Theme::foregroundPoint() : Theme::trackingCorrection();
+            // 旗杆 + 旗面：和段色带同层，锚点位置不靠猜。
+            PixelPaint::line(painter, QPointF(x, h - 22),
+                             QPointF(x, h - 6), flag, 2);
+            painter.fillRect(QRect(x, h - 22, 8, 6), flag);
+        }
         // 播放头：蓝色竖线 + 顶部帧号。
         const int px = frameToX(m_frame);
         PixelPaint::line(painter, QPointF(px, 0), QPointF(px, h),
@@ -116,7 +149,8 @@ protected:
         // 播放头帧号：深色底白字，浅色底深色字（白字在浅底上看不见）。
         const QString number = QString::number(m_frame);
         const int labelWidth = painter.fontMetrics().horizontalAdvance(number) + 8;
-        const QRect label(qBound(0, px - labelWidth / 2, qMax(0, w - labelWidth)), 1, labelWidth, 15);
+        const QRect label(qBound(0, px - labelWidth / 2, qMax(0, w - labelWidth)), 1, labelWidth,
+                          painter.fontMetrics().height() + 2);
         painter.fillRect(label, Theme::timelineBound());
         painter.setPen(Qt::white);
         painter.drawText(label, Qt::AlignCenter, number);
@@ -214,7 +248,9 @@ protected:
     }
 
 private:
-    int span() const { return qMax(1000, m_total); }
+    // 标尺按素材帧数自适应：51 帧就标到 50，不再拉到 950
+    // 把锚点/段范围挤在最左一小截。没素材时才用 1000 占位。
+    int span() const { return m_total > 0 ? qMax(2, m_total) : 1000; }
     int m_total = 0;
     int m_frame = 0;
     int m_in = 0;
@@ -240,9 +276,10 @@ TimelineBar::TimelineBar(QWidget *parent) : QWidget(parent) {
     // pill 全删了，CC 说“都不要了”），右 = 运输 + 主按钮。
     // 入/出点是模板 NumberInput（没有上下小箭头，键盘上下键 / 打字改值）。
     auto *row = new QHBoxLayout();
-    row->setSpacing(10);
-    auto *inLabel = new QLabel(tr("入点"), this);
-    row->addWidget(inLabel);
+    row->setSpacing(Theme::dp(5));
+    m_inLabel = new QLabel(tr("入点"), this);
+    m_inLabel->setFont(Theme::font(Theme::bodyFontPixels()));
+    row->addWidget(m_inLabel, 0, Qt::AlignVCenter);
     m_inSpin = new NumberInput(this);
     // 打字时别实时提交：入点=10 时出点打 20，中间值 2 会被钳回 10 并
     // 重写文本，后面的数字全被吃掉。关掉 keyboardTracking 后打字在
@@ -255,7 +292,8 @@ TimelineBar::TimelineBar(QWidget *parent) : QWidget(parent) {
     // 用 Theme::dp 而不是写死像素：Windows 上 125%/150% 缩放时
     // 跟着模板的界面缩放走，框不会被系统缩放压扁。
     m_inSpin->setMinimumWidth(Theme::dp(72));
-    m_inSpin->setToolTip(tr("渲染范围起点（入点）：播放、抠像都从这里开始。"
+    m_inSpin->setToolTip(tr("渲染范围起点（入点）：播放、粗选跟踪、抠像、"
+                            "调色/合成、导出都只算入点到出点这一段。"
                             "点一下全选，直接打数字，回车/点别处才生效。"));
     m_inSpin->installEventFilter(this);
     if (m_inSpin->focusProxy())
@@ -289,14 +327,16 @@ TimelineBar::TimelineBar(QWidget *parent) : QWidget(parent) {
                     emit rangeChanged(m_in, m_out);
                 }
             });
-    row->addWidget(m_inSpin);
-    auto *outLabel = new QLabel(tr("出点"), this);
-    row->addWidget(outLabel);
+    row->addWidget(m_inSpin, 0, Qt::AlignVCenter);
+    m_outLabel = new QLabel(tr("出点"), this);
+    m_outLabel->setFont(Theme::font(Theme::bodyFontPixels()));
+    row->addWidget(m_outLabel, 0, Qt::AlignVCenter);
     m_outSpin = new NumberInput(this);
     m_outSpin->setKeyboardTracking(false);  // 同入点：打字别被钳制吃数字
     m_outSpin->setRange(0, 0);
     m_outSpin->setMinimumWidth(Theme::dp(72));  // 同入点：第 4 轮防 299 被截断。
-    m_outSpin->setToolTip(tr("渲染范围终点（出点）：播放、抠像到这里停。"
+    m_outSpin->setToolTip(tr("渲染范围终点（出点）：播放、粗选跟踪、抠像、"
+                             "调色/合成、导出都到这里停。"
                              "点一下全选，直接打数字，回车/点别处才生效。"));
     m_outSpin->installEventFilter(this);
     if (m_outSpin->focusProxy())
@@ -326,48 +366,72 @@ TimelineBar::TimelineBar(QWidget *parent) : QWidget(parent) {
                     emit rangeChanged(m_in, m_out);
                 }
             });
-    row->addWidget(m_outSpin);
+    row->addWidget(m_outSpin, 0, Qt::AlignVCenter);
     // 当前帧数字读数：标尺顶上播放头帧号太小/会被刻度号盖，
     // 下行空间够，放一个“第 X / 共 Y 帧”一眼看清停在哪帧。
     m_frameLabel = new QLabel(this);
+    m_frameLabel->setFont(Theme::font(Theme::bodyFontPixels()));
     m_frameLabel->setToolTip(tr("当前帧 / 总帧数"));
-    row->addWidget(m_frameLabel);
+    row->addWidget(m_frameLabel, 0, Qt::AlignVCenter);
     row->addStretch();
-    // 运输按钮（只有一套，不重复）：跳到范围开头 / 上一帧 / 播放 /
-    // 下一帧 / 跳到范围结尾 / 循环。第 4 轮：全是模板 ActionButton，
-    // 不用手写 QSS 的 QToolButton。播放按钮是 Primary（蓝底），
-    // 不然它和“下一帧”都是一个 ▶，分不清哪个是播放。
-    auto makeAction = [this](const QString &text, const QString &tooltip,
+    // 运输按钮（Fusion 面板样式）：跳到范围开头（|◀◀）/ 上一帧（◀◀）/
+    // 倒放（◀）/ 正放（▶）/ 下一帧（▶▶）/ 跳到范围结尾（▶▶|）/ 循环。
+    // 全是模板 ActionButton（QAction 驱动），图标由 Icons 统一画；
+    // 播放中对应的三角变成停止方块，停止后变回三角。
+    auto makeAction = [this](const QString &iconName, const QString &tooltip,
                              QAction **actionOut = nullptr) {
-        auto *action = new QAction(text, this);
+        auto *action = new QAction(this);
+        action->setIcon(Icons::glyph(iconName));
         action->setToolTip(tooltip);
         if (actionOut) {
             *actionOut = action;
         }
         return action;
     };
-    auto *toStart = makeTransportButton(makeAction(tr("|◀"), tr("跳到范围开头（Ctrl+[ 也是）")));
-    connect(toStart, &ActionButton::clicked, this, &TimelineBar::onJumpToStart);
-    row->addWidget(toStart);
-    auto *prevButton = makeTransportButton(makeAction(tr("◀"), tr("上一帧（[ 或 ←）")));
-    connect(prevButton, &ActionButton::clicked, this, [this] { onStepFrame(-1); });
-    row->addWidget(prevButton);
-    m_playButton = makeTransportButton(
-        makeAction(tr("▶"), tr("播放 / 暂停（空格）"), &m_playAction),
-        ActionButton::Appearance::Primary);
-    connect(m_playButton, &ActionButton::clicked, this, &TimelineBar::onPlayToggled);
-    row->addWidget(m_playButton);
-    auto *nextButton = makeTransportButton(makeAction(tr("▶"), tr("下一帧（] 或 →）")));
-    connect(nextButton, &ActionButton::clicked, this, [this] { onStepFrame(1); });
-    row->addWidget(nextButton);
-    auto *toEnd = makeTransportButton(makeAction(tr("▶|"), tr("跳到范围结尾（Ctrl+] 也是）")));
-    connect(toEnd, &ActionButton::clicked, this, &TimelineBar::onJumpToEnd);
-    row->addWidget(toEnd);
+    auto *transport = new QHBoxLayout();
+    transport->setContentsMargins(0, 0, 0, 0);
+    // 间距显式摆：普通按钮之间 2px（原来的两倍），正放/倒放之间 3px（原来的三倍），
+    // 按钮背景各自固定大小，不会互相重叠。
+    transport->setSpacing(0);
+    const int transportGap = Theme::dp(2);
+    const int playGap = Theme::dp(3);
+    row->addLayout(transport);
+    row->setAlignment(transport, Qt::AlignVCenter);
+    m_jumpStartButton = makeTransportButton(
+        makeAction(QStringLiteral("transport-jump-start"), tr("跳到范围开头（Ctrl+[ 也是）")));
+    connect(m_jumpStartButton, &ActionButton::clicked, this, &TimelineBar::onJumpToStart);
+    transport->addWidget(m_jumpStartButton);
+    transport->addSpacing(transportGap);
+    m_prevButton = makeTransportButton(
+        makeAction(QStringLiteral("transport-prev"), tr("上一帧（[ 或 ←）")));
+    connect(m_prevButton, &ActionButton::clicked, this, [this] { onStepFrame(-1); });
+    transport->addWidget(m_prevButton);
+    transport->addSpacing(transportGap);
+    m_reverseButton = makeTransportButton(
+        makeAction(QStringLiteral("transport-reverse"), tr("倒放（J）"), &m_reverseAction));
+    connect(m_reverseButton, &ActionButton::clicked, this, [this] { playReverse(); });
+    transport->addWidget(m_reverseButton);
+    transport->addSpacing(playGap);
+    m_forwardButton = makeTransportButton(
+        makeAction(QStringLiteral("transport-forward"), tr("正放（空格 / L）"), &m_forwardAction));
+    connect(m_forwardButton, &ActionButton::clicked, this, [this] { playForward(); });
+    transport->addWidget(m_forwardButton);
+    transport->addSpacing(transportGap);
+    m_nextButton = makeTransportButton(
+        makeAction(QStringLiteral("transport-next"), tr("下一帧（] 或 →）")));
+    connect(m_nextButton, &ActionButton::clicked, this, [this] { onStepFrame(1); });
+    transport->addWidget(m_nextButton);
+    transport->addSpacing(transportGap);
+    m_jumpEndButton = makeTransportButton(
+        makeAction(QStringLiteral("transport-jump-end"), tr("跳到范围结尾（Ctrl+] 也是）")));
+    connect(m_jumpEndButton, &ActionButton::clicked, this, &TimelineBar::onJumpToEnd);
+    transport->addWidget(m_jumpEndButton);
+    transport->addSpacing(transportGap);
     m_loopButton = makeTransportButton(
-        makeAction(tr("↻"), tr("循环：在入/出点之间循环播放"), &m_loopAction));
+        makeAction(QStringLiteral("transport-loop"), tr("循环：在入/出点之间循环播放"), &m_loopAction));
     m_loopAction->setCheckable(true);
     connect(m_loopAction, &QAction::toggled, this, &TimelineBar::onLoopToggled);
-    row->addWidget(m_loopButton);
+    transport->addWidget(m_loopButton);
     // 最右：主按钮（第 3 轮：从查看器顶栏搬到这里，时间轴行最右）。
     // 没开始是绿色“▶ 开始抠像”；跑起来变成“❚❚ 暂停”+“✕ 取消”；
     // 暂停后“▶ 继续”+“✕ 取消”。默认全藏着——只有抠像页开它。
@@ -384,7 +448,7 @@ TimelineBar::TimelineBar(QWidget *parent) : QWidget(parent) {
         }
         auto *button = new ActionButton(action, QString(), 0, this, appearance);
         button->setVisible(false);
-        row->addWidget(button);
+        row->addWidget(button, 0, Qt::AlignVCenter);
         return button;
     };
     m_primaryStart = primaryButton(tr("▶ 开始抠像"),
@@ -423,14 +487,21 @@ TimelineBar::TimelineBar(QWidget *parent) : QWidget(parent) {
                     return;
                 slot();
             });
+            return sc;
         };
         addShortcut(QStringLiteral("play_pause"), false, [this] { playPause(); });
         addShortcut(QStringLiteral("reverse"), false, [this] { playReverse(); });
         addShortcut(QStringLiteral("stop_play"), false, [this] { stopPlayback(); });
         addShortcut(QStringLiteral("forward"), false, [this] { playForward(); });
-        addShortcut(QStringLiteral("prev_frame"), false, [this] { stepFrame(-1); });
+        // [] 本体存起来：Roto 工具激活时禁用（恒调笔刷），
+        // 左右方向键（alt 变体）逐帧始终可用。
+        if (auto *sc = addShortcut(QStringLiteral("prev_frame"), false,
+                                   [this] { stepFrame(-1); }))
+            m_bracketShortcuts.append(sc);
         addShortcut(QStringLiteral("prev_frame"), true, [this] { stepFrame(-1); });
-        addShortcut(QStringLiteral("next_frame"), false, [this] { stepFrame(1); });
+        if (auto *sc = addShortcut(QStringLiteral("next_frame"), false,
+                                   [this] { stepFrame(1); }))
+            m_bracketShortcuts.append(sc);
         addShortcut(QStringLiteral("next_frame"), true, [this] { stepFrame(1); });
         addShortcut(QStringLiteral("jump10_back"), false, [this] { jumpFrames(-10); });
         addShortcut(QStringLiteral("jump10_fwd"), false, [this] { jumpFrames(10); });
@@ -441,13 +512,66 @@ TimelineBar::TimelineBar(QWidget *parent) : QWidget(parent) {
     updateLabels();
     updatePlayButtons();
     updatePrimaryButtons();
+    applyRowMetrics();
+    connect(Theme::notifier(), &Theme::Notifier::scaleChanged, this,
+            [this] { applyRowMetrics(); });
+}
+
+void TimelineBar::applyRowMetrics() {
+    const QFont rowFont = Theme::font(Theme::bodyFontPixels());
+    const int rowHeight = QFontMetrics(rowFont).height();
+    // 图形（三角/方块/竖杠）上下边缘对齐“入点/出点”字形：字形占行高减去
+    // 输入框文字上下各 2px 后的高度，按钮背景仍是整行高度。
+    const int glyphHeight = qMax(1, rowHeight - 2 * Theme::dp(2));
+    for (QLabel *label : {m_inLabel, m_outLabel, m_frameLabel}) {
+        if (!label) {
+            continue;
+        }
+        label->setFont(rowFont);
+        label->setFixedHeight(rowHeight);
+    }
+    for (NumberInput *spin : {m_inSpin, m_outSpin}) {
+        if (!spin) {
+            continue;
+        }
+        spin->setCompactMetrics(rowHeight, Theme::dp(2));
+    }
+    // 运输按钮：图形按自身宽高比画（三角是等边三角形，不被横向压缩），
+    // 按钮背景在图形四周各留 5px；左右两侧宽度跟着图标走，固定尺寸交给
+    // 布局排开，按钮背景之间靠布局间距隔开，不会互相重叠。
+    const int backgroundPadding = Theme::dp(5);
+    const auto layoutTransport = [&](ActionButton *button, const QString &icon) {
+        if (!button) {
+            return;
+        }
+        const int glyphWidth = qMax(
+            1, qRound(glyphHeight * Icons::transportGlyphAspect(icon)));
+        button->setGlyphExtentPixels(glyphHeight);
+        button->setGlyphWidthPixels(glyphWidth);
+        button->setFixedWidthPixels(glyphWidth + 2 * backgroundPadding);
+        button->setFixedHeightPixels(glyphHeight + 2 * backgroundPadding);
+    };
+    layoutTransport(m_jumpStartButton, QStringLiteral("transport-jump-start"));
+    layoutTransport(m_prevButton, QStringLiteral("transport-prev"));
+    // 正放/倒放播放中变成停止方块，宽度取三角和方块里较宽的那一档，
+    // 避免按钮宽度跳动；三角横向仍按等边比例居中。
+    layoutTransport(m_reverseButton, QStringLiteral("transport-stop"));
+    layoutTransport(m_forwardButton, QStringLiteral("transport-stop"));
+    layoutTransport(m_nextButton, QStringLiteral("transport-next"));
+    layoutTransport(m_jumpEndButton, QStringLiteral("transport-jump-end"));
+    layoutTransport(m_loopButton, QStringLiteral("transport-loop"));
+    for (ActionButton *button :
+         {m_primaryStart, m_primaryPause, m_primaryResume, m_primaryCancel}) {
+        if (button) {
+            button->setFixedHeightPixels(rowHeight);
+        }
+    }
 }
 
 ActionButton *TimelineBar::makeTransportButton(
     QAction *action, ActionButton::Appearance appearance) {
-    // 第 4 轮：运输按钮是模板 ActionButton（Plain：平时透明底，
-    // 悬停才有底色；播放那颗单独传 Primary 蓝底）。勾选态（循环）
-    // 走 QAction::setCheckable，模板自己画选中态。
+    // 运输按钮是模板 ActionButton（Plain：平时透明底，悬停才有底色），
+    // 动作带图标、文字为空，ActionButton 按图标按钮处理成方形，高度跟行高走。
     return new ActionButton(action, QString(), 0, this, appearance);
 }
 
@@ -497,9 +621,21 @@ void TimelineBar::updateLabels() {
 }
 
 void TimelineBar::updatePlayButtons() {
-    const QString text = m_playing ? tr("❚❚") : tr("▶");
-    if (m_playAction) {
-        m_playAction->setText(text);
+    const bool forwardPlaying = m_playing && m_direction > 0;
+    const bool reversePlaying = m_playing && m_direction < 0;
+    if (m_forwardAction) {
+        m_forwardAction->setIcon(Icons::glyph(
+            forwardPlaying ? QStringLiteral("transport-stop")
+                           : QStringLiteral("transport-forward")));
+        m_forwardAction->setToolTip(
+            forwardPlaying ? tr("停止播放（空格 / K）") : tr("正放（空格 / L）"));
+    }
+    if (m_reverseAction) {
+        m_reverseAction->setIcon(Icons::glyph(
+            reversePlaying ? QStringLiteral("transport-stop")
+                           : QStringLiteral("transport-reverse")));
+        m_reverseAction->setToolTip(
+            reversePlaying ? tr("停止播放（J / K）") : tr("倒放（J）"));
     }
 }
 
@@ -591,14 +727,25 @@ int TimelineBar::effectiveOutFrame() const {
     return qBound(effectiveInFrame(), m_out, m_total - 1);
 }
 
+void TimelineBar::setBracketFrameStepEnabled(bool enabled) {
+    for (QShortcut *sc : m_bracketShortcuts)
+        if (sc)
+            sc->setEnabled(enabled);
+}
+
 void TimelineBar::setTracking(const QList<int> &frames, const QList<int> &marks,
-                              int reference, const QSet<int> &pending) {
+                              int reference, const QSet<int> &pending,
+                              const QList<int> &lost,
+                              const QList<QPair<int, int>> &segments) {
     auto *ruler = static_cast<TimelineRuler *>(m_ruler);
     ruler->tracked = frames;
     ruler->marks = marks;
+    ruler->lost = lost;
+    ruler->segments = segments;
     ruler->reference = reference;
     ruler->pending = pending;
-    ruler->setToolTip(marks.isEmpty() ? QString() : tr("点击绿色或黄色标记跳到参考帧或补点帧。蓝色已跟踪，橙色待更新。"));
+    ruler->setToolTip(marks.isEmpty() && lost.isEmpty() ? QString()
+        : tr("点击绿色或黄色标记跳到参考帧/锚点帧。蓝色已传播，橙色待更新，红色=疑似跟丢帧。"));
     ruler->update();
 }
 
@@ -666,7 +813,13 @@ void TimelineBar::setFrames(int totalFrames, const QString &frameDir, double fps
 }
 
 void TimelineBar::setFrame(int frame) {
-    m_frame = qBound(0, frame, qMax(1000, m_total) - 1);
+    int next = qBound(0, frame, qMax(1000, m_total) - 1);
+    // 定过入/出点就只在范围内播放/逐帧：标尺点选、快捷键步帧、
+    // 查看器跟随都走这里，统一下钳，播放头不会跑到范围外看错帧
+    //（模型和导出也只算这一段，播放头和结果必须同口径）。
+    if (m_hasRange && m_total > 0)
+        next = qBound(effectiveInFrame(), next, effectiveOutFrame());
+    m_frame = next;
     updateLabels();
 }
 

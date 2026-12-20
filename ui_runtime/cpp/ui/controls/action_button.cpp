@@ -219,8 +219,13 @@ QFont ActionButton::labelFont() const {
   return Theme::font(pixels,weight);
 }
 int ActionButton::glyphExtent() const {
+  if(m_glyphExtentPixels>0)return m_glyphExtentPixels;
   const int slot=m_density==Density::Breadcrumb?Theme::dp(12):m_density==Density::Caption?Theme::captionActionIconSize():Theme::actionIconSize();
   return m_fitMenuGlyph?Theme::menuGlyphExtent(slot):qRound(slot*m_glyphScale/100.);
+}
+int ActionButton::glyphWidthExtent() const {
+  if(m_glyphWidthExtentPixels>0)return m_glyphWidthExtentPixels;
+  return glyphExtent();
 }
 int ActionButton::glyphSlotExtent() const{return m_glyphSlot?Theme::actionIconSize():glyphExtent();}
 QSize ActionButton::sizeHint() const {return presentationSize(m_iconOnly);}
@@ -236,6 +241,7 @@ QSize ActionButton::unanimatedPresentationSize(bool iconOnly,const QString *labe
   int height=m_density==Density::TitleBar?Theme::chromeHeight():
       m_density==Density::Segment?Theme::dp(24):m_density==Density::Compact||m_density==Density::Breadcrumb?Theme::dp(28):m_density==Density::Caption?Theme::captionActionHeight():Theme::actionHeight();
   if(m_designHeight>0)height=Theme::dp(m_designHeight);
+  if(m_fixedHeightPixels>0)height=m_fixedHeightPixels;
   if(m_contentVerticalInset>=0){
     int contentHeight=QFontMetrics(labelFont()).height();
     if(layout()){
@@ -248,7 +254,8 @@ QSize ActionButton::unanimatedPresentationSize(bool iconOnly,const QString *labe
     height=qMax(height,QFontMetrics(labelFont()).height()*2+Theme::dp(2*Theme::buttonPadding));
   for(const auto &control:m_trailingControls)if(control)
     height=qMax(height,control->sizeHint().height()+Theme::dp(2*Theme::buttonPadding));
-  if(m_trailingControls.isEmpty()&&label.isEmpty()&&(!m_icon.isEmpty()||!m_action->icon().isNull()))return QSize(height,height);
+  if(m_trailingControls.isEmpty()&&label.isEmpty()&&(!m_icon.isEmpty()||!m_action->icon().isNull()))
+    return QSize(m_fixedWidthPixels>0?m_fixedWidthPixels:height,height);
   const int icon=!m_glyphSlot&&m_icon.isEmpty()&&m_action->icon().isNull()?0:glyphSlotExtent();
   const int gap=icon&&!label.isEmpty()?Theme::dp(m_density==Density::Breadcrumb?4:Theme::iconTextSpacing):0;
   const int padding=m_density==Density::TitleBar?Theme::titleMenuPadding():
@@ -262,7 +269,9 @@ QSize ActionButton::unanimatedPresentationSize(bool iconOnly,const QString *labe
   }
   const int trailing=trailingControlsWidth();
   const int content=textWidth+icon+gap+trailing+(m_trailingGlyph.isEmpty()?0:Theme::dp(24));
-  return QSize(qMax(m_density==Density::TitleBar?Theme::titleMenuMinimumWidth():Theme::dp(m_designWidth*.7),content),height);
+  const int width=m_fixedWidthPixels>0?m_fixedWidthPixels:
+      qMax(m_density==Density::TitleBar?Theme::titleMenuMinimumWidth():Theme::dp(m_designWidth*.7),content);
+  return QSize(width,height);
 }
 QRectF ActionButton::visualRect() const{
   const int visualHeight=m_density==Density::TitleBar?Theme::titleMenuVisualHeight():height();
@@ -503,7 +512,8 @@ void ActionButton::paintEvent(QPaintEvent *) {
   if(!presentedEnabled&&!primary)foreground=Theme::disabledTextColor();
   if(glass)foreground=glassForeground;
   p.setFont(labelFont());
-  const int iconWidth=!m_glyphSlot&&m_icon.isEmpty()&&m_action->icon().isNull()?0:glyphSlotExtent();
+  const int iconWidth=!m_glyphSlot&&m_icon.isEmpty()&&m_action->icon().isNull()?0:
+      (m_glyphSlot?glyphSlotExtent():glyphWidthExtent());
   const int desiredGap=iconWidth&&!text().isEmpty()?Theme::dp(m_density==Density::Breadcrumb?4:Theme::iconTextSpacing):0;
   const int trailingWidth=trailingControlsWidth();
   const QString label=m_contentOnly?QString():m_confirmationText.isEmpty()&&m_trailingControls.isEmpty()?text():
@@ -530,7 +540,8 @@ void ActionButton::paintEvent(QPaintEvent *) {
   if (iconWidth) {
     p.save();
     if(!hovered&&!down&&!popupActive)p.setOpacity(p.opacity()*m_idleGlyphOpacity);
-    const int ink=glyphExtent();QRectF iconRect(left+(iconWidth-ink)/2.,(height()-ink)/2.,ink,ink);
+    const int ink=glyphExtent();const int inkWidth=m_glyphSlot?ink:glyphWidthExtent();
+    QRectF iconRect(left+(iconWidth-inkWidth)/2.,(height()-ink)/2.,inkWidth,ink);
     if(m_icon.endsWith("-artwork"))Icons::file(p,iconRect,m_icon=="folder-artwork",m_icon=="archive-artwork"?"file.7z":"file.txt");
     else if(!m_icon.isEmpty()){
       const auto explicitColor=presentedEnabled?(property("glyphColor").isValid()?property("glyphColor"):m_action->property("glyphColor")).value<QColor>():QColor();

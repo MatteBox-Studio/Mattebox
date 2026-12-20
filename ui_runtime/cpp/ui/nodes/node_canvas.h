@@ -29,6 +29,8 @@ class UiSchedule;
 // node_canvas_menus.cpp（右键菜单/添加菜单/设置卡/搜索/改名）。
 
 #include "graph_model.h"
+#include "node_geometry.h"
+#include "../controls/tool_tip_target.h"
 
 #include <QHash>
 #include <QJsonObject>
@@ -45,7 +47,7 @@ class TextInput;
 
 namespace mattebox::nodes {
 
-class NodeCanvas : public QWidget {
+class NodeCanvas : public QWidget, public ToolTipTarget {
     Q_OBJECT
 public:
     explicit NodeCanvas(QWidget *parent = nullptr);
@@ -62,6 +64,22 @@ public:
     // 查看器正显示的节点（小圆点点亮）；第三阶段切换查看器时回填。
     QString viewerNodeId() const { return m_viewerNodeId; }
     void setViewerNodeId(const QString &nodeId);
+    // 拖样本训练节点到推理模型路径框的落点判定（工作区注入：
+    // 全局坐标落在当前推理节点模型文件路径框内返回该推理
+    // 节点 id，否则空）。画布只问判定，不认识参数面板。
+    void setModelFileDropTarget(
+        std::function<QString(const QPoint &)> target)
+    {
+        m_modelFileDropTarget = std::move(target);
+    }
+
+    // AppToolTip 的虚拟控件入口（2026-12-19 悬停出名修复）：
+    // 全局 tooltip 控制器在 Enter/MouseMove/ToolTip 时问这里，
+    // 不接这个接口它只会按空 toolTip() 把提示收掉，画布自己
+    // 的 ToolTip 事件分支根本轮不到。端口名只在悬停满
+    // 1 秒后才给文本，未满/拖线中一律不给（见实现）。
+    bool toolTipTarget(QPoint position, QString &text,
+                       QRect &anchor) const override;
 
     qreal zoom() const { return m_zoom; }
     // anchorWidget 不传 = 以画布中心为锚；传 (0,0) 是真锚左上角。
@@ -94,7 +112,7 @@ public:
     void togglePassThroughSelection();
     void showAddNodeMenu(const QPoint &globalPos);
     void addFromToolbar(const QString &typeId);
-    void showSearchAddNode(); // Shift+Space 搜索添加
+    void showSearchAddNode(); // Ctrl+Space 搜索添加
 
 signals:
     void selectionChanged(const QStringList &nodeIds);
@@ -105,6 +123,12 @@ signals:
     void cancelNodeRequested(const QString &nodeId);
     void viewNodeRequested(const QString &nodeId);
     void graphEdited();
+    // 拖样本训练节点松手落在样本推理节点/其模型路径框上：
+    // 请工作区把该训练节点训好的 latest 模型填进推理节点。
+    // 训练节点位置已还原（这次拖动不当移动）；普通拖动
+    // 松手不在推理节点上不发这个信号。
+    void copycatTrainDropped(const QString &trainId,
+                             const QString &inferenceId);
     void hidePanelRequested();
     void statusMessage(const QString &text);
 
@@ -116,6 +140,10 @@ protected:
     void mouseReleaseEvent(QMouseEvent *event) override;
     void mouseDoubleClickEvent(QMouseEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
+    // .mbcat 拖到样本推理节点上填模型路径（2026-12-19）。
+    void dragEnterEvent(QDragEnterEvent *event) override;
+    void dragMoveEvent(QDragMoveEvent *event) override;
+    void dropEvent(QDropEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     void leaveEvent(QEvent *event) override;
     bool event(QEvent *event) override; // tooltip
@@ -131,7 +159,8 @@ private:
     };
     struct Hit {
         enum Kind { Blank, Node, Port, Connection, Waypoint, Frame,
-                    FrameTitle, HoverButton, ViewerDot } kind = Blank;
+                    FrameTitle, HoverButton, ViewerDot,
+                    StatusDot } kind = Blank;
         QString nodeId;
         QString connectionId;
         QString frameId;
@@ -140,11 +169,36 @@ private:
         PortHit port;
     };
     Hit hitTest(const QPointF &scenePos) const;
+    // 拖样本训练节点时的落点：鼠标在样本推理节点上、或在
+    // 其模型路径框上（工作区回调）时返回推理节点 id。
+    // 只认单选拖一个训练节点；多选/Shift 抽出不算落点。
+    QString copycatDropTargetAt(const QPointF &scenePos,
+                                const QPointF &widgetPos,
+                                const QPoint &globalPos) const;
     PortHit portAt(const QPointF &scenePos, qreal toleranceScene,
                    bool wantInput, bool wantOutput,
                    const QString &excludeNode = QString()) const;
     QString connectionAt(const QPointF &scenePos, QPointF *nearest = nullptr,
                          qreal *percent = nullptr) const;
+    // 端口四方向排布（v4）：按连线方向选边，上一边记在
+    // m_portSides 里做滞回；绘制/命中/拖线共用，保证画的
+    // 和点的对得上。const 方法里更新滞回记录（mutable）。
+    QVector<geometry::PortPlacement> portLayoutOf(
+        const NodeInstance &node) const;
+    geometry::PortPlacement portPlacementOf(const NodeInstance &node,
+                                            const QString &portId,
+                                            bool input) const;
+    QPointF portScenePos(const NodeInstance &node, const QString &portId,
+                         bool input) const;
+    // 拖线时这个端口能不能接（兼容高亮+浮名用）。
+    bool wireCompatible(const QString &nodeId, const QString &portId,
+                        bool input) const;
+    QString portTipText(const PortHit &hit) const;
+    // 端口 tooltip 的锚矩形（控件坐标，端口命中区大小）：
+    // 定时器直弹与 toolTipTarget 共用同一矩形，鼠标在端口
+    // 内小移时全局控制器认作同一目标刷新、不收起。
+    QRect portTipAnchor(const PortHit &hit) const;
+    void refreshHover();
     QRectF hoverPanelRect(const NodeInstance &node) const;
 
     // ---- 绘制（node_canvas_paint.cpp）----
@@ -217,6 +271,14 @@ private:
     QString m_hoverConnectionId;
     QString m_hoverFrameId;
     PortHit m_hoverPort;
+    // 端口悬停满 1 秒才出 tooltip（v4）：记下进入时刻，
+    // 到点由 m_portTipTimer 弹出；未满 1 秒不出。
+    qint64 m_hoverPortSinceMs = -1;
+    // 悬停满 1 秒已到点（定时器置位）：画布浮名与 tooltip
+    // 只认这个标志出端口名；换端口/离开/按下拖动即清。
+    bool m_hoverPortNameVisible = false;
+    UiSchedule *m_portTipTimer = nullptr;
+    mutable QHash<QString, QVector<geometry::PortSide>> m_portSides;
     QPointF m_mouseScene;
     QPointF m_mouseWidget;
     bool m_mouseInside = false;
@@ -232,6 +294,15 @@ private:
     bool m_shiftExtracted = false;
     QString m_insertCandidateConnection; // 拖节点碰线高亮
     QString m_dropFrameCandidate;        // 拖节点入框高亮
+    // 拖样本训练节点悬在样本推理节点上：松手填模型的高亮目标。
+    QString m_copycatDropTarget;
+    std::function<QString(const QPoint &)> m_modelFileDropTarget;
+    // 按下样本训练节点时参数栏正显示样本推理节点：选中
+    // 信号暂缓到松手再发，拖动期间推理模型路径框不被
+    // 训练参数顶掉，拖到路径框松手才有落点；普通点击/
+    // 挪位置松手照常切面板，只是晚一个松手。
+    bool m_deferSelectionEmit = false;
+    void flushDeferredSelection();
     QVector<qreal> m_guideX;
     QVector<qreal> m_guideY;
     QRectF m_rubberBandScene;

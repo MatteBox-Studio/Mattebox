@@ -19,7 +19,7 @@ Windows 便携包解压后运行根目录的 `MatteBox.exe`。包内带 Python �
 
 节点流程（无左导航）：查看器 + 右侧参数面板（横向分隔条拖宽度
 240–560dp、双击恢复默认 300dp、记住上次宽度）+ 查看器下方节点面板
-（分隔条调高度）+ 时间线。默认图连好 11 种节点里的主线，色彩/合成
+（分隔条调高度）+ 时间线。默认图连好主线，色彩/合成/遮罩
 节点从节点面板添加：
 
 | 节点 | 干嘛的 |
@@ -28,8 +28,10 @@ Windows 便携包解压后运行根目录的 `MatteBox.exe`。包内带 Python �
 | 粗选跟踪 | SAM2.1、EfficientTAM、SAM3 系列支持点选、框选和跟踪，SAM3 系列还支持文字提示 |
 | 抠像 | MatAnyone 2 时间抠像：warmup / erode / dilate / max-size 等全能调 |
 | CorridorKey 抠像 | 绿幕/蓝幕神经网络抠像：素材 + 粗蒙版提示，去溢色 + 去小岛 |
-| 精修 | ViTMatte，只修有问题的关键帧：trimap、去溢色、羽化、模糊、收缩/扩张 |
+| 精修 | ViTMatte / MEMatte / BiRefNet 系，只修有问题的关键帧：trimap、去溢色、羽化、模糊、收缩/扩张 |
 | 调色 / OCIO 色彩转换 / 色域 / 通道模型 / 合成 | Fusion 式色彩与合成节点 |
+| Polygon / Ellipse / Rectangle | 查看器内绘制多边形并编辑顶点，或参数化椭圆/矩形蒙版序列；支持效果蒙版组合 |
+| Clean Plate | 绿/蓝幕取样与参考底板修补，支持垃圾蒙版与效果蒙版 |
 | 导出 | PNG 序列 / EXR 序列 / ProRes 4444 / MP4 预览 |
 | 模板演示 | 不是节点：菜单「窗口 → 模板演示」打开，模板原样文件浏览器，只隐藏不删除 |
 
@@ -37,6 +39,15 @@ Windows 便携包解压后运行根目录的 `MatteBox.exe`。包内带 Python �
 每个参数都有提示，写清是干嘛的、调大调小会怎样、范围是多少。
 默认值按 5060 Ti 推荐值选好，不改也能跑出能用的结果；所有参数都能调，
 预设套完还能再单项改。快捷键：Ctrl+N/O/S 新建/打开/保存工程，Ctrl+R 运行选中节点，F4 全屏查看，F5 节点面板，F10 参数面板（编辑菜单可改键）。
+
+选中多边形蒙版后，可在左侧工具条切换 Fusion 常用形状工具：Click 逐点绘制、
+Draw Append 拖画轮廓、Insert and Modify 插点并拖点、Modify Only 只改现有点、
+选择顶点和 Done 锁定。选择模式可拖框选择多个点，也可按 Ctrl 增减选择；
+选中顶点后按 Delete 删除，绘制中按退格撤掉最后一个点。工具还包括闭合形状、
+全选、形状框缩放与移动、控制点显示、减少控制点及删除全部点。
+顶点坐标会自动保存到工程；Polygon 没有素材输入时仍可在空画布绘制，
+有已导入素材时会尽量叠加底图。新建且还没画点的 Polygon 画布会自动对齐素材尺寸，
+运行时蒙版输出帧数自动补到时间线长度，避免下游合成报尺寸或帧数对不上。
 
 ### 粗选跟踪
 
@@ -56,10 +67,11 @@ Windows 便携包解压后运行根目录的 `MatteBox.exe`。包内带 Python �
   业务用 Python，QProcess + NDJSON 桥接。Python 崩了界面不跟着闪退。
 - **模块化**：每个模型的环境和权重各放一个文件夹，公用环境另放一个文件夹；
   缺哪个软件照常打开，跑到那个节点时中文报错说清缺什么、去哪下，不假成功。
-- **模型管理**：列表显示全部 19 个模型，每个名字带一行备注（大小 + 速度/画质），
+- **模型管理**：列表显示全部 23 个模型，每个名字带一行备注（大小 + 速度/画质），
   版本在各页的模型下拉里选；下载有进度条、速度、百分比，支持同时下多个，
   断点续传，下完校验（EfficientTAM / BiRefNet / CorridorKey 绿蓝有 SHA256，其余按大小校验）；
-  先走国外直链，不通自动换国内镜像。
+  先走国外直链，不通自动换国内镜像。Hugging Face 目录型权重（ViTMatte-B、BiRefNet、
+  BiRefNet_HR-matting、Lucida）是整目录拷进 `models/vitmatte/`，没有单文件直链。
 - **导出全**：EXR 10 种压缩全有（ZIP/ZIPS/PIZ/RLE/PXR24/DWAA/DWAB/B44/B44A/None），
   默认 ZIP；有颗粒用 PIZ；DWAA/DWAB 有质量滑杆（默认 45）。
 - **不造假**：模型没装、显存不够、下载失败，都报中文人话，写清怎么修；
@@ -69,11 +81,11 @@ Windows 便携包解压后运行根目录的 `MatteBox.exe`。包内带 Python �
 
 1. 装好 Windows 构建环境（见下面“安装步骤”），编出 MatteBox.exe。
 2. 打开软件，菜单「模型管理 → 打开模型管理」，下载模型（默认推荐：SAM2 base_plus + MatAnyone 2 + ViTMatte 大版）。
-3. 选中导入素材节点，拖入一段 5-10 秒的视频，点节点上的开始。
+3. 选中导入素材节点，拖入一段 5-10 秒的视频，当前帧自动预览，不用点开始。
 4. 选中粗选跟踪节点，在时间线上选帧。左键加前景点，右键加背景点，也可拖框。当前帧会自动预览。跟丢时切到对应帧补点，多人用不同目标编号。点节点上的开始，按所有提示跟踪整段。
    查看器支持滚轮缩放和中键拖动。A/B 对比线中间的箭头用于移动，两端圆柄用于旋转。
-5. 抠像节点点开始。
-6. 精修节点只修有问题的帧。
+5. 抠像节点调参数就能实时看当前帧效果；确认后点开始跑整段。
+6. 精修节点只修有问题的帧，调参自动算当前帧。
 7. 导出节点选格式点开始，进 Resolve / Nuke / AE 合成。工程随时 Ctrl+S 保存。
 
 详细用法见 [docs/USAGE.md](docs/USAGE.md)，节点参数见 [docs/NODE_DESIGN.md](docs/NODE_DESIGN.md) 和 [docs/SPEC-界面与模型.md](docs/SPEC-界面与模型.md)。
@@ -98,6 +110,36 @@ Windows 便携包解压后运行根目录的 `MatteBox.exe`。包内带 Python �
 启动。脚本会：把 `bridge/ modules/ models/` 链接到 `build/sdk/`、把
 `build\python310\python.exe` 设为 `MATTEBOX_PYTHON_EXE`、把
 `依赖\ffmpeg\bin` 加进 PATH，再启动主程序。软件已经在跑时重复双击不会开第二个。
+
+**规矩：每次改完代码都要更新预览入口的“本次改动”，别让人猜最新版在哪。**
+顺序固定三步：
+
+1. 编译：`dev\tools\build_windows.cmd --sdk-qt --target MatteBox --target FrameLauncher`
+2. 改 `dev\tools\preview_status.py` 顶部的 `LATEST_BUILD`（编译时间）和
+   `LATEST_CHANGE`（这次改了什么）
+3. 双击 `run_mattebox_preview.cmd`
+
+双击时先打印程序位置、本次改动、编译时间，再启动：
+
+```
+  MatteBox 本机预览
+
+    程序位置：…\build\sdk\MatteBox.exe
+    本次改动：2026-12-16 09:50  界面字号统一 12 设计像素……
+    编译时间：2026-12-16 09:50
+    源码和 exe 同步：这就是最新版。
+```
+
+脚本还会自己核对源码和 exe 的修改时间：源码比 exe 新（改了没编译）时报警，
+并打印编译命令，避免对着旧界面调效果。
+
+`run_mattebox_preview.cmd` 本身保持纯 ASCII：cmd.exe 解析 UTF-8 批处理会把
+中文读串行（报“不是内部或外部命令”），所以中文提示一律由
+`dev\tools\preview_status.py` 打到控制台。
+
+只有 `build\sdk\MatteBox.exe` 是最新预览版。`build\` 下其他目录
+（`sdk-font-size\`、`sdk_tracking\`、`sdk-amate-*\` 等）都是以前隔离构建留下的
+历史产物，不是最新版，别拿去验收界面。
 
 ### 离线装 Python 环境（没有网络时）
 
@@ -151,7 +193,7 @@ models/                         下载的模型，单独一个文件夹
   sam2/                           sam2.1_hiera_*.pt
   matanyone2/                     matanyone2.pth
   corridorkey/                    CorridorKey*_1.0.safetensors（绿/蓝）
-  vitmatte/                       ViTMatte_*.pth
+  vitmatte/                       ViTMatte_*.pth、mam2_matter.pth、ViTMatte-B/、BiRefNet*/、Lucida/
   rvm/                            rvm_*.torchscript
 ```
 
@@ -167,7 +209,7 @@ models/                         下载的模型，单独一个文件夹
 ## 模型管理用法
 
 - 打开：菜单「模型管理 → 打开模型管理」（参数面板模型下拉旁也有入口）。
-- 列表：全部 19 个模型，每个名字后面有备注，例如：
+- 列表：全部 23 个模型，每个名字后面有备注，例如：
   `mobilenetv3：16MB，超轻，速度最快，画质差一点`。
   注意：各节点的模型下拉选的是该节点能用的模型，不是“每个模型行里下拉选版本”。
 - 状态：每行显示名字、备注、已安装 / 未安装（没直接下载链接的会写“需手动下载”）。
@@ -246,3 +288,19 @@ Aikey/
 - 模板：CRoundedFrame（`cc-silence/CRoundedFrame-cc`）
 - 桥接思路：Win_box 混合版（C++ 界面 + Python 业务，QProcess + NDJSON）
 - 模型：SAM2（Meta）、MatAnyone 2（NTU S-Lab）、CorridorKey（Corridor Digital）、ViTMatte（HUST-VL）、RVM、BiRefNet
+
+## Roto画笔节点（2026-12-17）
+
+类似 AE Roto Brush：在任意帧画绿色前景笔（Alt 画红色背景笔剔除），松手出分割预览，
+点运行前后传播整段；中途补修正笔只重算其后段；精修笔沿头发等半透明边缘画，
+区域带到每一帧走 ViTMatte 软 alpha；冻结后播放/导出直读磁盘缓存。
+笔触存工程文件，保存重开不丢。模型可选 SAM2.1 / SAM3.1 / MatAnyone。
+精修采用窄带合并（参数「精修窄带宽度」默认 6px，fat_mis 复测扫参 4/6/8/12 后定）：只在基础轮廓边缘带与
+轮廓外用 ViTMatte 软 alpha，深内部保留基础 Alpha 不发灰，飞发丝仍可找回。
+去溢色默认开（强度 85、半径 12px，边缘距离权重 + 颜色延伸），绿色前景
+被误压时可调低/关；旧工程已保存的参数值优先于新默认值。
+精修笔松手即出当前帧单帧精修预览（软 alpha + 棋盘格前景，状态栏报耗时/软像素），
+与整段精修共用缓存，整段跑时该帧命中缓存；整段精修一次批量调用、模型只加载一次。
+传播帧上只画 Alt 背景笔也可作修正锚点（以已有传播结果为种子，只重算其后段）。
+同帧提示点全局限额（前景 ≤8、背景 ≤3，背景点保留离主体远且摊开的），
+多画背景笔不再把主体打斑驳，触发限额或覆盖骤降时状态栏中文警告。

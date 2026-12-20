@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""抠像模块（MatAnyone 2）runner：桥的子进程。
+"""抠像模块（MatAnyone 1 / MatAnyone 2）runner：桥的子进程。
 
 输入（stdin 一行 JSON）：
   {"video": "...", "mask": "第一帧 mask PNG", "model_path": "...",
@@ -13,8 +13,10 @@
   max_size 处理尺寸（短边超过就降采样，-1 不限，1080p 建议 1080，4K 代理 1280）。
   temporal_smooth 时间平滑：对 alpha 做相邻帧加权平均压闪烁，强度 0-1。
 依赖：matanyone2（pip install -e .，见 MatAnyone2 官方仓库）。
-RVM 不走这个文件：桥在 rvm_ 模型上直接拦下（Phase 2 未接通），
-modules/rvm/runner.py 才是 RVM 的入口。
+MatAnyone 1 和 MatAnyone 2 的网络结构与权重键名一致，共用同一套 runner，
+只按 models/matanyone2/ 里的权重文件名区分（matanyone.pth / matanyone2.pth）。
+RVM / VideoMaMa 不走这个文件：RVM 桥在 rvm_ 模型上直接拦下（Phase 2 未接通），
+VideoMaMa 在模型目录里标成不支持，下拉不会列出来。
 没装就报清楚缺什么，不假装跑成功。
 """
 from __future__ import annotations
@@ -105,11 +107,13 @@ def main():
             with initialize_config_module(config_module="matanyone2.config", version_base="1.3"):
                 cfg = compose(config_name="eval_matanyone_config",
                               overrides=["++model.pretrained_resnet=false"])
+            # MatAnyone 1 / 2 权重键与结构一致，统一用 MatAnyone2 类严格加载；
+            # 权重不对（下坏/下错模型）会在这里明确报错，不静默跳键。
             network = MatAnyone2(cfg, single_object=True)
             network.load_state_dict(torch.load(model_path, map_location="cpu", weights_only=True))
             processor = InferenceCore(network, device=device)
     except Exception as e:  # noqa: BLE001 - 英文堆栈用户看不懂，包中文
-        fail("MatAnyone2 模型加载失败：%s\n权重可能下坏了，删掉重下一次；"
+        fail("MatAnyone 模型加载失败：%s\n权重可能下坏了，删掉重下一次；"
              "显存不够也会这样。" % e)
     # process_video 是黑盒，一帧一帧的进度拿不到：只发开始和结束，
     # 界面显示“正在抠像…”不定进度，别假装有逐帧进度。

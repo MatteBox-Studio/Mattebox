@@ -375,7 +375,7 @@ add_library(frame_ui STATIC
   ui/pages/mattebox_timeline_bar.h ui/pages/mattebox_timeline_bar.cpp
   ui/pages/mattebox_page_switch.h ui/pages/mattebox_page_switch.cpp
   ui/pages/mattebox_tool_bar.h ui/pages/mattebox_tool_bar.cpp
-  ui/nodes/node_types.h
+  ui/nodes/node_types.h ui/nodes/node_types_copycat.h
   ui/nodes/graph_model.h ui/nodes/graph_model.cpp
   ui/nodes/node_geometry.h ui/nodes/node_geometry.cpp
   ui/nodes/node_canvas.h ui/nodes/node_canvas.cpp
@@ -383,9 +383,13 @@ add_library(frame_ui STATIC
   ui/nodes/node_canvas_ops.cpp ui/nodes/node_canvas_menus.cpp
   ui/nodes/node_runner.h ui/nodes/node_runner.cpp
   ui/nodes/node_param_panel.h ui/nodes/node_param_panel.cpp
+  ui/nodes/node_param_panel_copycat.cpp
   ui/nodes/node_workspace.h ui/nodes/node_workspace.cpp
+  ui/nodes/node_workspace_preview.cpp
   ui/nodes/node_workspace_tools.cpp
   ui/nodes/node_workspace_tracking.cpp
+  ui/nodes/node_workspace_roto.cpp
+  ui/nodes/node_workspace_copycat.cpp
   runtime/mattebox_bridge_client.h runtime/mattebox_bridge_client.cpp
   runtime/mattebox_error_log.h runtime/mattebox_error_log.cpp
   ui/windows/child_window_host.h ui/windows/child_window_host.cpp

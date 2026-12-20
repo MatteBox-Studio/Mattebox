@@ -323,9 +323,20 @@ QBrush Surface::backgroundBrush(const QWidget *child){
   return QBrush(Theme::surface);
 }
 
-void Surface::paintGroove(QPainter &p, const QRect &area, Qt::Orientation split, bool hover) {
+void Surface::paintGroove(QPainter &p, const QRect &area, Qt::Orientation split, bool hover, bool singleBrightLine) {
   const bool vertical=split==Qt::Horizontal;
   const int extent=vertical ? area.width() : area.height();
+  if(singleBrightLine){
+    // 节点工作区三处分隔（查看器/节点、参数面板、时间轴上方）：
+    // 宽度不变，只留正中一条亮线，不再灰+亮+灰多层边。
+    p.fillRect(area,Theme::background);
+    const QColor bright=hover ? Theme::accent
+                              : (Theme::dark ? QColor("#858588") : QColor(Qt::white));
+    const int offset=qMax(0,extent/2);
+    p.fillRect(vertical ? QRect(area.left()+offset,area.top(),1,area.height())
+                        : QRect(area.left(),area.top()+offset,area.width(),1),bright);
+    return;
+  }
   p.fillRect(area,hover ? Theme::accent : QColor(Theme::dark ? "#39393b" : "#dadadd"));
   auto edge=[&](int offset,const QColor &color){
     p.fillRect(vertical ? QRect(area.left()+offset,area.top(),1,area.height())
@@ -339,7 +350,7 @@ void Surface::paintGroove(QPainter &p, const QRect &area, Qt::Orientation split,
 }
 void Surface::paintEvent(QPaintEvent *) {
   QPainter p(this);
-  if(m_kind==Kind::Groove)return paintGroove(p,rect(),Qt::Vertical);
+  if(m_kind==Kind::Groove)return paintGroove(p,rect(),Qt::Vertical,false,true);
   if(m_kind==Kind::WorkspaceBar || m_kind==Kind::TrackingBar){
     p.fillRect(rect(),Theme::dark ? QColor(m_kind==Kind::WorkspaceBar ? "#242426" : "#303033")
                                    : QColor(m_kind==Kind::WorkspaceBar ? "#eeeeef" : "#f8f8f9"));

@@ -136,6 +136,34 @@ class TestBridgeTask(unittest.TestCase):
             os.path.join(self.out, "fg_0005.png")))  # 旧尾巴清掉
         self.assertTrue(os.path.isfile(old))  # 新结果同名在
 
+    def test_global_window_slices_each_route_by_origin(self):
+        # 时间线口按全局帧号发，素材 origin=0、粗蒙版 origin=2（粗选只
+        # 跟了后两帧）：两路各切各的，不能拿素材下标套蒙版。
+        mkframes(self.img_dir, [3], color=(0, 200, 0))
+        mkframes(self.mask_dir, [3], prefix="mask", color=(255, 255, 255))
+        captured = {}
+
+        def fake_runner(module, payload, **_kw):
+            captured.update(payload)
+            fg = mkframes(self.out, [0, 1], prefix="fg")
+            alpha = mkframes(self.out, [0, 1], prefix="alpha")
+            return {"ok": True, "fg": fg, "alpha": alpha}
+
+        with mock.patch.object(matte_tasks, "require_module"), \
+                mock.patch.object(matte_tasks, "require_model",
+                                  return_value=({}, "g.safetensors")), \
+                mock.patch.object(matte_tasks, "run_runner", fake_runner):
+            matte_tasks.do_corridorkey_matte({
+                **self.params, "model": "corridorkey_green",
+                "timeline_in": 2, "timeline_out": 3,
+                "input_origins": {"image": 0, "mask": 2}})
+        self.assertEqual([os.path.basename(p)
+                          for p in captured["image_files"]],
+                         ["frame_0002.png", "frame_0003.png"])
+        self.assertEqual([os.path.basename(p)
+                          for p in captured["mask_files"]],
+                         ["mask_0000.png", "mask_0001.png"])
+
     def test_sequence_mismatch_keeps_old(self):
         old = mkframes(self.out, [0], prefix="fg")[0]
         mkframes(self.mask_dir, [3], prefix="mask",

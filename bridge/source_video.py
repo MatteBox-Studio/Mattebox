@@ -6,7 +6,7 @@ import uuid
 from pathlib import Path
 
 import numpy as np
-from common import BridgeError, _as_float, _as_bool
+from common import BridgeError, _as_float, _as_bool, _as_int
 from loader_nodes import map_frame_indices, parse_loader_params, process_channels
 from source_sequence import EXTENSIONS, checked_files, probe_sequence, read_pixels, sequence_mapping
 from task_control import _check_stop
@@ -60,10 +60,24 @@ def open_source(params, allow_wait=False):
             reader.image(0)
         finally:
             reader.close()
+    sparse = bool(source.get('sparse'))
+    present = [start + i for i in source.get('present_frames', [])]
+    entry = dict(source=source, frame_count=total, sparse=sparse,
+                 present_frames=present)
     outputs = dict(node_id=node_id, frame_count=total, origin=start, fps=source['fps'],
-                   image=dict(source=source, frame_count=total),
-                   alpha=dict(source=dict(source, channel='alpha'), frame_count=total))
-    return dict(frame_count=total, fps=source['fps'], duration=total/source['fps'], outputs=outputs)
+                   image=entry,
+                   alpha=dict(entry, source=dict(source, channel='alpha')))
+    result = dict(frame_count=total, fps=source['fps'],
+                  duration=total/source['fps'], outputs=outputs,
+                  sparse=sparse, present_frames=present)
+    if sparse:
+        result['message'] = (
+            '稀疏序列：实际 %d 帧（第 %s 帧），共 %d 帧范围，'
+            '中间缺帧是无样本，没有用黑帧补。接到样本训练的 '
+            'Ground Truth 会自动按这些帧号标记样本，直接点'
+            '开始训练。' % (len(present),
+                            '、'.join(map(str, present[:12])), total))
+    return result
 
 
 class Reader:
@@ -164,6 +178,16 @@ class Reader:
         if not 0 <= number < len(self.mapping):
             raise BridgeError('PARAM_INVALID', '帧号超出素材范围：%d' % number)
         target = self.mapping[number]
+        if target is None and self.source.get('sparse'):
+            raise BridgeError(
+                'MISSING_FRAMES',
+                '第 %d 帧没有样本/素材（稀疏序列缺帧）：实际只有'
+                '第 %s 帧。拨到有帧的位置看，或把这帧补进文件夹'
+                '重新导入。' % (
+                    self.source.get('origin', 0) + number,
+                    '、'.join(str(self.source.get('origin', 0) + i)
+                              for i in self.source.get(
+                                  'present_frames', [])[:12])))
         lp = self.source['loader']
         depth = lp['depth']
         width = self.source.get('raw_width') or self.stream.width
@@ -245,6 +269,82 @@ def source_frame(params):
         return {'preview': str(path)}
 
 
+def materialize_source_frame(params):
+    """loaderFrame 单帧预览：把导入节点某一帧解码成文件给下游单帧算。
+
+    params={source, frame（相对 source origin 的下标）, out_dir,
+    node_id}。image/alpha 两路都写（alpha 用 channel='alpha' 的
+    source 副本），outputs 形状和其它节点一致，下游按
+    pattern + origin + timeline 切单帧。proxy 时先按代理解码再
+    放大回原尺寸（同 source_frame 查看器口径），下游拿到的
+    永远是原尺寸单帧。Reader 用完即关，不占查看器解码器。"""
+    source = params.get('source')
+    if not isinstance(source, dict) or not source:
+        raise BridgeError(
+            'PARAM_INVALID',
+            '单帧预览没给导入素材（source）：先在导入节点选好素材'
+            '再看单帧。')
+    if 'frame' not in params:
+        raise BridgeError(
+            'PARAM_INVALID',
+            '单帧预览没给帧号（frame）：界面会按当前帧发，手动调用'
+            '请传相对素材起点的帧下标。')
+    frame = _as_int(params, 'frame', 0, 0, 10 ** 9, '预览帧')
+    out_dir = params.get('out_dir') or ''
+    if not isinstance(out_dir, str) or not out_dir:
+        raise BridgeError(
+            'PARAM_INVALID',
+            '单帧预览没给预览缓存目录（out_dir）：界面会分配独立'
+            '目录，手动调用请传 out_dir。')
+    node_id = params.get('node_id', '')
+    if not isinstance(node_id, str):
+        raise BridgeError('PARAM_INVALID', '节点编号（node_id）必须是文字。')
+    try:
+        os.makedirs(out_dir, exist_ok=True)
+    except OSError as exc:
+        raise BridgeError(
+            'PARAM_INVALID',
+            '单帧预览缓存目录建不出来：%s\n%s\n换一个能写的文件夹再试。'
+            % (out_dir, exc))
+    if not os.path.isdir(out_dir):
+        raise BridgeError(
+            'PARAM_INVALID',
+            '单帧预览缓存目录不是文件夹：%s\n换一个文件夹再试。' % out_dir)
+    readers = []
+    try:
+        images = {}
+        for route, route_source in (
+                ('image', source),
+                ('alpha', dict(source, channel='alpha'))):
+            reader = Reader(route_source)
+            readers.append(reader)
+            image = reader.image(frame, proxy=True)
+            if reader.factor > 1:
+                image = image.resize(
+                    (route_source['width'], route_source['height']))
+            images[route] = image
+        files = {}
+        for route, name in (('image', 'frame_0000.png'),
+                            ('alpha', 'alpha_0000.png')):
+            path = os.path.join(out_dir, name)
+            images[route].save(path, compress_level=1)
+            files[route] = path
+    finally:
+        for reader in readers:
+            reader.close()
+    try:
+        origin = int(source.get('origin') or 0)
+    except (TypeError, ValueError):
+        origin = 0
+    return {'outputs': {
+        'node_id': node_id, 'out_dir': out_dir,
+        'frame_count': 1, 'origin': origin + frame,
+        'image': {'dir': out_dir, 'pattern': 'frame_%04d.png',
+                  'files': [files['image']], 'frame_count': 1},
+        'alpha': {'dir': out_dir, 'pattern': 'alpha_%04d.png',
+                  'files': [files['alpha']], 'frame_count': 1}}}
+
+
 def _protect_originals(params, sources):
     """导出器只看得到临时 PNG，清理同名旧帧前还需核对原片。"""
     from export_validation import _validate_export_params
@@ -302,9 +402,11 @@ def run_with_sources(method, fn, params):
     source = sources.get('image')
     if source and method == 'sam2Track':
         return fn(dict(params, video_source=source))
+    if source and method in ('rotoBrush', 'rotoBrushPreview', 'rotoBrushFreeze'):
+        return fn(dict(params, video_source=source))
     with tempfile.TemporaryDirectory(prefix='mattebox-input-') as temp:
         for port, src in sources.items():
-            if port not in ('image', 'background', 'foreground', 'effect_mask', 'match_reference', 'fg', 'alpha', 'mask'):
+            if port not in ('image', 'background', 'foreground', 'effect_mask', 'match_reference', 'fg', 'alpha', 'mask', 'strength', 'ground_truth', 'preview'):
                 raise BridgeError('PARAM_INVALID', '此输入口不支持视频：' + port)
             if port == 'image' and method == 'matanyone2Matte':
                 continue
@@ -328,7 +430,13 @@ def run_with_sources(method, fn, params):
                 for i in range(count or len(reader.mapping)):
                     _check_stop('准备原片')
                     local = i + offset
-                    if port == 'effect_mask' and len(reader.mapping) == 1:
+                    if (method == 'copycatTrain' and src.get('sparse')
+                            and 0 <= local < len(reader.mapping)
+                            and reader.mapping[local] is None):
+                        # 稀疏样本缺帧不物化：不写黑帧冒充样本，
+                        # 训练桥按 present_frames 帧号对齐取样。
+                        continue
+                    if port in ('effect_mask', 'strength') and len(reader.mapping) == 1:
                         local = 0
                     if 0 <= local < len(reader.mapping):
                         image = reader.image(local)
@@ -347,6 +455,13 @@ def run_with_sources(method, fn, params):
                        'mask': 'alpha' if method == 'applyRefined' else 'mask',
                        'match_reference': 'reference'}.get(port, port)
                 params[key + '_pattern'] = pattern
+                # 这里已经把每一路解码成以主输入 global origin 为 0
+                # 的临时序列；后面的时间线切片必须使用临时序列的起点，
+                # 不能继续拿原始 source 的 origin，否则效果蒙版/前景
+                # 会被二次错位切片。
+                origins = params.setdefault('input_origins', {})
+                if isinstance(origins, dict):
+                    origins[key] = origin
             finally:
                 reader.close()
         if source and method == 'matanyone2Matte':

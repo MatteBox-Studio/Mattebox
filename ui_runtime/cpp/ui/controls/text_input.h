@@ -21,6 +21,9 @@ public:
     bool routeVerticalArrow(QKeyEvent *event,bool deliverToEditorDuringComposition=true);
     void setContextMenuExtension(std::function<void(AppMenu *)> extension){m_contextMenuExtension=std::move(extension);}
     void setAdaptiveWidth(int minimum,int maximum);
+    // 紧凑行（时间轴入/出点）：外高固定为 pixels 像素，文字上下留指定像素。
+    void setCompactHeight(int pixels);
+    void setCompactVerticalInset(int pixels);
     void setPlaceholderText(const QString &text);
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
@@ -47,4 +50,6 @@ private:
     EchoMode m_secretMode=Password;
     bool m_consumeSubmitKeys=false;
     int m_adaptiveMinimum=0,m_adaptiveMaximum=0;
+    int m_compactHeight=0;
+    int m_compactVerticalInset=-1;
 };

@@ -88,7 +88,7 @@ class TestBridge(unittest.TestCase):
     def test_get_model_status(self):
         r = self.b.call("getModelStatus")
         self.assertTrue(r["ok"])
-        self.assertEqual(len(r["result"]["models"]), 19)
+        self.assertEqual(len(r["result"]["models"]), 41)
         by_id = {m["id"]: m for m in r["result"]["models"]}
         # 每个模型都有中文备注
         for m in r["result"]["models"]:
@@ -368,7 +368,7 @@ class TestBridge(unittest.TestCase):
             "model": "rvm_mobilenetv3",
         })
         self.assertFalse(r["ok"])
-        self.assertEqual(r["error"]["code"], "RVM_NOT_IMPLEMENTED")
+        self.assertEqual(r["error"]["code"], "MODEL_UNSUPPORTED")
 
     def test_matanyone2_param_validation(self):
         # warmup 写错：以前是 runner 里 int() 炸成 traceback，

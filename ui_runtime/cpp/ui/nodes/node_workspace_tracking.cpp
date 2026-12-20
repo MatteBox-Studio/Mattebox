@@ -110,6 +110,20 @@ void NodeWorkspace::updateTracking()
     const auto *node = m_model.node(m_viewerNodeId);
     const bool active = node && node->typeId == "select" && node->id == m_selectedNodeId;
     m_trackingBar->setVisible(active);
+    if (node && node->typeId == "rotoBrush") {
+        updateRotoTracking(*node);
+        return;
+    }
+    if (node && node->typeId == "copycatTrain"
+        && node->id == m_selectedNodeId) {
+        // 样本旗：复用锚点旗显示（本地帧口径，和 Roto 一致）。
+        QList<int> marks;
+        for (const QJsonValue &value : node->params
+                 .value(QStringLiteral("sample_frames")).toArray())
+            marks.append(value.toInt() - m_timeline->origin());
+        m_timeline->setTracking({}, marks, marks.value(0, -1), {});
+        return;
+    }
     if (!active) {
         m_timeline->setTracking({}, {}, -1, {});
         return;

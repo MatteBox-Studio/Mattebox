@@ -116,20 +116,53 @@ void clampCardToScreen(QWidget *card, const QPoint &desiredGlobal)
 
 void NodeCanvas::buildChrome()
 {
-    // 顶部操作面板：添加节点 / 画框 / 视图设置（照 WiKey 顶部面板，
-    // 预设三项没有真功能不放假按钮）。
+    // 顶部操作面板：画框 / 视图设置 / 添加节点 / 导入素材 / 粗选 /
+    // 抠像 / 精修 / 合成 / 色彩空间 / 导出（照 WiKey 顶部面板，
+    // 预设三项没有真功能不放假按钮）。节点工具原先在查看器上方单独
+    // 占一条，2026-12-16 挪到这里和画框、视图设置排一行，顺序不变。
     auto *topSurface = new Surface(Surface::Kind::Toolbar, this);
+    topSurface->setObjectName(QStringLiteral("nodeTools"));
     m_topBar = topSurface;
     auto *topRow = new QHBoxLayout;
     tightenFloatingBar(topSurface, topRow);
     auto *frameButton = makeButton(
         m_topBar, QStringLiteral("画框"), QStringLiteral("frames"),
         QStringLiteral("把选中的节点框成一组（Underlay 框）"));
+    frameButton->setObjectName(QStringLiteral("node-frame"));
     auto *settingsButton = makeButton(
         m_topBar, QStringLiteral("视图设置"), QStringLiteral("settings"),
-        QStringLiteral("自动对齐 / 居中对齐 / 直线连线 / 吸附网格"));
+        QStringLiteral("自动对齐 / 居中对齐 / 吸附网格（连线单段直线）"));
+    settingsButton->setObjectName(QStringLiteral("node-view-settings"));
     topRow->addWidget(frameButton);
     topRow->addWidget(settingsButton);
+    topRow->addSpacing(Theme::dp(6));
+    auto addNodeTool = [this, topRow](const QString &id, const QString &title) {
+        const QString tip = id.isEmpty()
+            ? QStringLiteral("全部节点（Ctrl+Space 搜索）")
+            : QStringLiteral("添加%1，选中单个节点时插入其后").arg(title);
+        auto *button = makeButton(
+            m_topBar, title, id.isEmpty() ? QStringLiteral("plus") : QString(),
+            tip);
+        button->setObjectName(QStringLiteral("node-add-") + id);
+        topRow->addWidget(button);
+        connect(actionOf(button), &QAction::triggered, this,
+                [this, id, button] {
+                    if (id.isEmpty())
+                        showAddNodeMenu(button->mapToGlobal(
+                            QPoint(0, button->height() + 2)));
+                    else
+                        addFromToolbar(id);
+                });
+    };
+    addNodeTool({}, QStringLiteral("添加节点"));
+    topRow->addSpacing(Theme::dp(6));
+    addNodeTool(QStringLiteral("loader"), QStringLiteral("导入素材"));
+    addNodeTool(QStringLiteral("select"), QStringLiteral("粗选"));
+    addNodeTool(QStringLiteral("matte"), QStringLiteral("抠像"));
+    addNodeTool(QStringLiteral("refine"), QStringLiteral("精修"));
+    addNodeTool(QStringLiteral("merge"), QStringLiteral("合成"));
+    addNodeTool(QStringLiteral("ocioColorSpace"), QStringLiteral("色彩空间"));
+    addNodeTool(QStringLiteral("export"), QStringLiteral("导出"));
     topSurface->ensureContentLayout()->addLayout(topRow);
     connect(actionOf(frameButton), &QAction::triggered, this,
             [this] { createFrameFromSelection(); });
@@ -285,9 +318,6 @@ void NodeCanvas::showViewSettingsCard()
         {QStringLiteral("居中对齐（中心吸附）"),
          QStringLiteral("nodeCanvas/centerAlign"),
          &GraphSettings::centerAlign},
-        {QStringLiteral("直线连线（关=贝塞尔曲线）"),
-         QStringLiteral("nodeCanvas/straightLines"),
-         &GraphSettings::straightLines},
         {QStringLiteral("吸附网格（24）"),
          QStringLiteral("nodeCanvas/snapToGrid"), &GraphSettings::snapToGrid},
     };

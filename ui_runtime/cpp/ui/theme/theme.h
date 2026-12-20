@@ -46,14 +46,15 @@ inline int chromeIconSize(){return qMax(14,qRound(qRound(dp(34)*.8)*.62));}
 inline int actionHeight(){return dp(32);}
 inline int actionIconSize(){return dp(18);}
 inline int menuGlyphExtent(int slot){return qRound(slot*.89);}
-// 字号阶梯：全界面只用这几档，页面里不许再写字号字面量
-// （CC 2026-12-15 定，参照 Fusion：同类元素一个字号，层级靠字重和颜色，
-//  不靠放大字号）。数值是设计像素，实际像素 = 设计像素 × scaleFactor。
-inline int auxiliaryFontPixels(){return 10;}   // 说明小字、角标、时间线刻度
+// 字号统一：全界面只用 12 设计像素一档（CC 2026-12-16 定）。
+// 层级靠字重和颜色，不靠放大字号；页面里不许再写字号字面量。
+// 实际像素 = 设计像素 × scaleFactor。
+// 节点画布/文件网格的视图缩放、文档内容字号不在这套界面字号里。
+inline int auxiliaryFontPixels(){return 12;}   // 说明小字、角标、时间线刻度
 inline int bodyFontPixels(){return 12;}        // 参数名/数值/菜单/标签页/按钮/输入框
-inline int headingFontPixels(){return 13;}     // 卡片标题、小节标题、页面标题、弹窗标题
-inline int viewerOverlayFontPixels(){return 16;} // 查看器画面上的大号提示（特例）
-inline int brandFontPixels(){return 18;}       // 品牌字：关于页、登录页
+inline int headingFontPixels(){return 12;}     // 卡片标题、小节标题、页面标题、弹窗标题
+inline int viewerOverlayFontPixels(){return 12;} // 查看器画面提示
+inline int brandFontPixels(){return 12;}       // 品牌字：关于页、登录页
 inline int actionFontPixels(){return bodyFontPixels();}
 inline int captionActionHeight(){return dp(24);}
 inline int captionActionIconSize(){return qMax(14,qRound(captionActionHeight()*.62));}

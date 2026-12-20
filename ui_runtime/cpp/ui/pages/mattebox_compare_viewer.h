@@ -3,10 +3,11 @@
 // 中间的大画面：默认 A/B 擦除（Nuke 那种：单窗口，左边 A 原片、
 // 右边 B 结果，中间一条竖线，拖竖线左右擦着对比）。
 // 从 mattebox_page_shared.h/.cpp 里拆出来单独成文件。
-// 竖工具栏也挂在这里：CompareViewer 右边挂一条 MatteBoxToolBar，
+// 竖工具栏也挂在这里：CompareViewer 左边浮一条 MatteBoxToolBar，
 // 各页只传自己的工具列表进来（见 mattebox_tool_bar.h）。
 
 #include "mattebox_tool_bar.h"
+#include <QJsonArray>
 #include <QPixmap>
 #include <QString>
 #include <QWidget>
@@ -38,7 +39,10 @@ public:
     // 原片颜色；手形拖动平移（只在固定缩放时有效）；放大镜点一下放大一档。
     enum ToolMode { ToolSelect = 0, ToolBrush, ToolTrimap, ToolEraser,
                     ToolLasso, ToolMarquee, ToolEyedropper, ToolHand,
-                    ToolZoom };
+                    ToolZoom, ToolRotoFg, ToolRotoBg, ToolRotoRefine,
+                    ToolPolygonClick, ToolPolygonEdit,
+                    ToolPolygonDone, ToolPolygonDraw, ToolPolygonSelect,
+                    ToolPolygonModify };
     explicit CompareViewer(QWidget *parent = nullptr);
     void setSourceImage(const QPixmap &pix);  // A：原片
     void setResultImage(const QPixmap &pix, const QString &label);  // B：结果
@@ -79,7 +83,7 @@ public:
     void setZoomPercent(int percent);
     int zoomPercent() const;  // 当前档位（0 = 适应）
     int effectiveZoomPercent() const;  // 适应时按实际比例算出的百分比
-    // 竖工具栏：悬浮在画布画面右侧的胶囊条（2026-12-11 改成悬浮：
+    // 竖工具栏：悬浮在画布画面左侧、无外框（2026-12-11 改成悬浮：
     // 以前是画布右边布局里的一列，占宽度、把查看器挤窄；现在是
     // 画布的子控件，叠在画面上、不参与布局、不占宽度）。各页只传
     // 自己的工具列表；空列表 = 这页不要工具栏。点工具只发信号，
@@ -100,9 +104,24 @@ public:
     void setPointForeground(bool foreground);
     bool pointForeground() const { return m_pointForeground; }
     void setBrushRadius(int px);
-    int brushRadius() const { return m_brushRadius; }
+    int brushRadius() const;
     void setTrimapOverlay(const QImage &img);
     QImage trimapOverlay() const;
+    // Roto 画笔：是否进入画布画笔状态、当前帧笔触列表与选中笔触。
+    void setRotoActive(bool active);
+    void setRotoState(const QJsonArray &strokes, int frame,
+                      const QString &selectedId);
+    void setRotoSelectedStroke(const QString &id);
+    // 笔触显隐 + 预览出图后自动变淡（选中笔保持高亮）。
+    void setRotoDisplay(bool strokesVisible, bool previewReady);
+    void setPolygonShape(const QPolygon &points, bool closed);
+    void deleteSelectedPolygonPoint();
+    int closePolygonShape();  // 0 点不够 / 1 已闭合 / 2 本来就闭合
+    void deleteAllPolygonPoints();
+    int selectAllPolygonPoints();
+    int reducePolygonPoints();
+    bool togglePolygonControls();
+    bool togglePolygonShapeBox();
 signals:
     void viewChanged(int index);
     void maskTintChanged();
@@ -127,6 +146,12 @@ signals:
     void marqueeSelected(const QRect &rect);
     // 取色笔点到的原片颜色 + 原图坐标。
     void eyedropperPicked(const QColor &color, const QPoint &pos);
+    void polygonShapeChanged(const QPolygon &points, bool closed);
+    void polygonPointDeleteRequested(int index);
+    // Roto 画笔松开一笔（frame 是素材本地帧号，points 是原图像素坐标）。
+    void rotoStrokeFinished(int frame, const QString &kind, int radius,
+                            const QJsonArray &points);
+    void rotoBrushRadiusChanged(int radius);
 
 protected:
     void resizeEvent(QResizeEvent *event) override;
@@ -142,14 +167,14 @@ protected:
 
 private:
     void updateZoomLabel();
-    // 悬浮条位置：贴在画布右边缘内侧（留 12dp），竖向居中偏上
+    // 悬浮条位置：贴在画布左边缘内侧（留 5dp），竖向居中偏上
     // （中点往上提 32dp）；条比画布高时顶到 12dp 处，不出界。
     void positionToolBar();
     // 通道过滤：只改显示用的那份图，原图存在 m_sourceOrig / m_resultOrig。
     QPixmap applyChannel(const QPixmap &pix) const;
     class Canvas;
     Canvas *m_canvas = nullptr;
-    MatteBoxToolBar *m_toolBar = nullptr;  // 竖工具栏：悬浮在画布画面右侧，默认隐藏
+    MatteBoxToolBar *m_toolBar = nullptr;  // 竖工具栏：悬浮在画布画面左侧，默认隐藏
     SegmentedControl *m_modeSeg = nullptr;  // 模式切换条：页里代码切模式
                                             // （如粗选页设单窗口）时也要同步它
     SegmentedControl *m_viewSeg = nullptr;  // 预览切换条（顶栏中间）

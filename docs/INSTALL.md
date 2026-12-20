@@ -62,6 +62,24 @@ runtime/            其他所有东西
 9. **ffmpeg**：导入解帧、导出、MP4 预览都要。Windows 版优先用
    `imageio-ffmpeg` 自带的 ffmpeg.exe；没有就找系统 PATH 里的 ffmpeg。
 
+### 本机预览（Windows，不打包，开发调试用）
+
+改代码时不用打包，编完直接看：
+
+1. 编译：`dev\tools\build_windows.cmd --sdk-qt --target MatteBox --target FrameLauncher`
+2. 改 `dev\tools\preview_status.py` 顶部的 `LATEST_BUILD`（编译时间）和
+   `LATEST_CHANGE`（这次改了什么）；
+3. 双击 `code\run_mattebox_preview.cmd`。
+
+脚本只启动 `build/sdk/MatteBox.exe`（唯一算“最新版”的预览程序），启动前打印
+程序位置、本次改动、编译时间，并核对源码有没有比 exe 新：改了没编译就报警并给出
+编译命令，避免对着旧界面看效果。
+
+`run_mattebox_preview.cmd` 保持纯 ASCII（cmd.exe 解析 UTF-8 批处理会把中文读串行），
+所有中文提示由 `dev\tools\preview_status.py` 打到控制台。
+`build\` 下其他目录（`sdk-font-size\`、`sdk_tracking\`、`sdk-amate-*\`）是历史隔离
+构建，不是最新版。
+
 ## Python 环境（两个版本一样）
 
 ```bat

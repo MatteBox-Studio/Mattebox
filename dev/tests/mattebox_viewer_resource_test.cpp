@@ -20,6 +20,7 @@
 #include <QTemporaryDir>
 #include <QMimeData>
 #include <QDropEvent>
+#include <QMouseEvent>
 #include <QDragEnterEvent>
 #include <QLineEdit>
 #include <QSlider>
@@ -43,11 +44,30 @@ private slots:
         auto *screen = workspace.findChild<QWidget *>("compareCanvas");
         auto *graph = workspace.findChild<NodeCanvas *>();
         auto *button = workspace.findChild<QAbstractButton *>("node-add-refine");
-        QVERIFY(tools && controls && screen && graph && button);
+        auto *frame = workspace.findChild<QAbstractButton *>("node-frame");
+        auto *settings = workspace.findChild<QAbstractButton *>("node-view-settings");
+        QVERIFY(tools && controls && screen && graph && button && frame && settings);
+        QVERIFY(tools->isAncestorOf(button) && tools->isAncestorOf(frame)
+                && tools->isAncestorOf(settings));
         auto top = [&](QWidget *w) { return w->mapTo(&workspace, QPoint()).y(); };
-        QVERIFY(top(tools)+tools->height() <= top(screen));
         QVERIFY(top(screen)+screen->height() <= top(controls));
         QVERIFY(top(controls)+controls->height() < top(graph));
+        // 节点工具和画框、视图设置同一行、排在它们右边，顺序不变。
+        const auto row = [&](QWidget *w) {
+            return w->mapTo(&workspace, w->rect().center());
+        };
+        const QStringList order{"node-frame", "node-view-settings", "node-add-",
+            "node-add-loader", "node-add-select", "node-add-matte",
+            "node-add-refine", "node-add-merge", "node-add-ocioColorSpace",
+            "node-add-export"};
+        int prevX = -1;
+        for (const QString &name : order) {
+            auto *w = workspace.findChild<QAbstractButton *>(name);
+            QVERIFY2(w && tools->isAncestorOf(w), qPrintable(name));
+            QCOMPARE(row(w).y(), row(frame).y());
+            QVERIFY2(row(w).x() > prevX, qPrintable(name));
+            prevX = row(w).x();
+        }
         workspace.setFullscreen(true);
         QVERIFY(!tools->isVisible() && !graph->isVisible() && controls->isVisible());
         workspace.setFullscreen(false);
@@ -58,6 +78,195 @@ private slots:
         const int count = workspace.model()->nodes().size();
         QTest::mouseClick(button, Qt::LeftButton);
         QVERIFY(graph->isPlacing() || workspace.model()->nodes().size() == count+1);
+    }
+    void polygonToolbarActions() {
+        using namespace mattebox::nodes;
+        using Viewer = PageShared::CompareViewer;
+        MatteboxBridgeClient bridge(qEnvironmentVariable("MATTEBOX_TEST_RUNTIME"),
+                                    qEnvironmentVariable("MATTEBOX_PYTHON_EXE"));
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        NodeWorkspace workspace(&bridge);
+        workspace.setProjectBaseDir(tmp.path());
+        workspace.resize(1640, 960);
+        workspace.show();
+        QApplication::processEvents();
+        auto *model = workspace.model();
+        const auto first = model->addNode("polygon", {200, 250});
+        const auto second = model->addNode("polygon", {420, 250});
+        const QJsonArray original{QJsonArray{10, 10}, QJsonArray{70, 10},
+                                  QJsonArray{10, 70}};
+        model->setParam(second, "points", original);
+        workspace.selectNode(first);
+        QApplication::processEvents();
+        auto *viewer = workspace.findChild<Viewer *>();
+        QVERIFY(viewer);
+        auto *canvas = viewer->findChild<QWidget *>("compareCanvas");
+        QVERIFY(canvas);
+        QSignalSpy shape(viewer, &Viewer::polygonShapeChanged);
+        QSignalSpy status(&workspace, &NodeWorkspace::statusMessage);
+        const auto stored = [&] { return model->node(first)->params.value("points").toArray(); };
+        // 工具条重建时旧按钮会先 hide 再 deleteLater，findChild 可能先命中
+        // 隐藏的旧按钮；这里只点真正可见的那个。
+        const auto button = [&](const QString &name) -> QAbstractButton * {
+            for (auto *candidate : viewer->findChildren<QAbstractButton *>(
+                     "viewer-tool-polygon-" + name))
+                if (candidate->isVisible()) return candidate;
+            return nullptr;
+        };
+        const auto clickTool = [&](const QString &name) {
+            auto *b = button(name);
+            QVERIFY2(b, qPrintable("找不到可见的多边形工具按钮：" + name));
+            QTest::mouseClick(b, Qt::LeftButton);
+            QApplication::processEvents();
+        };
+        const auto lastStatus = [&] { return status.last().at(0).toString(); };
+        QVERIFY(button("click") && button("draw") && button("edit")
+                && button("modify") && button("select") && button("done")
+                && button("close") && button("select-all") && button("box")
+                && button("controls") && button("reduce") && button("delete")
+                && button("delete-all"));
+        QVERIFY(!button("open"));  // 没有“打开已闭合形状”这个假状态
+
+        const QSize image(model->node(first)->params.value("width_px").toInt(),
+                          model->node(first)->params.value("height_px").toInt());
+        const QSize fitted = image.scaled(canvas->size(), Qt::KeepAspectRatio);
+        const QRect area(QPoint((canvas->width() - fitted.width()) / 2,
+                                (canvas->height() - fitted.height()) / 2), fitted);
+        const auto at = [&](int x, int y) {
+            return area.topLeft() + QPoint(x * area.width() / image.width(),
+                                           y * area.height() / image.height());
+        };
+        const auto click = [&](const QPoint &pos) {
+            QTest::mouseClick(canvas, Qt::LeftButton, Qt::NoModifier, pos);
+            QApplication::processEvents();
+        };
+        const auto closedNow = [&] {
+            return !shape.isEmpty() && shape.last().at(1).toBool();
+        };
+
+        click(at(400, 300));
+        click(at(1500, 300));
+        click(at(1500, 800));
+        click(at(400, 800));
+        QCOMPARE(stored().size(), 4);
+        QVERIFY(!closedNow());
+        click(at(405, 305));  // 点回首点附近闭合
+        QVERIFY(closedNow());
+
+        // 选择顶点 → 选中一个点 → Delete 直接删掉选中点（不再只有“插入并修改”能用）。
+        clickTool("select");
+        click(at(400, 300));
+        QTest::keyClick(canvas, Qt::Key_Delete);
+        QApplication::processEvents();
+        QCOMPARE(stored().size(), 3);
+        clickTool("select-all");
+        QVERIFY(shape.count() > 0);
+        QCOMPARE(stored().size(), 3);
+
+        // 形状框：没选点时自动框住全部点；切到“只修改”后拖框内整体移动。
+        clickTool("box");
+        QVERIFY(lastStatus().contains(QStringLiteral("形状框已显示")));
+        clickTool("modify");
+        QPolygon before;
+        for (const QJsonValue &v : stored()) {
+            const QJsonArray pair = v.toArray();
+            before << QPoint(pair.at(0).toInt(), pair.at(1).toInt());
+        }
+        QPoint center;
+        for (const QPoint &p : before)
+            center += at(p.x(), p.y());
+        center /= before.size();
+        const QPoint target = center + QPoint(40, 30);
+        QTest::mousePress(canvas, Qt::LeftButton, Qt::NoModifier, center);
+        QMouseEvent move(QEvent::MouseMove, QPointF(target), Qt::NoButton,
+                         Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(canvas, &move);
+        QTest::mouseRelease(canvas, Qt::LeftButton, Qt::NoModifier, target);
+        QApplication::processEvents();
+        QPolygon after;
+        for (const QJsonValue &v : stored()) {
+            const QJsonArray pair = v.toArray();
+            after << QPoint(pair.at(0).toInt(), pair.at(1).toInt());
+        }
+        QCOMPARE(after.size(), before.size());
+        const QPoint delta = after.first() - before.first();
+        QVERIFY(delta.x() > 20 && delta.y() > 10);
+        for (int i = 0; i < before.size(); ++i)
+            QVERIFY((after[i] - before[i] - delta).manhattanLength() <= 2);
+
+        clickTool("controls");
+        QVERIFY(lastStatus().contains(QStringLiteral("隐藏")));
+        clickTool("controls");
+        QVERIFY(lastStatus().contains(QStringLiteral("显示")));
+
+        // 减少控制点：矩形每条边中间多塞几个共线点，减点后只剩 4 个角。
+        const QJsonArray dense{QJsonArray{100, 100}, QJsonArray{300, 100},
+                               QJsonArray{600, 100}, QJsonArray{900, 100},
+                               QJsonArray{1100, 100}, QJsonArray{1100, 800},
+                               QJsonArray{600, 800}, QJsonArray{100, 800}};
+        model->setParam(first, "points", dense);
+        workspace.selectNode(second);
+        workspace.selectNode(first);
+        QApplication::processEvents();
+        clickTool("reduce");
+        QCOMPARE(stored().size(), 4);
+        QVERIFY(lastStatus().contains(QStringLiteral("已减少到 4")));
+
+        // 删除全部点后，闭合按钮要明确说缺什么，不能静默无反应。
+        clickTool("delete-all");
+        QCOMPARE(stored().size(), 0);
+        clickTool("close");
+        QVERIFY(status.last().at(1).toBool());
+        QVERIFY(lastStatus().contains(QStringLiteral("至少 3 个顶点")));
+
+        // 切到另一个多边形不能把它的顶点改掉。
+        workspace.selectNode(second);
+        QApplication::processEvents();
+        QCOMPARE(model->node(second)->params.value("points").toArray(), original);
+    }
+    void polygonViewerTools() {
+        PageShared::CompareViewer viewer;
+        viewer.resize(960, 720);
+        viewer.setImageSize(QSize(100, 100));
+        viewer.setToolMode(PageShared::CompareViewer::ToolPolygonClick);
+        viewer.show();
+        QApplication::processEvents();
+        QVERIFY(viewer.isVisible());
+        auto *canvas = viewer.findChild<QWidget *>("compareCanvas");
+        QVERIFY(canvas);
+        QSignalSpy changed(&viewer, &PageShared::CompareViewer::polygonShapeChanged);
+        const int side = qMin(canvas->width(), canvas->height());
+        const QPoint origin((canvas->width() - side) / 2,
+                            (canvas->height() - side) / 2);
+        const auto at = [&](int x, int y) {
+            return origin + QPoint(x * side / 100, y * side / 100);
+        };
+        QTest::mouseClick(canvas, Qt::LeftButton, Qt::NoModifier, at(20, 20));
+        QTest::mouseClick(canvas, Qt::LeftButton, Qt::NoModifier, at(80, 20));
+        QTest::mouseClick(canvas, Qt::LeftButton, Qt::NoModifier, at(80, 80));
+        QCOMPARE(changed.size(), 3);
+        QCOMPARE(changed.last().at(0).value<QPolygon>().size(), 3);
+        QVERIFY(!changed.last().at(1).toBool());
+        QTest::mouseClick(canvas, Qt::LeftButton, Qt::NoModifier, at(21, 21));
+        QVERIFY(changed.last().at(1).toBool());
+
+        viewer.setToolMode(PageShared::CompareViewer::ToolPolygonEdit);
+        const QPoint first = at(20, 20);
+        QTest::mouseClick(canvas, Qt::LeftButton, Qt::NoModifier, first);
+        QTest::mousePress(canvas, Qt::LeftButton, Qt::NoModifier, first);
+        QMouseEvent move(QEvent::MouseMove, QPointF(at(15, 25)),
+                         Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(canvas, &move);
+        QTest::mouseRelease(canvas, Qt::LeftButton, Qt::NoModifier, at(15, 25));
+        QCOMPARE(changed.last().at(0).value<QPolygon>().first(), QPoint(15, 25));
+
+        const int beforeInsert = changed.last().at(0).value<QPolygon>().size();
+        QTest::mouseClick(canvas, Qt::LeftButton, Qt::NoModifier, at(50, 22));
+        QCOMPARE(changed.last().at(0).value<QPolygon>().size(), beforeInsert + 1);
+        QTest::mouseClick(canvas, Qt::LeftButton, Qt::NoModifier, at(50, 22));
+        viewer.deleteSelectedPolygonPoint();
+        QCOMPARE(changed.last().at(0).value<QPolygon>().size(), beforeInsert);
     }
     void replaceMaterialClearsSelection() {
         using namespace mattebox::nodes;

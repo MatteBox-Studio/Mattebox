@@ -9,14 +9,14 @@
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import subprocess
 
 from common import (
-    BridgeError, _as_bool, _as_float, _as_int, _check_sequence_contiguous,
-    _check_str, _expand_pattern, log, require_model, require_module,
+    BridgeError, _as_bool, _as_float, _as_int,
+    _check_str, _expand_pattern, log, require_model, require_model_for_node,
+    require_module, route_window,
 )
 from process_tools import _remove_quiet
 from task_control import (
@@ -24,6 +24,9 @@ from task_control import (
 )
 import sam2_live
 import selection_tracking
+from matte_input import (
+    _matte_input_valid, _probe_video_frames, _synth_matte_input_video,
+)
 
 
 def _ignored_params_warning(params, specs):
@@ -417,185 +420,15 @@ def do_sam2_preview(params):
     }
 
 
-def _matte_input_valid(tmp, expected_frames):
-    """临时视频能不能用：ffprobe 数出来的帧数必须和帧文件夹里一样。
-    只比 mtime 不够——上次拼到一半被停掉/被杀掉会留半截文件，
-    mtime 比帧还新，以前会直接复用它，抠出来是坏片还不报错。
-    读不出帧数就当不能用，重拼一段（慢几秒，好过出坏片）。"""
-    try:
-        proc = _run_interruptible(
-            ["ffprobe", "-v", "error", "-select_streams", "v:0",
-             "-show_entries", "stream=nb_frames", "-of", "csv=p=0", tmp],
-            timeout=30, label="拼临时视频")
-        if proc.returncode != 0:
-            return False
-        return int(proc.stdout.strip()) == expected_frames
-    except BridgeError as e:
-        if e.code == "TASK_STOPPED":
-            raise
-        return False
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return False
-
-
-def _synth_matte_input_video(frame_dir, video, fps):
-    """导入截了范围时（R13-2），抠像不能直接喂原片视频：MatAnyone2
-    要的是视频 + 视频第一帧的 mask，而 mask 是截取段第一帧的——
-    直接喂原片，mask 对的是原片第 N 帧，抠出来全程错位还不报错。
-    这里用解出来的帧拼一段临时视频（CRF 16，接近无损）喂给抠像，
-    帧号和 mask 就对上了。帧没变过就不重拼（按最新帧的 mtime 判断，
-    再加 ffprobe 帧数校验——半截文件 mtime 也比帧新，不能只信 mtime）。
-    拼失败/被停掉时把半截临时视频删掉，别留给下次复用。
-    """
-    import glob
-    stem = os.path.splitext(os.path.basename(video or "clip"))[0]
-    try:
-        _fps_key = float(fps) if fps else 25.0
-    except (TypeError, ValueError, OverflowError):
-        _fps_key = 25.0
-    if _fps_key <= 0 or _fps_key != _fps_key \
-            or abs(_fps_key) == float("inf"):
-        _fps_key = 25.0
-    # 临时名带唯一后缀（帧目录+帧率的哈希）：以前固定叫
-    # <视频名>_matte_input.mp4，会覆盖用户同名文件；复用也不看
-    # fps，改了帧率还拿旧视频。哈希名两者都避开、复用键带 fps。
-    _digest = hashlib.sha1(
-        ("%s|%s" % (os.path.realpath(frame_dir), _fps_key))
-        .encode("utf-8")).hexdigest()[:12]
-    tmp = os.path.join(os.path.dirname(frame_dir) or ".",
-                       "%s_matte_input_%s.mp4" % (stem, _digest))
-    # R20：别用裸 glob 读 frame_*.png——混进 frame_0005_backup.png
-    # 也会被数成一帧，ffprobe 校验的帧数就对不上，每次都重拼。
-    # 走 _expand_pattern，只认纯数字帧号。
-    frames = _expand_pattern(os.path.join(frame_dir, "frame_%04d.png"))
-    if not frames:
-        raise BridgeError(
-            "NO_FRAME_DIR",
-            "帧文件夹里一帧都没有：先在导入页重新导入一次视频。")
-    # 中间缺号时 ffmpeg 按 pattern 读到缺口就停，临时视频悄悄
-    # 少尾巴帧、抠像全程错位还不报错。先查连续（第2轮）。
-    _check_sequence_contiguous(
-        frames, "帧文件夹", os.path.join(frame_dir, "frame_%04d.png"))
-    try:
-        fps_f = float(fps) if fps else 25.0
-    except (TypeError, ValueError, OverflowError):
-        fps_f = 25.0
-    if fps_f <= 0 or fps_f != fps_f or abs(fps_f) == float("inf"):
-        fps_f = 25.0
-    try:
-        newest = max(os.path.getmtime(f) for f in frames)
-    except OSError:
-        # 另一个 MatteBox 正在重导同一段视频、帧文件夹被改写：
-        # 当旧的，复用已有的临时视频（和旧 mask 是一套的），别去读
-        # 一半新一半旧的帧。
-        newest = 0
-    if os.path.isfile(tmp) and os.path.getmtime(tmp) >= newest:
-        if _matte_input_valid(tmp, len(frames)):
-            log("抠像输入是截取段：复用临时视频 %s" % tmp)
-            return tmp
-        log("抠像输入是截取段：旧临时视频帧数对不上，重拼一段 %s" % tmp)
-    pattern = os.path.join(frame_dir, "frame_%04d.png")
-    ffmpeg_err = ""
-    try:
-        # R14-3：yuv420p 要求宽高都是偶数，1919x1079 这种奇数边
-        # 会直接报错；改 yuv444p（无色度抽样，奇数边也能编，画质
-        # 还更好），反正是临时文件，大一点没关系。
-        _check_stop("拼临时视频")
-        proc = _run_interruptible(
-            ["ffmpeg", "-y", "-v", "error", "-framerate", str(fps_f),
-             # A-S1：image2 输入默认从 frame_0001.png 开始读，
-             # frame_0000.png 会被漏掉，拼出来的临时视频少第一帧。
-             "-start_number", "0",
-             "-i", pattern, "-c:v", "libx264", "-crf", "16",
-             "-pix_fmt", "yuv444p", tmp],
-            timeout=600, label="拼临时视频")
-        if proc.returncode == 0 and os.path.isfile(tmp):
-            if not _matte_input_valid(tmp, len(frames)):
-                _remove_quiet(tmp)
-                raise BridgeError(
-                    "VIDEO_EXTRACT_FAILED",
-                    "拼出的临时视频帧数和帧文件夹对不上（帧文件夹 "
-                    "%d 帧），抠像会错位，已删掉临时视频。"
-                    "重新导入一次素材再抠。" % len(frames))
-            log("抠像输入是截取段：已用解出的帧拼临时视频 %s" % tmp)
-            return tmp
-        ffmpeg_err = (proc.stderr or "").strip()[-500:]
-    except BridgeError:
-        # 停止要原样抛上去，别被下面当成“没 ffmpeg”走 OpenCV 兜底
-        # 继续拼——用户都点了停止了，兜底也是白拼。
-        # 半截临时视频要删掉：不删的话它 mtime 比帧新，下次会被复用。
-        _remove_quiet(tmp)
-        raise
-    except FileNotFoundError:
-        ffmpeg_err = "没找到 ffmpeg"
-    # 没有 ffmpeg：OpenCV 兜底写一段 mp4v 编码的临时视频。
-    # 兜底里任何一步失败，半截临时视频也要删掉，原因同上。
-    try:
-        import cv2
-        first = cv2.imread(frames[0])
-        if first is None:
-            raise BridgeError("VIDEO_EXTRACT_FAILED",
-                              "读不出第一帧，没法拼临时视频。")
-        h, w = first.shape[:2]
-        vw = cv2.VideoWriter(tmp, cv2.VideoWriter_fourcc(*"mp4v"),
-                             fps_f, (w, h))
-        if not vw.isOpened():
-            raise BridgeError("VIDEO_EXTRACT_FAILED",
-                              "写不出临时视频：%s" % tmp)
-        for i, f in enumerate(frames):
-            _check_stop("拼临时视频")
-            img = cv2.imread(f)
-            if img is None:
-                # 读不出的帧不能悄悄跳过——少一帧后面全错位一帧，
-                # 还不如直接报错让用户重导。
-                vw.release()
-                raise BridgeError(
-                    "VIDEO_EXTRACT_FAILED",
-                    "第 %d 帧读不出来，没法拼临时视频：%s\n"
-                    "先在导入页重新导入一次。" % (i, f))
-            vw.write(img)
-        vw.release()
-        log("抠像输入是截取段：ffmpeg 不在，用 OpenCV 拼了临时视频 %s" % tmp)
-        return tmp
-    except BridgeError:
-        # 兜底里读帧失败/被停掉：半截临时视频删掉，别留给下次复用。
-        _remove_quiet(tmp)
-        raise
-    except ImportError:
-        _remove_quiet(tmp)
-        raise BridgeError(
-            "NO_EXTRACT_TOOL",
-            "导入截了范围，抠像要先拼一段临时视频，但没有 ffmpeg 也没有 "
-            "OpenCV。%s\n要么装 ffmpeg，要么回导入页选整段再跟踪。"
-            % ffmpeg_err)
-
-
-def _probe_video_frames(video):
-    """ffprobe 数视频帧数（nb_frames 元数据）；数不出来回 None。"""
-    if not video or not os.path.isfile(video):
-        return None
-    try:
-        proc = _run_interruptible(
-            ["ffprobe", "-v", "error", "-select_streams", "v:0",
-             "-show_entries", "stream=nb_frames", "-of", "csv=p=0",
-             video], timeout=60, label="抠像")
-        value = int((proc.stdout or "").strip())
-        return value if value > 0 else None
-    except Exception:
-        return None
-
-
 def do_matanyone2_matte(params):
     model_id = params.get("model", "matanyone2")
     if not isinstance(model_id, str):
         raise BridgeError("MODEL_UNKNOWN", "不认识这个模型：%r" % (model_id,))
     if model_id.startswith("rvm_"):
-        # RVM 还没接通：桥在这里直接拦下来，别等进了 runner 才报，
-        # 也别让界面以为点了就能跑。
         raise BridgeError(
-            "RVM_NOT_IMPLEMENTED",
-            "RVM 还是 Phase 2，还没接通：先用 MatAnyone2，RVM 的视频读/写"
-            "还没接好。模型可以先下载着，等 Phase 2。")
+            "MODEL_UNSUPPORTED",
+            "RVM 在自动抠像节点里选（RVM MobileNetV3，只连素材就能跑），"
+            "抠像节点选 MatAnyone / SAM2Matting / mam2近似。")
     # 参数校验放 require_model 前面：参数错了先报参数错。
     _as_int(params, "warmup", 10, 0, 60, "预热帧数")
     _as_int(params, "erode", 10, 0, 64, "腐蚀")
@@ -623,16 +456,91 @@ def do_matanyone2_matte(params):
         raise BridgeError("PARAM_INVALID",
                           "帧范围不对：结束帧 %d 比起始帧 %d 还小。"
                           % (end_frame, start_frame))
+    if model_id in ("matanyone_e", "sam2matting_tiny",
+                    "sam2matting_base_plus", "sam2matting_sam3",
+                    "mam2_approx"):
+        # 2026-12-18 新视频抠像模型走 modelzoo；素材帧从 image_pattern
+        # 或 frame_dir 切时间线范围，首帧蒙版没连时自动生成。
+        from model_nodes import run_modelzoo
+        require_model_for_node(
+            model_id, "matanyone2",
+            "抠像节点只能选 MatAnyone / SAM2Matting / mam2近似。")
+        image_pattern = params.get("image_pattern", "") or ""
+        if image_pattern:
+            image_files = _expand_pattern(image_pattern)
+            if image_files:
+                _s, _e = route_window(params, image_files, "image", "素材序列")
+                image_files = image_files[_s:_e + 1]
+        else:
+            frame_dir = params.get("frame_dir", "") or ""
+            all_files = _expand_pattern(
+                os.path.join(frame_dir, "frame_%04d.png")) if frame_dir else []
+            image_files = all_files[start_frame:(end_frame + 1)
+                                    if end_frame >= 0 else None]
+        mask_path = params.get("mask", "") or ""
+        mask_files = [mask_path] if mask_path and os.path.isfile(mask_path) else []
+        return run_modelzoo(params, model_id, image_files, mask_files, [],
+                            params.get("out_dir", ""))
+    # MatAnyone 1/2 也支持没连蒙版：自动生成首帧蒙版再走原路。
+    if not (params.get("mask") and os.path.isfile(params.get("mask"))):
+        from model_nodes import _auto_first_mask
+        frame_dir = params.get("frame_dir", "") or ""
+        all_files = _expand_pattern(
+            os.path.join(frame_dir, "frame_%04d.png")) if frame_dir else []
+        first = None
+        if params.get("image_pattern"):
+            files = _expand_pattern(params["image_pattern"])
+            if files:
+                _s, _e = route_window(params, files, "image", "素材序列")
+                first = files[_s]
+        elif all_files and start_frame < len(all_files):
+            first = all_files[start_frame]
+        if first:
+            params = dict(params)
+            params["mask"] = _auto_first_mask(
+                first, params.get("out_dir", "") or ".")
+            params["_auto_mask_warning"] = (
+                "没连粗蒙版，已用 BiRefNet 自动生成首帧蒙版；"
+                "主体选得不对时把粗选蒙版口接上再跑。")
     require_module("matanyone2")
+    require_model_for_node(
+        model_id, "matanyone2",
+        "抠像节点只能选 MatAnyone 1/2/E、SAM2Matting、mam2近似；"
+        "CorridorKey 用 CorridorKey 抠像节点，ViTMatte 用精修节点。")
     model, path = require_model(model_id)
     # R13-2：导入截了范围（start_frame>0 或 end_frame>=0）时，抠像
     # 不能直接喂原片视频——mask 是截取段第一帧的，原片第一帧是另一帧。
     # 用解出的帧拼临时视频喂抠像；整段导入时仍用原片，不多一次转码。
     video = params.get("video", "")
     frame_dir = params.get("frame_dir", "")
+    if not video and params.get("image_pattern"):
+        # 节点图里素材是任意命名的帧序列（fat_mis%04d.png 这类），
+        # 没有原片视频：把这段帧硬链接成 frame_%04d.png 再拼临时
+        # 视频喂 MatAnyone，不然报"输入视频找不到"。
+        _files = _expand_pattern(params["image_pattern"])
+        if _files:
+            _s, _e = route_window(params, _files, "image", "素材序列")
+            _seg = _files[_s:_e + 1]
+            _tmp_frames = os.path.join(
+                params.get("out_dir", "") or ".", "_matte_frames")
+            os.makedirs(_tmp_frames, exist_ok=True)
+            for _i, _f in enumerate(_seg):
+                _dst = os.path.join(_tmp_frames, "frame_%04d.png" % _i)
+                try:
+                    if os.path.exists(_dst):
+                        os.remove(_dst)
+                    os.link(_f, _dst)
+                except OSError:
+                    import shutil
+                    shutil.copyfile(_f, _dst)
+            frame_dir = _tmp_frames
+            video = _synth_matte_input_video(
+                frame_dir, "", params.get("fps") or 25, 0, -1)
+            start_frame, end_frame = 0, -1
     if frame_dir and os.path.isdir(frame_dir) and (start_frame > 0 or end_frame >= 0):
         video = _synth_matte_input_video(frame_dir, video,
-                                         params.get("fps") or 25)
+                                         params.get("fps") or 25,
+                                         start_frame, end_frame)
     # 尺寸守门（B6 的后备）：mask 和视频第一帧尺寸必须一致，
     # 否则 MatAnyone2 轻则报错、重则错位出坏片。代理 mask 已在
     # sam2Track 里放大回原片尺寸，这里再拦一道，别让错配溜过去。
@@ -702,6 +610,8 @@ def do_matanyone2_matte(params):
         ("long_term_memory", True, "长期记忆"),
         ("anchor_every_n_frames", 48, "锚点间隔"),
         ("deflicker_radius", 1, "去闪烁半径")])
+    if params.get("_auto_mask_warning"):
+        _warn = (_warn + " " + params["_auto_mask_warning"]).strip()
     if _warn:
         result["warning"] = (result.get("warning", "") + " " + _warn).strip()
     return result
@@ -773,7 +683,9 @@ def _check_mask_video_size(video, mask):
 
 
 def do_vitmatte_refine(params):
-    model_id = params.get("model", "vitmatte_base")
+    model_id = params.get("model", "vitmatte_base_hf")
+    if not isinstance(model_id, str):
+        raise BridgeError("MODEL_UNKNOWN", "不认识这个模型：%r" % (model_id,))
     # 参数校验放 require_model 前面：参数错了先报参数错。
     _as_float(params, "threshold", 0.5, 0.0, 1.0, "trimap 阈值")
     _as_int(params, "core_erode", 10, 0, 64, "核心腐蚀")
@@ -789,13 +701,84 @@ def do_vitmatte_refine(params):
             _check_str(params.get(_k), _label)
     if params.get("despill") is not None:
         _as_bool(params, "despill", False, "去溢色开关")
+    require_model_for_node(
+        model_id, "vitmatte",
+        "精修节点只能选 vitmatte 模块里的精修模型（ViTMatte / MEMatte / "
+        "BiRefNet 系 / PixelMatte / SDMatte）。")
+    if model_id in ("pixelmatte_prx7b", "sdmatte", "sdmatte_plus"):
+        # 单关键帧精修走 modelzoo，alpha 写到 out 指定位置再回包。
+        from model_nodes import run_modelzoo
+        image = params.get("image", "") or ""
+        mask = params.get("mask", "") or ""
+        out = params.get("out", "") or ""
+        if not image or not os.path.isfile(image):
+            raise BridgeError("FILE_NOT_FOUND",
+                              "关键帧图片找不到：%s" % (image or "（没给）"))
+        if not out:
+            raise BridgeError("PARAM_INVALID", "没给精修输出路径（out）。")
+        tmp_dir = os.path.join(os.path.dirname(out) or ".",
+                               "_modelzoo_refine")
+        result = run_modelzoo(
+            params, model_id, [image],
+            [mask] if mask and os.path.isfile(mask) else [], [], tmp_dir)
+        alpha_files = result.get("alpha") or []
+        if not alpha_files or not os.path.isfile(alpha_files[0]):
+            raise BridgeError("RUNNER_BAD_OUTPUT",
+                              "精修模型没产出 alpha。")
+        os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+        import shutil
+        shutil.copyfile(alpha_files[0], out)
+        return {"ok": True, "alpha": out,
+                "warning": result.get("warning", "")}
     require_module("vitmatte")
     model, path = require_model(model_id)
+    if not (params.get("mask") and os.path.isfile(params.get("mask"))):
+        # 没连粗蒙版：BiRefNet 系整图软 alpha 直出（全灰 trimap 不约束），
+        # ViTMatte/MEMatte 全灰 trimap（整图未知带）。造一张全灰 mask
+        # 文件喂原 runner，threshold=0.5 时灰 128 不算前景会全黑，
+        # 所以直接写 trimap 口径：mask 全 255 + core_erode 大到核心为空
+        # 不可靠；改走 modelzoo BiRefNet 自动路或全灰 trimap 专用参数。
+        if model.get("family") == "birefnet":
+            from model_nodes import run_modelzoo
+            image = params.get("image", "") or ""
+            out = params.get("out", "") or ""
+            if not image or not os.path.isfile(image):
+                raise BridgeError("FILE_NOT_FOUND",
+                                  "关键帧图片找不到：%s" % (image or "（没给）"))
+            if not out:
+                raise BridgeError("PARAM_INVALID", "没给精修输出路径（out）。")
+            tmp_dir = os.path.join(os.path.dirname(out) or ".",
+                                   "_modelzoo_refine")
+            auto_id = {"birefnet_hf": "auto_birefnet",
+                       "birefnet_hr_matting": "auto_birefnet_hr",
+                       "lucida": "auto_lucida"}.get(model_id, model_id)
+            result = run_modelzoo(params, auto_id, [image], [], [], tmp_dir)
+            alpha_files = result.get("alpha") or []
+            if not alpha_files or not os.path.isfile(alpha_files[0]):
+                raise BridgeError("RUNNER_BAD_OUTPUT", "精修模型没产出 alpha。")
+            os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+            import shutil
+            shutil.copyfile(alpha_files[0], out)
+            return {"ok": True, "alpha": out,
+                    "warning": "没连粗蒙版，BiRefNet 整图软 alpha 直出（未约束）。"}
+        # ViTMatte/MEMatte 无蒙版：全灰 trimap 由 runner 特殊参数实现
+        params = dict(params)
+        params["mask"] = ""
+        params["_all_grey_trimap"] = True
     _set_partial(out_dir=params.get("out_dir", ""))
     payload = dict(params)
     payload["model_path"] = path
-    return run_runner("vitmatte", payload, expected_frames=1,
-                      expected_size=_image_size(params.get("image", "")))
+    # runner 按 model_id/family 选加载路径和报错文案（目录型 ViTMatte /
+    # MEMatte / BiRefNet 系）；model_path 是目录时也能据此区分架构。
+    payload["model_id"] = model_id
+    payload["model_family"] = model.get("family", "")
+    result = run_runner("vitmatte", payload, expected_frames=1,
+                        expected_size=_image_size(params.get("image", "")))
+    if params.get("_all_grey_trimap"):
+        result["warning"] = (result.get("warning", "") +
+                             " 没连粗蒙版，整图未知带精修，质量不如有"
+                             "粗蒙版约束；连上粗选蒙版再跑更准。").strip()
+    return result
 
 
 def do_corridorkey_matte(params):
@@ -849,18 +832,25 @@ def do_corridorkey_matte(params):
         raise BridgeError("PARAM_INVALID",
                           "帧范围不对：结束帧 %d 比起始帧 %d 还小。"
                           % (end_frame, start_frame))
+    require_model_for_node(
+        model_id, "corridorkey",
+        "CorridorKey 节点只能选 1.0 绿幕/蓝幕或 2.0。")
+    if model_id == "corridorkey_v2":
+        # 2.0 走 modelzoo 官方推理包，hint 可选（没连也能跑）。
+        from model_nodes import run_modelzoo
+        image_pattern = params.get("image_pattern", "") or ""
+        mask_pattern = params.get("mask_pattern", "") or ""
+        image_files = _expand_pattern(image_pattern) if image_pattern else []
+        if image_files:
+            _s, _e = route_window(params, image_files, "image", "素材序列")
+            image_files = image_files[_s:_e + 1]
+        mask_files = _expand_pattern(mask_pattern) if mask_pattern else []
+        if mask_files and len(mask_files) not in (1, len(image_files)):
+            _s, _e = route_window(params, mask_files, "mask", "粗蒙版序列")
+            mask_files = mask_files[_s:_e + 1]
+        return run_modelzoo(params, model_id, image_files, mask_files, [],
+                            params.get("out_dir", ""))
     require_module("corridorkey")
-    # 模块归属校验：下拉只列 corridorkey 的绿/蓝两行，但工程文件/
-    # 调用方可能塞别的模型 id 进来——塞错就讲清楚，别拿 MatAnyone2
-    # 的权重喂 CorridorKey runner 炸英文错。
-    from common import by_id as _by_id
-    _known = _by_id(model_id)
-    if _known is not None and _known["module"] != "corridorkey":
-        raise BridgeError(
-            "MODEL_UNSUPPORTED",
-            "模型 %s 不是 CorridorKey 的模型（它属于 %s 模块）。"
-            "CorridorKey 节点只能选绿幕/蓝幕两个模型，按幕布颜色选一个。"
-            % (_known["name"], _known["module"]))
     model, path = require_model(model_id)
     image_pattern = params.get("image_pattern", "")
     mask_pattern = params.get("mask_pattern", "")
@@ -870,11 +860,7 @@ def do_corridorkey_matte(params):
             "PARAM_INVALID",
             "没给素材序列（image_pattern）：把导入/粗选上游的图像口"
             "接到 CorridorKey 的素材口，再点开始。")
-    if not mask_pattern:
-        raise BridgeError(
-            "PARAM_INVALID",
-            "没给粗蒙版序列（mask_pattern）：CorridorKey 要粗蒙版提示"
-            "（AlphaHint），把粗选跟踪的蒙版口接到粗蒙版口，再点开始。")
+    _auto_hint = not mask_pattern
     if not out_dir:
         raise BridgeError("PARAM_INVALID", "没给输出目录（out_dir）。")
     if os.path.exists(out_dir) and not os.path.isdir(out_dir):
@@ -883,43 +869,58 @@ def do_corridorkey_matte(params):
             "输出目录（out_dir）指向的是一个文件，不是文件夹：%s\n"
             "换一个文件夹再跑。" % out_dir)
     image_files = _expand_pattern(image_pattern)
-    mask_files = _expand_pattern(mask_pattern)
+    mask_files = _expand_pattern(mask_pattern) if mask_pattern else []
     if not image_files:
         raise BridgeError(
             "FILE_NOT_FOUND",
             "素材序列一帧都找不到：%s\n先跑上游导入节点，再来抠像；"
             "旧结果没有动。" % image_pattern)
-    if not mask_files:
+    if mask_pattern and not mask_files:
         raise BridgeError(
             "FILE_NOT_FOUND",
             "粗蒙版序列一帧都找不到：%s\n先跑粗选跟踪出粗蒙版，"
             "再来抠像；旧结果没有动。" % mask_pattern)
-    if len(image_files) != len(mask_files):
+    legacy_window = params.get("timeline_in") is None \
+        and params.get("timeline_out") is None and not _auto_hint
+    if legacy_window:
+        if len(image_files) != len(mask_files):
+            raise BridgeError(
+                "SEQUENCE_FRAME_MISMATCH",
+                "素材 %d 帧、粗蒙版 %d 帧，帧数对不上，不能逐帧配对抠像。\n"
+                "检查两个口接的是不是同一段素材（Trim/Global 范围对齐）；"
+                "旧结果没有动。" % (len(image_files), len(mask_files)))
+        # 帧号也要对上：帧数一样但整体错位一帧（素材 0000-0002、
+        # 蒙版 0001-0003）同样是错的，还不报错最坑。
+        from common import _check_frame_numbers_match
+        _check_frame_numbers_match([
+            ("素材序列", image_files, image_pattern),
+            ("粗蒙版序列", mask_files, mask_pattern)])
+    # 时间线入/出点：素材和粗蒙版各按自己的 origin 切到同一段全局
+    # 范围（粗选窗口化后蒙版是 0 起重新编号的，两路下标口径不同）。
+    i_start, i_end = route_window(params, image_files, "image",
+                                  "素材序列")
+    image_files = image_files[i_start:i_end + 1]
+    if mask_files:
+        m_start, m_end = route_window(params, mask_files, "mask",
+                                      "粗蒙版序列")
+        mask_files = mask_files[m_start:m_end + 1]
+    if mask_files and len(image_files) != len(mask_files):
         raise BridgeError(
             "SEQUENCE_FRAME_MISMATCH",
-            "素材 %d 帧、粗蒙版 %d 帧，帧数对不上，不能逐帧配对抠像。\n"
-            "检查两个口接的是不是同一段素材（Trim/Global 范围对齐）；"
-            "旧结果没有动。" % (len(image_files), len(mask_files)))
-    # 帧号也要对上：帧数一样但整体错位一帧（素材 0000-0002、
-    # 蒙版 0001-0003）同样是错的，还不报错最坑。
-    from common import _check_frame_numbers_match
-    _check_frame_numbers_match([
-        ("素材序列", image_files, image_pattern),
-        ("粗蒙版序列", mask_files, mask_pattern)])
-    # 时间线入/出点切序列：下标超出就报清楚，不静默钳到整段。
-    if start_frame >= len(image_files):
-        raise BridgeError(
-            "PARAM_INVALID",
-            "起始帧 %d 超出范围：素材共 %d 帧（0 到 %d）。"
-            % (start_frame, len(image_files), len(image_files) - 1))
-    if end_frame >= len(image_files):
-        raise BridgeError(
-            "PARAM_INVALID",
-            "结束帧 %d 超出范围：素材共 %d 帧（0 到 %d）。"
-            % (end_frame, len(image_files), len(image_files) - 1))
-    last = end_frame if end_frame >= 0 else len(image_files) - 1
-    image_files = image_files[start_frame:last + 1]
-    mask_files = mask_files[start_frame:last + 1]
+            "切到时间线范围后，素材 %d 帧、粗蒙版 %d 帧，帧数对不上，"
+            "不能逐帧配对抠像。\n检查两个口接的是不是同一段素材"
+            "（Trim/Global 范围对齐）；旧结果没有动。"
+            % (len(image_files), len(mask_files)))
+    if _auto_hint:
+        # 1.0 没连粗蒙版：BiRefNet 逐帧生成 AlphaHint（warning 明说）。
+        from model_nodes import run_modelzoo
+        hint_dir = os.path.join(out_dir, "_auto_hint")
+        hint = run_modelzoo(params, "auto_birefnet", image_files, [], [],
+                            hint_dir)
+        mask_files = hint.get("alpha") or []
+        if len(mask_files) != len(image_files):
+            raise BridgeError("RUNNER_BAD_OUTPUT",
+                              "自动生成粗蒙版提示帧数不对。")
     # 两路逐帧尺寸一致才跑：尺寸错配时模型拉伸到方形照样出图，
     # 但粗蒙版和素材对不齐，抠出来边缘全错还不报错。
     try:
@@ -981,6 +982,11 @@ def do_corridorkey_matte(params):
         "mask_files": mask_files,
         "out_dir": out_dir,
     })
-    return run_runner("corridorkey", payload,
-                      expected_frames=len(image_files),
-                      expected_size=_image_size(image_files[0]))
+    result = run_runner("corridorkey", payload,
+                        expected_frames=len(image_files),
+                        expected_size=_image_size(image_files[0]))
+    if _auto_hint:
+        result["warning"] = (result.get("warning", "") +
+                             " 没连粗蒙版，已用 BiRefNet 自动生成"
+                             " AlphaHint；连上粗选蒙版更准。").strip()
+    return result

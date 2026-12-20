@@ -75,9 +75,11 @@ DaVinci Resolve Magic Mask / 3D Keyer、SAM2 / MatAnyone2 / ViTMatte 官方文�
 |  | CorridorKey 蓝幕 | 约399MB，蓝幕专用，素材+粗蒙版提示出前景+Alpha，非商用 |
 | ViTMatte 精修 | vitmatte-small-composition-1k | 小版，快，修一般边缘够用 |
 |  | vitmatte-base-composition-1k | 大版，慢一点，头发丝更细，推荐 |
+|  | ViTMatte-B（HF 目录版） | 大版目录格式（config.json + pytorch_model.bin），离线直接加载 |
 |  | vitmatte_b_dis | DIS 高清版，文件更大，不常用 |
-|  | MEMatte ViT-S / ViT-B | 备选，S 快 B 细 |
-|  | BiRefNet / BiRefNet-HR-matting | 图片抠像备选，2048 高清，MIT 协议 |
+|  | MEMatte ViT-S | 备选，快；`mam2_matter.pth` 已接入 |
+|  | MEMatte ViT-B | 备选，B 版细，需手动放权重，暂未验证 |
+|  | BiRefNet / BiRefNet-HR-matting / Lucida（目录版） | 整图重抠 1024/2048 高清 + 粗蒙版约束，MIT 协议；旧单文件 .pth 版暂未接入 |
 
 每个模型显示：已安装 / 未安装 / 备注 / 进度条。大小 / 版本 / 来源 / 协议
 这四列 Phase 1 没有（见上面“实现状态”）。

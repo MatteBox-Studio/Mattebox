@@ -41,7 +41,7 @@ from common import (
 from node_outputs import build_outputs, prepare_frame_out_dir, require_out_dir
 from task_control import _check_stop, _set_partial, emit_progress
 
-MISSING_MODES = ("fail", "hold_previous", "output_black", "wait")
+MISSING_MODES = ("fail", "sparse", "hold_previous", "output_black", "wait")
 # 总帧数上限：100 万帧约 11 小时@25fps，正常素材远用不到。
 # 没有上限时 Global 填 1e8 会拼 1 亿长的列表卡死、停止也打不断
 # （映射阶段没有停止检查点）。超了当场中文报错，不硬拼。
@@ -223,6 +223,10 @@ def map_frame_indices(source_count, lp, *, timeline=False):
             if lp["loop"]:
                 repeats = (total + len(sequence) - 1) // len(sequence)
                 sequence = (sequence * repeats)[:total]
+            elif lp["missing_frames"] == "sparse":
+                # 稀疏序列：Global 尾巴之外同样是「无样本」，
+                # 映射留 None，绝不拿黑帧/定格冒充。
+                sequence += [None] * (total - len(sequence))
             elif timeline or lp["missing_frames"] == "hold_previous":
                 sequence += [sequence[-1]] * (total - len(sequence))
             elif lp["missing_frames"] == "output_black":
@@ -359,7 +363,14 @@ def _resolve_missing(sequence, source_files, lp):
             last_good = path
             continue
         mode = lp["missing_frames"]
-        if mode == "hold_previous" and last_good is not None:
+        if mode in ("sparse", "fail"):
+            # 源序列内部缺号 = 稀疏样本（CopyCat 的 6 帧 alpha
+            # 就是这样）：缺帧位置明确无样本，resolved 留 None，
+            # 下游只读实际存在的帧。fail 只拦 Global 范围超出
+            # 素材尾巴（map_frame_indices 里），不再拦内部缺号，
+            # 否则稀疏样本根本导不进来。
+            resolved.append(None)
+        elif mode == "hold_previous" and last_good is not None:
             resolved.append(last_good)
         elif mode == "output_black":
             resolved.append(None)
@@ -530,14 +541,22 @@ def apply_loader(params, source_files, out_dir, node_id=""):
     # 清掉全部源帧再 copyfile 报错，素材没了）。
     prepare_frame_out_dir(
         out_dir, [p for p in resolved if p is not None], len(resolved))
+    sparse = any(src is None for src in resolved) and \
+        lp["missing_frames"] in ("sparse", "fail")
     written = []
+    present_frames = []
     clipped_total = 0.0
     for index, src in enumerate(resolved):
         _check_stop("导入素材")
+        if src is None and sparse:
+            # 稀疏缺帧不写文件：写黑帧就是假样本，下游会把
+            # 黑 alpha 当正确答案学。文件名保留原帧号下标。
+            continue
         dest = os.path.join(out_dir, "frame_%04d.png" % index)
         clipped_total += _transform_frame(src, dest, lp, black_size,
                                           verified=True)
         written.append(dest)
+        present_frames.append(index)
         _set_partial(out_dir=out_dir, node_id=node_id,
                      written=len(written), total=len(resolved))
         emit_progress("导入素材", index + 1, len(resolved), node_id)
@@ -559,9 +578,18 @@ def apply_loader(params, source_files, out_dir, node_id=""):
     if lp["depth"] != 8:
         warnings.append("位深选了 %d，但 PNG 帧序列固定 8 位，写出的还是"
                         "8 位；要保浮点请用 EXR 素材走导出节点。" % lp["depth"])
+    if sparse:
+        warnings.append(
+            "稀疏序列：实际 %d 帧（第 %s 帧），中间缺帧是无样本，"
+            "没有用黑帧/定格补。接到样本训练的 Ground Truth "
+            "会自动按这些帧号标记样本。" % (
+                len(written),
+                "、".join(map(str, present_frames[:12]))))
     result = {
         "node_id": node_id, "out_dir": out_dir, "frame_dir": out_dir,
-        "frame_count": len(written), "frames": len(written),
+        "frame_count": len(resolved) if sparse else len(written),
+        "frames": len(written),
+        "sparse": sparse, "present_frames": present_frames,
         "first_frame": written[0] if written else "",
         # width 报 pixel_aspect 缩放后的实际输出宽，和写出的帧一致。
         "width": (max(1, int(round(black_size[0]
@@ -572,6 +600,13 @@ def apply_loader(params, source_files, out_dir, node_id=""):
         "loader": {k: lp[k] for k in LOADER_KEYS if k in lp},
         "outputs": build_outputs(node_id, out_dir, {"image": written}),
     }
+    if sparse:
+        entry = result["outputs"].get("image")
+        if entry is not None:
+            entry["frame_count"] = len(resolved)
+            entry["sparse"] = True
+            entry["present_frames"] = present_frames
+        result["outputs"]["frame_count"] = len(resolved)
     if warnings:
         result["warning"] = " ".join(warnings)
     return result

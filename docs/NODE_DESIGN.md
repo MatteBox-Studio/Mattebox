@@ -27,6 +27,11 @@ Fusion 9.0.2 的节点语义 + WiKey 字典窗口的画布交互（节点样式�
 │ loader_nodes.py     导入节点帧映射 Trim/Hold/Loop/Reverse/…  │
 │ color_nodes.py      调色/OCIO/色域/通道模型序列处理          │
 │ merge_nodes.py      合成节点（前景 over 背景）               │
+│ erode_dilate_node.py 边缘收缩/扩张（实边/虚边/Both+强度图） │
+│ copycat_nodes.py    样本训练/样本推理桥方法（校验/序列进出） │
+│ copycat_core.py     样本学习小网络/裁块训练/逐帧推理/.mbcat │
+│ erode_dilate_math.py 边缘形态学数学核心                      │
+│ matte_nodes.py      Polygon/Ellipse/Rectangle 蒙版与幕布底板 │
 │ color_math.py       色彩纯数学（曲线/原色矩阵/ACES 近似）     │
 │ project_io.py       工程保存/打开（校验+原子写+结果存在性）    │
 │ node_outputs.py     每节点输出目录与 outputs 回包归一化       │
@@ -58,9 +63,9 @@ Fusion 9.0.2 的节点语义 + WiKey 字典窗口的画布交互（节点样式�
 - 节点面板右上角悬浮栏带隐藏按钮；视频面板悬浮栏可再打开节点面板。
 - 视频左上角全屏按钮（F4）：隐藏参数面板 + 节点面板，
   保留视频 + 时间线。
-- 点节点：查看器显示该节点结果；没跑过显示空槽（不拿上游图冒充）。
+- 点节点：查看器显示该节点结果；没跑过自动算单帧预览（见下），算不了才显示空槽并中文说清缺什么（不拿上游图冒充）。
 - 每节点悬浮小面板：开始/暂停/取消；时间线开始按钮去掉。
-- 手动点开始才算，不自动算；只跑单个节点（不连带上游/下游）。
+- 单帧实时预览自动算（CC 2026-12-19 改，旧规则「手动点开始才算」废止）：选中节点/调参数/切当前帧时，自动只算当前帧显示，上游链按需递归算当前帧（带缓存，参数/帧/上游变才重算；滑杆拖动防抖、过期结果丢弃）。看序列效果/导出才手动点开始跑全段，只跑单个节点（不连带上游/下游）。重模型单帧也自动算，慢时状态栏显示计算中；时序节点（粗选跟踪/Roto 传播）单帧用已有序列结果或当前帧锚点预览，没有就明确状态，不假装实时。单帧预览结果只进预览缓存目录，不写节点 outputs、不污染序列结果完整性。
 - 运行中节点显示进度条 + 百分比（taskProgress 的 node_id 对应）。
 - 算完/没算完/脏/失败外观区别（Fusion：黄=active、蓝=selected、
   绿=源节点、红=失败、Pass Through 变暗 Ctrl+P；1/2 查看器小圆点）。
@@ -86,7 +91,9 @@ Fusion 9.0.2 的节点语义 + WiKey 字典窗口的画布交互（节点样式�
   甩动出框（700ms 三段换向/累计 150）、空框自动删、Delete 只删框。
 - 右侧视图悬浮框：三按钮（按住拖平移 / 拖缩放 + 单击档位菜单
   35/60/100/120/一键适配）；滚轮档位缩放以鼠标为锚、中键平移。
-- 顶部操作面板：添加节点 / 保存预设 / 选择预设 / 管理预设 / 画框 /
+- 顶部操作面板：画框 / 视图设置 / 添加节点 / 导入素材 / 粗选 / 抠像 /
+  精修 / 合成 / 色彩空间 / 导出（节点工具栏原先在查看器上方单独一条，
+  2026-12-16 并进这一行、排在画框和视图设置右边，顺序不变）/
   视图设置卡（自动对齐默认开 / 居中对齐 / 直线连线 / 吸附网格）。
   添加菜单扁平分组标题 + 节点项（注册表分类驱动）、跟手放置
   左键落位右键/Esc 取消、落连线自动插入、空画布自动补输出节点。
@@ -106,7 +113,7 @@ Fusion 9.0.2 的节点语义 + WiKey 字典窗口的画布交互（节点样式�
 - 框选相交选中、Ctrl/Shift 追加、撤销重做整图快照 40 步
   （图模型已实现）。
 
-## 节点类型清单（注册表，11 种）
+## 节点类型清单（注册表，15 种）
 
 多端口原则（CC 2026-12-12 补充）：节点可有多个输入端口，每个端口
 连不同素材/上游结果；端口有名字、用途 tooltip、Fusion 颜色
@@ -136,6 +143,34 @@ Fusion 9.0.2 的节点语义 + WiKey 字典窗口的画布交互（节点样式�
 | gamut | 色域/转线性 | 色彩 | 2 个：image（橙）+ effect_mask（蓝，可选） | image（1 个） | gamut |
 | colorSpace | 通道模型 | 色彩 | 2 个：image（橙）+ effect_mask（蓝，可选） | image（1 个） | colorSpace |
 | merge | 合成 | 合成 | 3 个：background 背景（橙）+ foreground 前景（绿）+ effect_mask 遮罩（蓝，可选），照 Fusion Merge | image（1 个） | merge |
+| polygon | 多边形蒙版 | 遮罩 | 1 个：effect_mask（蓝，可选，按 Paint Mode 组合） | mask（1 个） | polygonMask |
+| ellipse | 椭圆蒙版 | 遮罩 | 1 个：effect_mask（蓝，可选，按 Paint Mode 组合） | mask（1 个） | ellipseMask |
+| rectangle | 矩形蒙版 | 遮罩 | 1 个：effect_mask（蓝，可选，按 Paint Mode 组合） | mask（1 个） | rectangleMask |
+| cleanplate | Clean Plate 幕布底板 | 抠像 | 3 个：image 素材（橙）+ garbage_mask（绿，可选）+ effect_mask（蓝，可选） | image 参考底板（1 个） | cleanPlate |
+| erodeDilate | 边缘收缩/扩张 | 抠像 | 4 个：fg 前景（橙，可选）+ alpha（绿，可选）+ strength 强度图（黄，可选，逐像素缩放三 Amount 位移）+ effect_mask（蓝，可选）；fg/alpha 分路至少接一条 | fg / alpha（接哪条出哪条） | erodeDilate |
+| copycatTrain | 样本训练（CopyCat） | 抠像 | 3 个：image 素材 Input（橙）+ ground_truth 正确答案 alpha（绿）+ preview 预览（紫，可选）；样本帧在时间线标记（sample_frames 参数），照 Nuke CopyCat 参数/页签/三按钮 | 无图像输出，产物 .mbcat 模型文件+三联预览图 | copycatTrain |
+| copycatInference | 样本推理（Inference） | 抠像 | 2 个：image 素材 Input（橙）+ effect_mask（蓝，可选）；Model File 选 .mbcat，Channels RGB→Alpha 只读，单帧自动算上屏 | fg（原图直通）/ alpha | copycatInference |
+
+精修节点模型下拉（`vitmatte` 模块，只列已安装且已接入的）支持：
+ViTMatte（`ViTMatte_S_DIS.pth` / `ViTMatte_B_DIS.pth` 单文件，或
+`ViTMatte-B/` 这类 Hugging Face 目录）、MEMatte ViT-S（`mam2_matter.pth`，
+内置网络定义在 `modules/vitmatte/mematte/`，Apache-2.0 来源）、BiRefNet 系
+（`BiRefNet/`、`BiRefNet_HR-matting/`、`Lucida/`，Hugging Face 自定义代码目录，
+trust_remote_code 本地加载）。ViTMatte / MEMatte 把 trimap 喂给模型只算不确定带；
+BiRefNet 系只看原图，返回整图软 alpha 后用 trimap 约束（核心区=前景、外扩外=背景、
+中间带取模型 alpha），所以 threshold / core_erode / outer_dilate 都真实生效。
+目录型权重缺 `config.json`、模型代码或权重文件时桥里中文报错说清缺哪个。
+
+多边形蒙版在查看器里提供 Fusion 常用的 Click Append、Draw Append、
+Insert and Modify、Modify Only、点选择和 Done 模式，以及闭合形状、
+拖框或按 Ctrl 选择多个点、全选、Shape Box 外接框移动/缩放、控制点显示、
+减少控制点和删除操作。绘制中按退格撤掉最后一个顶点，选中顶点后按 Delete 删除；
+Polygon 没有“打开已闭合形状”状态（蒙版始终按闭合轮廓填充，打开只会让画面和蒙版对不上）。
+独立蒙版节点没有 image 输入口：有可用素材时借用下游/导入节点的画面作底图，
+没有素材时仍用工程画幅比例提供可绘制画布。点坐标按原图像素保存到工程；
+新建且未画点的 Polygon 画布自动对齐素材尺寸，运行时输出帧数自动补到时间线长度；
+填充规则 fill_method 支持 alternate（交替）和 non_zero（非零绕数）。
+此节点暂不提供逐帧形状动画。
 
 用户自备蒙版用导入节点导，image 输出接绿口当蒙版（兼容规则允许
 图像喂蒙版口，取亮度）。
@@ -216,8 +251,10 @@ Fusion 9.0.2 的节点语义 + WiKey 字典窗口的画布交互（节点样式�
 - 下游执行时，C++ 把上游 outputs 的 pattern 填进下游 params
   （input_pattern / frame_dir / fg_pattern 等按节点映射，第三阶段
   执行器负责），params 同时带 `node_id`。
-- 只跑单个节点：手动点该节点开始才跑，不自动连带上游/下游；
-  上游没结果时桥中文报错（「上游节点还没跑」），不假跑。
+- 全序列只跑单个节点：手动点该节点开始才跑全段，不自动连带上游/下游；
+  上游没结果时桥中文报错（「上游节点还没跑」），不假跑。单帧预览例外：
+  自动递归算上游当前帧（桥 nodePreview 查询通道，预览锁串行、长任务
+  在跑时不抢），结果存 `<节点输出目录>_preview/` 缓存，不写 outputs。
 - 长任务互斥/暂停/取消复用 task_control：同一时间一个长任务，
   暂停冻进程树（runner）或在逐帧检查点等（桥内步骤），
   停止抛 TASK_STOPPED 且半成品标不完整。
@@ -233,7 +270,7 @@ Fusion 9.0.2 的节点语义 + WiKey 字典窗口的画布交互（节点样式�
 - 节点状态：idle / dirty / running / paused / done / failed。
 - 改参数、改接线、Pass Through 切换 → 本节点 + 全部传递下游
   标脏（`markDirtyFrom`）；已有结果保留显示，外观区分，
-  不自动重算，手动点开始才跑。
+  序列结果不自动重算，手动点开始才跑全段；单帧预览自动重算当前帧。
 - 复制出的节点标脏且不带结果；打开工程时 running/paused 一律
   降为 dirty（打开时没有任务在跑）；done 节点结果文件不在了，
   桥 loadProject 标回 dirty 并警告。
@@ -332,7 +369,7 @@ Fusion 9.0.2 的节点语义 + WiKey 字典窗口的画布交互（节点样式�
 | 连线样式 | 贝塞尔 | 贝塞尔+渐变+端头+悬停圆点 | 照 WiKey 数值 |
 | 断线 | Delete | 拉中点90/拉端点32/双击/甩节点 | 照 WiKey |
 | 视图悬浮 | — | 右上悬浮卡三按钮+档位菜单 | 照 WiKey |
-| 顶部面板 | 工具栏 | 添加/预设/画框/视图设置卡 | 照 WiKey（右键菜单 bug 不照搬） |
+| 顶部面板 | 工具栏 | 画框/视图设置/节点工具栏/视图设置卡 | 照 WiKey（右键菜单 bug 不照搬） |
 | Loader | Global/Trim/Hold/Loop/Reverse/Missing/Proxy/Alpha/Remove Curve | — | loader 节点全参数真生效 |
 | 调色 | ColorCorrector 四段/Levels/Histogram/Suppress/Ranges | — | colorCorrector 节点 |
 | OCIO | OCIOColorSpace config/Source/Output/Look | — | ocioColorSpace 节点 |
@@ -418,7 +455,7 @@ loader→select→matte→refine→export 双输入连好。模板演示
 模型管理/明暗主题/快捷键设置/导出日志/关窗确认保留。
 
 执行器 node_runner：接画布 run/pause/cancel；点节点查看器显示该
-节点当前帧结果、没跑过空槽；手动开始只跑该节点，上游没跑/脏/
+节点当前帧结果、没跑过自动单帧预览；手动开始只跑该节点全段，上游没跑/脏/
 失败中文提示缺什么不假跑；上游 outputs 映射下游桥 params；每
 节点独立输出目录 `<工程目录>/mattebox_out/<节点id>_<类型>/`；
 taskProgress 按 node_id 回填进度；暂停/取消真接桥；算完绿、脏
@@ -458,3 +495,15 @@ PyOpenColorIO 真 config（本机未装，只验证内置数学与报错路径�
   双拦、缺帧错位拦截、Loader 总帧数上限、MP4 预览帧率、日志键统一等，
   明细见 docs/TEST_REPORT.md 末节。
 - 参数面板宽度分隔条（见布局规格）：240–560dp、双击恢复默认、记住宽度。
+
+## Roto画笔节点（rotoBrush，2026-12-17 增补）
+
+- 输入图像序列，输出 alpha + 带 alpha 前景。第一笔所在帧为基准帧（时间轴标记）；
+  左键绿前景笔、Alt 红背景笔，松手立即单帧分割预览（同帧编码缓存，每笔只解码）；
+  前后传播整段，中途修正笔只影响该帧之后传播段；精修笔沿半透明边缘画，
+  区域随传播带到每一帧走 ViTMatte 软 alpha；冻结缓存整段 alpha 到磁盘，
+  播放/导出直读，解冻/改笔触失效；笔触（帧号/类型/轨迹/半径）存工程文件。
+- 模型：SAM2.1 / SAM3.1 / MatAnyone 三档（MatAnyone 单帧预览用 SAM2.1 出轮廓，
+  传播保留软 alpha 不阈值化）；参数含传播方向、Feather、Contrast、Shift Edge、
+  Reduce Chatter、笔刷半径、精修开关与 trimap 收缩/扩张、去溢色。
+- 已知成本：精修逐帧跑 ViTMatte（约 12 秒/帧，1080p），有逐帧缓存，改笔触后只补算新帧。

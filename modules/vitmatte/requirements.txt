@@ -1,4 +1,6 @@
 torch>=2.7
 transformers
+torchvision
+timm
 Pillow
 numpy

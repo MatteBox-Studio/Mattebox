@@ -45,7 +45,7 @@
       "responsibility": "The existing shared widget fixture covers public controls, layout and theme-transition lifecycle through the production TemplateWindow. Theme fade reentry now also proves the single ThemeAppearance transition owner publishes progress and retires it on animation completion or geometry interruption; it adds no alternate animation, native-border owner or timer.",
       "split_plan": "Move a complete independent control family into its existing dedicated fixture if this file grows further; keep the theme transition lifecycle cases together and do not duplicate application theme state.",
       "regression_evidence": "CRoundedFrameTests::themeFadeReentryAndCleanup verifies progress, reentry and interruption cleanup; the shared day text assertion checks #010101 while strong text remains #000000. Windows/Linux widget, appearance and memory acceptance is pending for this source hash.",
-      "source_sha256": "2ce70d71440825ace3282e4b4d3cea876746625a48c138819e4873ae08e8492e",
+      "source_sha256": "67008c762da460c76e8fc4f641e5125ad546495e915da600cde83fb5bd6885aa",
       "max_lines": 1515
     },
     "ui_runtime/cpp/ui/controls/file_browser.cpp": {
@@ -61,7 +61,7 @@
       "responsibility": "Integration coverage for WindowFolderTabs, FileBrowser navigation and shared file interactions, including retained snapshots, tab restoration, drag and middle-click entry paths. It exercises the existing production owners and does not create a second navigation or cache implementation. Durable snapshot lifecycle and failure-recovery cases live in FolderTabRecoveryTests.",
       "split_plan": "Move a complete independent input or snapshot integration family into an existing shared-application fixture when its responsibility diverges; preserve the production owners and avoid scattering individual cases.",
       "regression_evidence": "folder_tabs_contract and affected file synchronization, retained first-frame and memory contracts on Windows and input-isolated Linux; unavailableVisitedTabRestoresItsRetainedRows also waits for failed passive verification and rejects Toast while preserving the cached frame. verticalDetachUsesSharedPreviewAndCancelsWithoutChangingTheSession checks the 16-unit threshold boundary, reentry and cancellation. The selectedFileDragDataUsesCurrentSelection case captures native Qt drag data in a test-only hook. Current-source platform acceptance remains pending.",
-      "source_sha256": "6bfb21a0e7e88ed3b8efa7cfa05dc8aab6d392ae113ca2758ea8f638fe130c25",
+      "source_sha256": "498ab4fb5ebe0ef0eded3ddc1f111deb3d5aa65fd1a26489ed5986b7d5957d6c",
       "max_lines": 1539
     },
     "dev/tests/file_synchronization_test.cpp": {
@@ -120,6 +120,30 @@
       "regression_evidence": "popup_lifetime_contract and title_menu_contract on Windows and input-isolated Linux, including trailingMenuCommandsRetireWithTheirRow, menuPressDragReleaseInvokesTheFinalCommand, delayed row-open admission and existing embedded QWidgetAction and reorder cases; current source acceptance pending.",
       "source_sha256": "6d1b4ece8ce5e1865a561cd57276d86498ffab50af48e9d0f56221a95570fb60",
       "max_lines": 1513
+    },
+    "ui_runtime/cpp/ui/nodes/node_workspace.cpp": {
+      "owner": "NodeWorkspace node graph page",
+      "responsibility": "Owns node canvas, timeline, viewer A/B routing and run/export wiring for all node types; 2026-12-19 erodeDilate viewer/timeline routing added 6 lines. 2026-12-19 single-frame live preview hooks/display added; preview logic split into node_workspace_preview.cpp. 2026-12-19 mask-tint restore hooks on node switch/toggle/frame change; logic in node_workspace_tools.cpp. 2026-12-19 CopyCat sample-training/inference hooks (signal wiring, timeline range, info query); handlers split into node_workspace_copycat.cpp, sample flags in node_workspace_tracking.cpp. 2026-12-19 sparse-sample auto-mark hooks (new Ground Truth connection / loader open); logic in node_workspace_copycat.cpp. 2026-12-19 CopyCat open-model-path button and drag-train-node-to-inference hooks; wiring moved to setupCopycatConnections in node_workspace_copycat.cpp (net -9 lines here). 2026-12-19 node v4: splitter handles paint single bright line (paintGroove singleBrightLine).",
+      "split_plan": "If it grows further, move viewer A/B file routing behind the existing workspace owner helpers as one complete responsibility.",
+      "regression_evidence": "Single-frame live preview 2026-12-19: bridge nodePreview tests + full suite vs baseline, Windows build and GUI slider/frame verification in same change. Mask-tint restore 2026-12-19: contract test + GUI switch-away/back, toggle, frame change. CopyCat 2026-12-19: tests/test_copycat.py + Windows build + GUI train/inference verification in same change. Sparse samples 2026-12-19: tests.test_copycat.TestSparseSamples + tests.test_loader_project (30 tests) and GUI manual import/connect/train/inference verification in same change. CopyCat drag/open 2026-12-19: tests.test_copycat_drag_open_contract + todo3/middle-pan contracts, Windows build and GUI button/drag verification in same change. Node v4 2026-12-19: tests/test_node_v4_contract.py + Windows build + GUI separator/node verification in same change.",
+      "source_sha256": "e626f2e73001d9864e9385c100703770154e1444aa18230e020944619b7b738d",
+      "max_lines": 1632
+    },
+    "ui_runtime/cpp/ui/nodes/node_runner.cpp": {
+      "owner": "NodeRunner node executor",
+      "responsibility": "Owns upstream-outputs to bridge-params mapping, per-node output dirs, progress/pause/cancel and finish-state for all node types; 2026-12-19 CopyCat train/inference mapping and one-shot param overrides added. 2026-12-19 sparse upstream present_frames passed to CopyCat training; sequence pattern dir fixed for file-selected loaders. 2026-12-19 CopyCat Ground Truth from a loader Alpha port maps back to the loader image route (grey-mask alpha lives in RGB, file A channel is opaque white).",
+      "split_plan": "If it grows further, move per-type param mapping behind the existing runner owner as one complete responsibility.",
+      "regression_evidence": "CopyCat 2026-12-19: tests/test_copycat.py + tests/test_node_preview.py, Windows build and GUI single-frame inference verification in same change. Sparse samples 2026-12-19: tests.test_copycat.TestSparseSamples + tests.test_loader_project (30 tests) and GUI manual import/connect/train/inference verification in same change. GT Alpha-port mapping 2026-12-19: tests.test_copycat.TestSparseSamples contract + all-white error + training-time tests, Windows build and GUI manual both-wirings short-train verification in same change.",
+      "source_sha256": "7b75c1f137e4bf041878a9acce33c5bd41660482090a6a125cba41c803c33aab",
+      "max_lines": 1562
+    },
+    "ui_runtime/cpp/ui/nodes/node_workspace_preview.cpp": {
+      "owner": "NodeWorkspace single-frame live preview",
+      "responsibility": "Owns generic single-frame preview planning/cache/chain execution for all node types; 2026-12-19 CopyCat training excluded (long task, contact sheet) and inference model-file signature added to preview hash.",
+      "split_plan": "If it grows further, move preview cache/hash helpers behind the existing workspace owner as one complete responsibility.",
+      "regression_evidence": "CopyCat 2026-12-19: tests/test_copycat.py + tests/test_node_preview.py, Windows build and GUI single-frame inference verification in same change.",
+      "source_sha256": "97d434b59df33c6f26efa67570e884804101fdcb27dcedda792807a10ee74465",
+      "max_lines": 1525
     }
   },
   "imported": {

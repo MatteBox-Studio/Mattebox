@@ -4,11 +4,13 @@
 
 ## 列表
 
-全部 19 个模型，每个名字后面有一行备注，备注里写了大小 + 速度/画质
+全部 23 个模型，每个名字后面有一行备注，备注里写了大小 + 速度/画质
 （行上没有单独的大小列），
 例如：`mobilenetv3：16MB，超轻，速度最快，画质差一点`。
-版本是在各节点的模型下拉里选的（粗选节点选 SAM2 档、抠像节点选 MatAnyone/RVM、
-CorridorKey 节点选绿/蓝幕、精修节点选 ViTMatte 档），不是在模型管理列表里下拉选版本。
+版本是在各节点的模型下拉里选的（粗选节点选 SAM2 档、抠像节点选 MatAnyone 1/2、
+CorridorKey 节点选绿/蓝幕、精修节点选 ViTMatte / MEMatte / BiRefNet 系），
+不是在模型管理列表里下拉选版本。
+RVM、VideoMaMa 和旧单文件版 BiRefNet 还没接通，不会出现在节点下拉里（模型管理里仍可查看/下载）。
 
 | 模块 | 模型 | 备注 |
 |---|---|---|
@@ -28,9 +30,20 @@ CorridorKey 节点选绿/蓝幕、精修节点选 ViTMatte 档），不是在模
 |  | CorridorKey 蓝幕 | 约399MB，蓝幕专用，素材+粗蒙版提示出前景+Alpha，非商用 |
 | 精修 vitmatte | vitmatte-small | 103MB，小版，快，修一般边缘够用 |
 |  | vitmatte-base | 387MB，大版，慢一点，头发丝更细，推荐 |
-|  | MEMatte ViT-S | 约117MB，S 版快，高分辨率备选 |
+|  | MEMatte ViT-S | 约117MB，S 版快，高分辨率备选（mam2_matter.pth，已接入） |
 |  | MEMatte ViT-B | B 版细，高分辨率备选，官方只在 Google Drive 提供，需手动放 |
-|  | BiRefNet | 图片抠像备选，2048 高清，MIT 协议；官方仓库页面不是直接文件链接，需手动进仓库下载 .pth 后放到 models/vitmatte/ 里 |
+|  | BiRefNet（单文件 .pth） | 旧单文件版，暂未接入 runner，需手动下载 .pth 放到 models/vitmatte/ |
+|  | ViTMatte-B（目录版） | 约387MB，Hugging Face 目录（config.json + preprocessor_config.json + pytorch_model.bin），离线直接加载 |
+|  | BiRefNet 通用分割（目录版） | 约444MB，整图重抠 + 粗蒙版约束，1024 输入，MIT 协议 |
+|  | BiRefNet HR-Matting（目录版） | 约444MB，发丝级抠图，2048 输入，整图重抠 + 粗蒙版约束，MIT 协议 |
+|  | Lucida（目录版） | 约885MB，BiRefNet_HR 微调的发丝抠图模型，2048 输入，整图重抠 + 粗蒙版约束，MIT 协议 |
+
+目录型权重（`dir=True` 的四行）没有单文件直链：把整个目录（如 `ViTMatte-B/`）
+拷到 `models/vitmatte/` 里即可，目录里要有 `config.json`、模型代码和权重文件；
+缺文件/权重损坏/大小不对会中文报错说明缺什么。本机归档
+`F:\MatteBox\archive\models\` 已备好这四份。精修节点里 ViTMatte / MEMatte 用
+trimap 只算不确定带；BiRefNet 系只用原图预测软 alpha，再用 trimap 约束
+（核心区=前景、外扩外=背景、中间带取模型 alpha），三个 trimap 参数都真实生效。
 
 每行显示：名字、备注、已安装 / 未安装（没直接下载链接的写“需手动下载”）、
 进度条。大小、版本、来源、协议在模型目录（`bridge/models_catalog.py`）里查，

@@ -223,16 +223,20 @@
   },
   "event_routes": {
     "nodes/node_canvas_input.cpp": {
-      "profile": "image-view", "reason": "节点画布把滚轮交给 PointerInput，按场景坐标命中节点、端口与连线。",
-      "inventory": {"events":{"KeyPress":1,"MouseButtonPress":1,"MouseButtonRelease":1,"MouseMove":1,"Resize":1,"ToolTip":1},"handlers":{"event":1,"eventFilter":1,"keyPressEvent":1,"leaveEvent":1,"mouseDoubleClickEvent":1,"mouseMoveEvent":1,"mousePressEvent":1,"mouseReleaseEvent":1,"wheelEvent":1}}
+      "profile": "image-view", "reason": "节点画布把滚轮交给 PointerInput，按场景坐标命中节点、端口与连线；.mbcat 拖放只在落点命中样本推理节点时填模型路径，非 .mbcat 或落点不对中文提示不乱填（2026-12-19）。",
+      "inventory": {"events":{"KeyPress":1,"MouseButtonPress":1,"MouseButtonRelease":1,"MouseMove":1,"Resize":1,"ToolTip":1},"handlers":{"dragEnterEvent":1,"dragMoveEvent":1,"dropEvent":1,"event":1,"eventFilter":1,"keyPressEvent":1,"leaveEvent":1,"mouseDoubleClickEvent":1,"mouseMoveEvent":1,"mousePressEvent":1,"mouseReleaseEvent":1,"wheelEvent":1}}
     },
     "nodes/node_workspace.cpp": {
-      "profile":"splitter", "reason":"工作区分隔条绘制明暗槽，参数栏双击恢复默认宽度，拖动由共享分隔条处理。",
-      "inventory":{"events":{"MouseButtonDblClick":1,"Paint":1},"handlers":{"eventFilter":1}}
+      "profile":"splitter", "reason":"工作区分隔条绘制明暗槽，参数栏双击恢复默认宽度，拖动由共享分隔条处理；KeyPress 只转交 Roto 专用键处理（[] 调笔刷、H 笔触显隐，焦点无关、输入框不触发）。",
+      "inventory":{"events":{"KeyPress":1,"MouseButtonDblClick":1,"Paint":1},"handlers":{"eventFilter":1}}
     },
     "pages/mattebox_compare_canvas.h": {
       "profile":"image-view", "reason":"查看器按图像坐标拖动提示和对比线。粗选画布聚焦且有可编辑的选中点时接收 Delete 和 Backspace，按提示顺序向工作区请求删除。撤销由工作区处理，滚轮交给 PointerInput。",
       "inventory":{"events":{"ShortcutOverride":1},"handlers":{"dragEnterEvent":1,"dropEvent":1,"event":1,"keyPressEvent":1,"mouseMoveEvent":1,"mousePressEvent":1,"mouseReleaseEvent":1,"wheelEvent":1}}
+    },
+    "pages/mattebox_roto_brush.h": {
+      "profile":"image-view", "reason":"Roto 画笔混入画布：在查看器图像坐标里画前景/背景/精修笔触、按 Ctrl 上下拖调笔刷半径、按 [ ] 调大小并绘制笔刷圈；鼠标/键盘事件统一由 mattebox_compare_canvas.h 的画布事件入口转交。",
+      "inventory":{"events":{"ShortcutOverride":1},"handlers":{}}
     },
     "pages/mattebox_compare_viewer.cpp": {
       "profile":"image-view", "reason":"画布调整大小时重新放置工具条，外框接收素材拖放。",

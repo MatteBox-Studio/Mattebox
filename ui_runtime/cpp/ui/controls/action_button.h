@@ -34,7 +34,11 @@ public:
   void setTrailingGlyph(const QString &icon){m_trailingGlyph=icon;refreshMetrics();}
   void setGlyphSlotEnabled(bool enabled){m_glyphSlot=enabled;refreshMetrics();}
   void setMenuGlyphFitting(){m_fitMenuGlyph=true;}
-  void setGlyphScale(int percent){m_glyphScale=qBound(60,percent,200);update();}
+  void setGlyphScale(int percent){m_glyphScale=qBound(60,percent,200);m_glyphExtentPixels=0;update();}
+  // 图标图形（不是按钮背景）的精确像素边长，用来和同一行标签的字形高度对齐。
+  void setGlyphExtentPixels(int pixels){m_glyphExtentPixels=qMax(0,pixels);update();}
+  // 非方形图标的精确像素宽度（高度仍用 glyphExtent），0 表示沿用方形边长。
+  void setGlyphWidthPixels(int pixels){m_glyphWidthExtentPixels=qMax(0,pixels);update();}
   void setIdleGlyphOpacity(qreal opacity){m_idleGlyphOpacity=qBound(qreal(0),opacity,qreal(1));update();}
   void setPresentationOpacity(qreal opacity){m_presentationOpacity=qBound(qreal(0),opacity,qreal(1));update();}
   qreal presentationOpacity()const{return m_presentationOpacity;}
@@ -60,6 +64,10 @@ public:
   void setCircular(bool enabled){m_circle=enabled;update();}
   void setSurfaceRadius(int radius){m_surfaceRadius=radius;update();}
   void setDesignHeight(int height){m_designHeight=qMax(0,height);refreshMetrics();}
+  // 精确像素高度：与同一行标签的字体高度对齐时用，不受 dp 取整影响。
+  void setFixedHeightPixels(int pixels){m_fixedHeightPixels=qMax(0,pixels);refreshMetrics();}
+  // 精确像素宽度：图标背景比图形大一圈时用，按钮之间由布局间距隔开不重叠。
+  void setFixedWidthPixels(int pixels){m_fixedWidthPixels=qMax(0,pixels);refreshMetrics();}
   void setContentVerticalInset(int inset){m_contentVerticalInset=qMax(0,inset);refreshMetrics();}
   void setContentOnly(bool enabled){m_contentOnly=enabled;syncAction();}
   void setAvatarPresentation(bool enabled);
@@ -96,6 +104,8 @@ private:
   QPointer<QWidget> m_avatarGlowParent;
   QMetaObject::Connection m_avatarGlowTheme;
   int m_glyphScale=100;
+  int m_glyphExtentPixels=0;
+  int m_glyphWidthExtentPixels=0;
   qreal m_idleGlyphOpacity=1;
   qreal m_presentationOpacity=1;
   bool m_iconOnly=false;
@@ -119,6 +129,7 @@ private:
   void cancelConfirmation(bool immediate=false);
   QFont labelFont() const;
   int glyphExtent() const;
+  int glyphWidthExtent() const;
   int glyphSlotExtent() const;
   QAction *m_action;
   QString m_icon;
@@ -143,6 +154,8 @@ private:
   bool m_circle=false;
   int m_surfaceRadius=-1;
   int m_designHeight=0;
+  int m_fixedHeightPixels=0;
+  int m_fixedWidthPixels=0;
   int m_contentVerticalInset=-1;
   bool m_avatarPresentation=false;
   bool m_contentOnly=false;

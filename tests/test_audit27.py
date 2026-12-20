@@ -260,6 +260,35 @@ class TestAudit27Refined(unittest.TestCase):
             self.assertTrue(os.path.isfile(
                 os.path.join(d, "out", "refined_merged", "fg_0000.png")))
 
+    def test_apply_refined_limits_timeline_window(self):
+        # 时间线窗口内合并，并把窗口输出重新从 0 编号。
+        import numpy as np
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            matte_dir = os.path.join(d, "matte")
+            refined_dir = os.path.join(d, "refined")
+            os.makedirs(matte_dir)
+            os.makedirs(refined_dir)
+            for index in range(4):
+                _png(os.path.join(matte_dir, "alpha_%04d.png" % index),
+                     color=(index, index, index, 255))
+            _png(os.path.join(refined_dir, "alpha_0001.png"),
+                 color=(99, 99, 99, 255))
+            result = self.b.call("applyRefined", {
+                "alpha_pattern": os.path.join(matte_dir, "alpha_%04d.png"),
+                "refined_dir": refined_dir,
+                "out_dir": os.path.join(d, "out"),
+                "start_frame": 1, "end_frame": 2})
+            self.assertTrue(result["ok"], result)
+            self.assertEqual(result["result"]["frames"], 2)
+            merged = os.path.join(d, "out", "refined_merged")
+            self.assertEqual(sorted(os.listdir(merged)),
+                             ["alpha_0000.png", "alpha_0001.png"])
+            with Image.open(os.path.join(merged, "alpha_0000.png")) as image:
+                self.assertEqual(np.asarray(image)[0, 0, 0], 99)
+            with Image.open(os.path.join(merged, "alpha_0001.png")) as image:
+                self.assertEqual(np.asarray(image)[0, 0, 0], 2)
+
 
 class TestAudit27MorphFeather(unittest.TestCase):
     def test_morph_exact(self):

@@ -15,6 +15,7 @@ namespace mattebox::nodes {
 NodeCanvas::NodeCanvas(QWidget *parent) : QWidget(parent)
 {
     setMouseTracking(true);
+    setAcceptDrops(true); // .mbcat 拖到推理节点填模型路径
     setFocusPolicy(Qt::StrongFocus);
     setMinimumSize(320, 200);
     m_clock = new QElapsedTimer;
@@ -59,6 +60,9 @@ void NodeCanvas::setModel(GraphModel *model)
     m_hoverConnectionId.clear();
     m_hoverFrameId.clear();
     m_hoverPort = {};
+    m_hoverPortSinceMs = -1;
+    m_hoverPortNameVisible = false;
+    m_portSides.clear();
     m_drag = DragMode::None;
     m_insertCandidateConnection.clear();
     m_dropFrameCandidate.clear();
@@ -142,14 +146,30 @@ void NodeCanvas::setSelection(const QStringList &ids, const QString &active)
             : (ids.isEmpty() ? QString() : ids.last());
     const bool activeChanged = newActive != m_activeNodeId;
     m_activeNodeId = newActive;
-    if (changed)
-        emit selectionChanged(m_selection);
-    if (activeChanged) {
-        emit activeNodeChanged(m_activeNodeId);
-        if (!m_activeNodeId.isEmpty())
-            emit paramsRefreshRequested(m_activeNodeId);
+    // 拖训练节点投放期间暂缓选中信号（见头文件）：参数栏
+    // 保持推理节点模型路径框，松手 flushDeferredSelection
+    // 再补发；投放成功工作区会选中推理节点，那次不暂缓。
+    if (!m_deferSelectionEmit) {
+        if (changed)
+            emit selectionChanged(m_selection);
+        if (activeChanged) {
+            emit activeNodeChanged(m_activeNodeId);
+            if (!m_activeNodeId.isEmpty())
+                emit paramsRefreshRequested(m_activeNodeId);
+        }
     }
     update();
+}
+
+void NodeCanvas::flushDeferredSelection()
+{
+    if (!m_deferSelectionEmit)
+        return;
+    m_deferSelectionEmit = false;
+    emit selectionChanged(m_selection);
+    emit activeNodeChanged(m_activeNodeId);
+    if (!m_activeNodeId.isEmpty())
+        emit paramsRefreshRequested(m_activeNodeId);
 }
 
 void NodeCanvas::setViewerNodeId(const QString &nodeId)
@@ -269,6 +289,128 @@ void NodeCanvas::applySettingsToModel()
     settings.pan = m_pan;
     // setSettings 会发 graphChanged，画布监听里只刷新不回写，不成环。
     m_model->setSettings(settings);
+}
+
+QVector<geometry::PortPlacement> NodeCanvas::portLayoutOf(
+    const NodeInstance &node) const
+{
+    QVector<geometry::PortSide> chosen;
+    QVector<geometry::PortPlacement> layout = geometry::layoutPorts(
+        *m_model, node, m_portSides.value(node.id), &chosen);
+    if (!chosen.isEmpty())
+        m_portSides.insert(node.id, chosen);
+    return layout;
+}
+
+geometry::PortPlacement NodeCanvas::portPlacementOf(
+    const NodeInstance &node, const QString &portId, bool input) const
+{
+    const NodeTypeDef *type = node.type();
+    if (!type)
+        return {geometry::nodeRect(node).center(),
+                input ? geometry::PortSide::Left
+                      : geometry::PortSide::Right};
+    const QVector<geometry::PortPlacement> layout = portLayoutOf(node);
+    const QVector<PortDef> &ports = input ? type->inputs : type->outputs;
+    const int offset = input ? 0 : type->inputs.size();
+    for (int i = 0; i < ports.size(); ++i)
+        if (ports.at(i).id == portId && offset + i < layout.size())
+            return layout.at(offset + i);
+    return {geometry::nodeRect(node).center(),
+            input ? geometry::PortSide::Left : geometry::PortSide::Right};
+}
+
+QPointF NodeCanvas::portScenePos(const NodeInstance &node,
+                                 const QString &portId, bool input) const
+{
+    // 连线/拖线端点在端口外侧中点（三角底边 / 方块外边），
+    // 直线不穿过端口本体；边框锚点只用于绘制贴边形状。
+    return geometry::portOuterPoint(
+        portPlacementOf(node, portId, input), input);
+}
+
+bool NodeCanvas::wireCompatible(const QString &nodeId,
+                                const QString &portId, bool input) const
+{
+    if (!m_model || (m_drag != DragMode::DragWire
+                     && m_drag != DragMode::Rewire))
+        return false;
+    const NodeInstance *target = m_model->node(nodeId);
+    if (!target || !target->type())
+        return false;
+    const PortDef *targetPort = input
+        ? target->type()->inputPort(portId)
+        : target->type()->outputPort(portId);
+    if (!targetPort)
+        return false;
+    auto compatibleWith = [this, target, targetPort, input](
+                              const QString &fixedNodeId,
+                              const QString &fixedPortId,
+                              bool fixedInput) {
+        // 目标必须和固定端反方向、不同节点，类型兼容。
+        if (input == fixedInput || target->id == fixedNodeId)
+            return false;
+        const NodeInstance *fixed = m_model->node(fixedNodeId);
+        if (!fixed || !fixed->type())
+            return false;
+        const PortDef *fixedPort = fixedInput
+            ? fixed->type()->inputPort(fixedPortId)
+            : fixed->type()->outputPort(fixedPortId);
+        if (!fixedPort)
+            return false;
+        return fixedInput
+            ? portsCompatible(targetPort->type, fixedPort->type)
+            : portsCompatible(fixedPort->type, targetPort->type);
+    };
+    if (m_drag == DragMode::DragWire)
+        return compatibleWith(m_wireFrom.nodeId, m_wireFrom.portId,
+                              m_wireFrom.input);
+    const Connection *conn = m_model->connection(m_rewireConnectionId);
+    if (!conn)
+        return false;
+    if (m_rewireByMidpoint)
+        return compatibleWith(conn->fromNode, conn->fromPort, false)
+            || compatibleWith(conn->toNode, conn->toPort, true);
+    // 端点改接：固定端是没被拖的那头，目标与被拖端同方向。
+    return m_rewireFromEnd
+        ? compatibleWith(conn->toNode, conn->toPort, true)
+        : compatibleWith(conn->fromNode, conn->fromPort, false);
+}
+
+QString NodeCanvas::portTipText(const PortHit &hit) const
+{
+    if (!m_model || !hit.valid())
+        return {};
+    const NodeInstance *node = m_model->node(hit.nodeId);
+    if (!node || !node->type())
+        return {};
+    const PortDef *port = hit.input
+        ? node->type()->inputPort(hit.portId)
+        : node->type()->outputPort(hit.portId);
+    if (!port)
+        return {};
+    return QStringLiteral("%1「%2」口（%3%4）\n%5")
+        .arg(hit.input ? QStringLiteral("输入") : QStringLiteral("输出"),
+             port->name, portTypeName(port->type),
+             port->optional ? QStringLiteral("，可选常收起")
+                            : QString(),
+             port->tooltip);
+}
+
+
+QRect NodeCanvas::portTipAnchor(const PortHit &hit) const
+{
+    if (!m_model || !hit.valid())
+        return {};
+    const NodeInstance *node = m_model->node(hit.nodeId);
+    if (!node)
+        return {};
+    const QPointF centre =
+        sceneToWidget(portScenePos(*node, hit.portId, hit.input));
+    // 30×30 = 端口命中直径（15 屏幕像素半径），鼠标在
+    // 命中区内怎么挪都还在锚内，提示不被收掉。
+    return QRect(qRound(centre.x()) - 15, qRound(centre.y()) - 15,
+                 30, 30);
 }
 
 } // namespace mattebox::nodes

@@ -66,6 +66,44 @@ struct UndoGroup {
     GraphModel *m_model;
 };
 
+// Roto 直达导出（Hashimoto 2026-12-18 定）：新加 Roto画笔时，
+// 若已有导出节点的 fg/alpha 还接在默认链精修上（或没接），
+// 改接到 Roto 的 fg/alpha，免得 Roto 结果被未配置的默认链
+// 挡在导出外。只改接精修来源，不动用户手动接的其他来源；
+// 不用 Roto 时默认链照常。改接是普通连线，旧工程格式不变，
+// 导出参数面板可一键切回。返回改接的导出节点名（没改回空）。
+QString rewireExportToRoto(GraphModel *model, const QString &rotoId)
+{
+    QString rewiredName;
+    for (const NodeInstance &node : model->nodes()) {
+        if (node.typeId != QStringLiteral("export"))
+            continue;
+        bool fromRefineOrEmpty = true;
+        for (const Connection &conn : model->connections()) {
+            if (conn.toNode != node.id)
+                continue;
+            if (conn.toPort != QStringLiteral("fg")
+                && conn.toPort != QStringLiteral("alpha"))
+                continue;
+            const NodeInstance *from = model->node(conn.fromNode);
+            if (!from || from->typeId != QStringLiteral("refine"))
+                fromRefineOrEmpty = false;
+        }
+        if (!fromRefineOrEmpty)
+            continue;
+        QString error;
+        const QString fg = model->connectNodes(
+            rotoId, QStringLiteral("fg"), node.id,
+            QStringLiteral("fg"), &error);
+        const QString alpha = model->connectNodes(
+            rotoId, QStringLiteral("alpha"), node.id,
+            QStringLiteral("alpha"), &error);
+        if (!fg.isEmpty() && !alpha.isEmpty())
+            rewiredName = node.name;
+    }
+    return rewiredName;
+}
+
 } // namespace
 
 bool NodeCanvas::guardEditingLocked()
@@ -85,9 +123,9 @@ int NodeCanvas::waypointInsertIndex(const Connection &conn,
     if (!from || !to)
         return int(conn.waypoints.size());
     QVector<QPointF> points;
-    points.append(geometry::portPos(*from, conn.fromPort, false));
+    points.append(portScenePos(*from, conn.fromPort, false));
     points += conn.waypoints;
-    points.append(geometry::portPos(*to, conn.toPort, true));
+    points.append(portScenePos(*to, conn.toPort, true));
     int bestSegment = 0;
     qreal bestDistance = 1e18;
     for (int i = 1; i < points.size(); ++i) {
@@ -149,7 +187,7 @@ QString NodeCanvas::placeNodeAt(const QString &typeId, const QPointF &scenePos)
         return {};
     const QSizeF size = geometry::nodeSize(*type);
     const QPointF topLeft = scenePos
-        - QPointF(size.width() / 2, geometry::kTitleHeight / 2);
+        - QPointF(size.width() / 2, size.height() / 2);
     const bool wasEmpty = m_model->nodes().isEmpty();
     // 放置+插入/自动补导出+连线是一步撤销，不然撤销一次只
     // 退掉一条自动连线，节点还留着对不上。
@@ -190,6 +228,13 @@ QString NodeCanvas::placeNodeAt(const QString &typeId, const QPointF &scenePos)
             showStatus(QStringLiteral("已自动补一个导出节点接在后面，"
                                       "不用可以删掉。"));
         }
+    }
+    if (typeId == QStringLiteral("rotoBrush")) {
+        const QString exportName = rewireExportToRoto(m_model, nodeId);
+        if (!exportName.isEmpty())
+            showStatus(QStringLiteral("「%1」已改接 Roto画笔直达导出，"
+                                      "不用再绕默认抠像链。")
+                           .arg(exportName));
     }
     setSelection({nodeId}, nodeId);
     notifyEdited();
@@ -265,6 +310,13 @@ QString NodeCanvas::insertAfterNode(const QString &typeId,
         showStatus(QStringLiteral("节点已添加，但没自动接上：%1")
                        .arg(connectError),
                    true);
+    if (typeId == QStringLiteral("rotoBrush")) {
+        const QString exportName = rewireExportToRoto(m_model, nodeId);
+        if (!exportName.isEmpty())
+            showStatus(QStringLiteral("「%1」已改接 Roto画笔直达导出，"
+                                      "不用再绕默认抠像链。")
+                           .arg(exportName));
+    }
     // 下游级联右移让位，不和新节点/彼此重叠。
     resolveOverlapsRight(m_model, {afterId, nodeId});
     setSelection({nodeId}, nodeId);
@@ -286,7 +338,7 @@ QString NodeCanvas::insertOnConnectionAt(const QString &typeId,
     QString error;
     const QString nodeId = m_model->addNode(
         typeId,
-        scenePos - QPointF(size.width() / 2, geometry::kTitleHeight / 2),
+        scenePos - QPointF(size.width() / 2, size.height() / 2),
         &error);
     if (nodeId.isEmpty()) {
         showStatus(error, true);
@@ -295,6 +347,8 @@ QString NodeCanvas::insertOnConnectionAt(const QString &typeId,
     QString insertError;
     if (!m_model->insertNodeOnConnection(connectionId, nodeId, &insertError))
         showStatus(insertError, true);
+    if (typeId == QStringLiteral("rotoBrush"))
+        rewireExportToRoto(m_model, nodeId);
     resolveOverlapsRight(m_model, {nodeId});
     setSelection({nodeId}, nodeId);
     notifyEdited();

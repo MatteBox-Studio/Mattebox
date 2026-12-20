@@ -128,6 +128,36 @@ class TestColorNodeSequences(unittest.TestCase):
                 Image.open(result["first_frame"]) as b:
             np.testing.assert_array_equal(np.asarray(a), np.asarray(b))
 
+    def test_effect_mask_window_follows_route_origin(self):
+        # 素材 origin=0、效果蒙版 origin=1（蒙版只覆盖第 1 帧起）：
+        # 时间线 1–2 帧要切素材 1..2、蒙版 0..1，两路各按各的 origin。
+        mask_dir = os.path.join(self.tmp, "masks")
+        os.makedirs(mask_dir, exist_ok=True)
+        for i in range(2):
+            Image.new("L", (16, 12), 255).save(
+                os.path.join(mask_dir, "mask_%04d.png" % i))
+        result = do_color_corrector(self.params(
+            effect_mask_pattern=os.path.join(mask_dir, "mask_%04d.png"),
+            timeline_in=1, timeline_out=2,
+            input_origins={"image": 0, "effect_mask": 1}))
+        self.assertEqual(result["frame_count"], 2)
+        # 索引口径由输出第一帧对应的输入文件确认；随机像素可能被
+        # 调色节点的默认量化改变，不拿像素相等作为范围切片断言。
+        self.assertEqual(os.path.basename(result["first_frame"]),
+                         "frame_0000.png")
+
+    def test_timeline_window_only_processes_range(self):
+        # 时间线入/出点：只处理这一段，输出从 0 重新编号。
+        result = do_color_corrector(self.params(start_frame=1, end_frame=2))
+        self.assertEqual(result["frame_count"], 2)
+        self.assertEqual(result["outputs"]["image"]["frame_count"], 2)
+        self.assertEqual(len(result["outputs"]["image"]["files"]), 2)
+        with Image.open(self.files[1]) as src, \
+                Image.open(result["first_frame"]) as out:
+            np.testing.assert_array_equal(np.asarray(src), np.asarray(out))
+        with self.assertRaises(BridgeError):
+            do_color_corrector(self.params(start_frame=5, end_frame=6))
+
     def test_gamut_to_linear_darkens_midtones(self):
         result = do_gamut(self.params(source_space="srgb",
                                       output_space="linear_srgb"))

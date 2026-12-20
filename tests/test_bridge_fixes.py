@@ -56,7 +56,9 @@ class TestCatalogSources(unittest.TestCase):
                     any("hf-mirror.com" in u or "gh-proxy.com" in u
                         or "ghfast.top" in u for u in urls[1:]), m["id"])
             else:
-                self.assertIn(m["id"], ("videomama", "mematte_vitb"))
+                self.assertTrue(
+                    m["id"] in ("videomama", "mematte_vitb") or m.get("dir"),
+                    m["id"])
                 self.assertTrue(m.get("manual_url"), m["id"])
 
     def test_sam21_mirror_is_official_hf_repo(self):

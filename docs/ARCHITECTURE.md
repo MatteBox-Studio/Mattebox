@@ -73,7 +73,7 @@ C++ 文件以模板 1500 行上限为准，超了先拆。
 | `export_validation.py` | 导出参数校验 + 错误码 + 帧号连续性校验 |
 | `apply_refined.py` | 精修合并：精修 alpha 盖进序列、去溢色前景合并、过期精修判失效 |
 | `exporters.py` | 真正写文件：PNG/EXR 序列、ProRes、MP4 预览、EXR 压缩列表 |
-| `models_catalog.py` | 模型目录：19 个模型的大小、地址、门控、能不能跑 |
+| `models_catalog.py` | 模型目录：23 个模型的大小、地址、门控、能不能跑（含目录型权重 `dir`） |
 | `download_manager.py` | 模型下载：并行、断点续传、暂停/取消、进度事件、镜像重试 |
 | `trimap.py` | trimap 生成：阈值、腐蚀/膨胀、Pillow/numpy 兜底 |
 
@@ -82,9 +82,9 @@ C++ 文件以模板 1500 行上限为准，超了先拆。
 | 文件 | 只干什么事 |
 |---|---|
 | `modules/sam2/runner.py` | SAM2 跟踪：打点 → 第一帧 mask |
-| `modules/matanyone2/runner.py` | MatAnyone 2 时间抠像：视频 + 首帧 mask → 前景 + alpha |
+| `modules/matanyone2/runner.py` | MatAnyone 1 / 2 时间抠像：视频 + 首帧 mask → 前景 + alpha（两份权重网络结构与键名一致，共用 runner） |
 | `modules/corridorkey/runner.py` | CorridorKey 绿幕/蓝幕抠像：素材序列 + 粗蒙版提示序列 → 已去溢色前景 + 已清理 alpha（架构/后处理在同目录 corridorkey_model.py / corridorkey_post.py） |
-| `modules/vitmatte/runner.py` | ViTMatte 精修：关键帧 + mask → 细 alpha |
+| `modules/vitmatte/runner.py` + `model_backends.py` + `mematte/` | 精修：关键帧 + mask → 细 alpha；按权重认架构（ViTMatte `.pth`/目录、MEMatte `mam2_matter.pth`、BiRefNet 系 HF 目录），BiRefNet 系用 trimap 约束模型软 alpha |
 | `modules/rvm/runner.py` | RVM 占位：Phase 2 未接通，直接报 RVM_NOT_IMPLEMENTED |
 
 ### C++ 界面（ui_runtime/cpp/，节点版）
@@ -114,7 +114,7 @@ C++ 文件以模板 1500 行上限为准，超了先拆。
 
 | 文件 | 只干什么事 |
 |---|---|
-| `tests/test_bridge.py` 等 19 个 test_*.py | 桥协议/节点/色彩/导入工程/导出/下载/停止/暂停/trimap/CorridorKey + 异常路径轮次回归（test_round2/3、test_audit_fix_group1 等）+ 1000 行回归断言；全量 `python3 tests/run_tests.py` |
+| `tests/test_bridge.py` 等 test_*.py | 桥协议/节点/色彩/导入工程/导出/下载/停止/暂停/trimap/CorridorKey + 异常路径轮次回归（test_round2/3、test_audit_fix_group1 等）+ 1000 行回归断言；全量 `python3 tests/run_tests.py` |
 
 
 ### 模板原样的文件（列出来，不动它们）
@@ -326,3 +326,15 @@ MODEL_NOT_INSTALLED 中文错说清去哪下，绝不假成功。
 手写文件超 1500 行要责任审计，超 2000 行构建失败。
 MatteBox 自己的规矩比模板更紧：一个文件只干一件事，行数超了
 先拆文件，别等（CC 2026-12-10）；桥有 1000 行回归测试钉着。
+
+## Roto画笔节点（rotoBrush，2026-12-17）
+
+- 桥方法：`rotoBrushPreview`（只读查询，单帧分割预览）、`rotoBrush`（传播）、
+  `rotoBrushFreeze`（冻结长任务）、`rotoBrushUnfreeze`（解冻查询）。
+- Python：`bridge/roto_strokes.py`（笔触校验/采样/分段规划）、
+  `bridge/roto_nodes.py`（预览/传播/精修/冻结）、`bridge/roto_post.py`（后处理）。
+  笔触采样限点（前景≤8、背景≤2），SAM 点太多反而打碎 mask（fat_mis 实测）。
+- 分段传播：带笔触帧为锚点，段缓存 `out_dir/roto/segments/` 带指纹，
+  补修正笔只重算受影响段；精修笔区域光流搬移到每一帧走 ViTMatte 软 alpha；
+  冻结复制到 `out_dir/frozen/` + `manifest.json`，改笔触/参数自动失效。
+- C++：`node_workspace_roto.cpp`（工作区逻辑）、`mattebox_roto_brush.h`（画布混入）。

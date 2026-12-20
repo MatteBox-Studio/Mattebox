@@ -260,7 +260,7 @@ private slots:
             <<versionLabel->fontMetrics().horizontalAdvance(index.data().toString());
         QCOMPARE(versionLabel->text(),index.data().toString());
         auto *savedAt=menu->findChild<QLabel *>("historySavedAt");QVERIFY(savedAt);
-        QVERIFY(view->sizeHintForRow(0)<=qMax(Theme::actionHeight(),QFontMetrics(Theme::font(14)).height()+2*Theme::menuItemVerticalPadding()));
+        QVERIFY(view->sizeHintForRow(0)<=qMax(Theme::actionHeight(),QFontMetrics(Theme::font(Theme::bodyFontPixels())).height()+2*Theme::menuItemVerticalPadding()));
         const int formInset=AppMenu::formContentInset();QCOMPARE(view->parentWidget()->layout()->contentsMargins(),QMargins(formInset,formInset,formInset,formInset));
         QVERIFY(savedAt->width()>=savedAt->fontMetrics().horizontalAdvance(savedAt->text()));
         QVERIFY(versionLabel->mapTo(menu,QPoint()).x()-selection->mapTo(menu,QPoint(selection->width(),0)).x()>=Theme::menuCheckTextPadding());
@@ -619,8 +619,8 @@ private slots:
         progress.setProgress(100,100);
         const auto full=progress.grab().toImage();
         QVERIFY(qGray(full.pixel(qRound(Theme::dp(300)*dpr),y))>qGray(late.rgb()));
-        QVERIFY(progress.height()>=QFontMetrics(Theme::font(13)).height());
-        const int textStart=image.width()-qCeil(QFontMetrics(Theme::font(13)).horizontalAdvance("100%")*dpr);
+        QVERIFY(progress.height()>=QFontMetrics(Theme::font(Theme::bodyFontPixels(),QFont::DemiBold)).height());
+        const int textStart=image.width()-qCeil(QFontMetrics(Theme::font(Theme::bodyFontPixels(),QFont::DemiBold)).horizontalAdvance("100%")*dpr);
         int ink=0;for(int row=0;row<image.height();++row)for(int col=textStart;col<image.width();++col)
             if(image.pixelColor(col,row)==Theme::text)++ink;
         QVERIFY2(ink>0,"The shared progress percentage must be painted, not accessibility-only");

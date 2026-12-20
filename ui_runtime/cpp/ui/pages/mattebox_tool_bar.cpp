@@ -1,21 +1,18 @@
 // 竖工具栏实现。见 mattebox_tool_bar.h。
 //
-// 样式说明：胶囊条宽 60dp（CC 2026-12-11 14:05：72dp 有点大，收小一档；
+// 样式说明：条宽 60dp（CC 2026-12-11 14:05：72dp 有点大，收小一档；
 // 原来 v6 是 48dp 窄条，72dp 是按参考图放大的，现在 60dp 取中间），
 // 按钮 48dp 圆形、图标约 27dp、间距 10dp、上下留白 8dp。48dp 的按钮
 // 手指/鼠标都点得中，图标和按钮之间留白协调。选中态 = 模板 Primary
 // 外观（蓝色），未选中 = Plain；禁用置灰是 ActionButton 自带的。
-// 胶囊底在 paintEvent 里走 PixelPaint::roundedSurface 画（和查看器
-// 里 A/B 角标同一个画法），没有手写 QSS。
+// 2026-12-16 CC 要求去掉外围胶囊框：不再画底色/描边，整条透明，
+// 按钮直接浮在画面上。
 
 #include "mattebox_tool_bar.h"
 
 #include "../controls/action_button.h"
-#include "../theme/pixel_paint.h"
 #include "../theme/theme.h"
 #include <QGridLayout>
-#include <QPainter>
-#include <QPaintEvent>
 
 namespace {
 constexpr int kBarWidthDp = 60;
@@ -27,8 +24,7 @@ constexpr int kPaddingDp = 8;
 MatteBoxToolBar::MatteBoxToolBar(QWidget *parent) : QWidget(parent) {
     setFixedWidth(Theme::dp(kBarWidthDp));
     // 不设 WA_TranslucentBackground（模板门禁只允许 PopupSurface 用它）：
-    // 本组件不设 autoFillBackground，paintEvent 只画胶囊本身，
-    // 四个角外不画，画布就从角外透出来。
+    // 本组件不设 autoFillBackground、不画背景，画布直接从按钮周围透出来。
     m_layout = new QGridLayout(this);
     m_layout->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
     m_group = new QActionGroup(this);
@@ -46,7 +42,7 @@ void MatteBoxToolBar::fitToHeight(int maxHeight) {
 // 列数/按钮大小：先单列 48dp；高度不够改两列；两列还不够逐档
 // 缩小按钮（最低 28dp，图标跟着缩）并收紧间距，直到全部放得下。
 // 宽高定死：sizeHint 在新按钮还没 polish 时会算出塌掉的高度，
-// 查看器按它 resize 就把胶囊压成一条（节点界面按选中节点频繁
+// 查看器按它 resize 就把工具条压成一条（节点界面按选中节点频繁
 // 换工具时实测）。定死后 sizeHint 就是对的。
 void MatteBoxToolBar::relayout() {
     const int count = int(m_buttons.size());
@@ -114,20 +110,6 @@ void MatteBoxToolBar::relayout() {
     update();
 }
 
-void MatteBoxToolBar::paintEvent(QPaintEvent *) {
-    QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing);
-    // 胶囊底：主题 surface 色加透明度 + 主题 surface 描边，圆角取
-    // 条宽一半（上下都是半圆）。和参考图一致：浮在画面上、有底色
-    // 圆角，不占布局宽度。颜色走 Theme 角色，不写死数值。
-    QColor fill = Theme::surface;
-    fill.setAlpha(215);
-    PixelPaint::roundedSurface(
-        painter, QRectF(rect()),
-        qMin(width() / 2.0, double(Theme::dp(kBarWidthDp / 2))), fill,
-        Theme::surfaceOutlineColor());
-}
-
 void MatteBoxToolBar::setTools(const QList<MatteBoxToolItem> &tools) {
     // 先清掉旧按钮（QActionGroup 里的旧 QAction 一起清）。
     // 必须先 hide 再 deleteLater：deleteLater 要等事件循环处理
@@ -183,11 +165,8 @@ void MatteBoxToolBar::setTools(const QList<MatteBoxToolItem> &tools) {
                                         ActionButton::Density::Compact);
         button->setObjectName("viewer-tool-" + item.id);
         button->setIconOnly(true);
-        // 圆形按钮（CC 2026-12-11：方形按钮的四个角会伸出胶囊的圆角边、
-        // 看着像被切掉一块；圆形贴着胶囊圆角就不会被切）。
-        // 几何上能放下：胶囊宽 60dp、顶端是半径 30dp 的半圆，48dp 圆
-        // 按钮圆心离半圆圆心只有 2dp（8dp 上留白 + 24dp 半径 - 30dp），
-        // 2 + 24 < 30，整圆都在胶囊里面；底部同理。
+        // 圆形按钮（CC 2026-12-11 定；2026-12-16 去掉外围胶囊框后
+        // 仍保持圆形图标按钮，直接浮在画面上）。
         // 注意：模板 ActionButton 的圆形模式只认颜色样本当底色
         // （不设样本就是透明），选中态的蓝色圆底靠 syncSelection 里
         // 的 setColorSwatch 给；只调 setCircular 不给样本，选中态

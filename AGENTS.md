@@ -67,6 +67,12 @@ QProcess + NDJSON 桥接。业务不改 C++，界面不绕开桥直接碰业务�
   hash 钉住的责任审计；超 2000 行构建失败。不要靠压缩行数、抬上限、
   机械拆文件来绕过。
 - Windows 构建用 `dev/tools/build_windows.cmd`，不要直接调 `cmake --build`。
+- **改动后必须更新预览入口**（CC 2026-12-16 定）：编译 →
+  改 `dev/tools/preview_status.py` 的 `LATEST_BUILD` / `LATEST_CHANGE`
+  （编到几点、这次改了什么）→ 告诉用户双击 `run_mattebox_preview.cmd` 看。
+  预览脚本只认 `build/sdk/MatteBox.exe`；“最新版在哪、这次改了什么”永远由它
+  打印，不要让用户去猜构建目录。批处理保持纯 ASCII，中文提示在
+  `preview_status.py` 里打（cmd.exe 解析 UTF-8 批处理会读串行）。
 - 构建中间产物放根目录 `build/`，最终发行包放 `dist/`；
   每个解压后的发行包根目录只能有 2 项：原生启动器 + `runtime/`。
   用户数据只在启动后生成于根目录 `config/`。

@@ -60,10 +60,86 @@ def _sha256_of(path):
     return h.hexdigest()
 
 
+# 目录型权重（Hugging Face transformers 目录）的文件布局：
+# (必需文件, 权重文件候选之一)。权重只按家族区分，不写死模型 id。
+_DIR_LAYOUTS = {
+    "vitmatte": (("config.json", "preprocessor_config.json"),
+                 ("pytorch_model.bin", "model.safetensors")),
+    "birefnet": (("config.json", "birefnet.py", "BiRefNet_config.py"),
+                 ("model.safetensors", "pytorch_model.bin")),
+    "pixelmatte": (("config.json",), ("model.safetensors",)),
+    "powerpaint": (("realisticVisionV60B1_v51VAE/model_index.json",),
+                   ("PowerPaint_Brushnet/diffusion_pytorch_model.safetensors",)),
+    "inspyrenet": (("pytorch_model.bin",), ("pytorch_model.bin",)),
+}
+
+
+def installed_bytes(model, dest):
+    """已装权重占的字节数：单文件取大小；目录型累加目录内所有文件。"""
+    if os.path.isfile(dest):
+        return os.path.getsize(dest)
+    if not os.path.isdir(dest):
+        return 0
+    total = 0
+    for base, _dirs, files in os.walk(dest):
+        for name in files:
+            try:
+                total += os.path.getsize(os.path.join(base, name))
+            except OSError:
+                pass
+    return total
+
+
+def _check_dir_installed(model, dest):
+    layout = _DIR_LAYOUTS.get(model.get("family"))
+    if layout is None:
+        return False, "不认识的目录型模型家族：%s" % model.get("family")
+    required, weight_names = layout
+    missing = [name for name in required
+               if not os.path.isfile(os.path.join(dest, name))]
+    if missing:
+        return False, "目录里缺文件：%s" % "、".join(missing)
+    weight = next((name for name in weight_names
+                   if os.path.isfile(os.path.join(dest, name))), None)
+    if weight is None:
+        return False, "目录里没有权重文件（%s 之一）" % " / ".join(weight_names)
+    weight_path = os.path.join(dest, weight)
+    size = os.path.getsize(weight_path)
+    if size == 0:
+        return False, "权重文件是空的：%s" % weight
+    try:
+        with open(weight_path, "rb") as f:
+            head = f.read(64)
+    except OSError as e:
+        return False, "权重文件读不出来：%s" % e
+    if head.lstrip()[:1] == b"<":
+        return False, "权重文件看起来是网页，不是权重"
+    if weight.endswith(".safetensors"):
+        import struct as _struct
+        _hlen = _struct.unpack("<Q", head[:8])[0] if len(head) >= 8 else 0
+        if not (0 < _hlen <= 100 * 1024 * 1024 and head[8:9] == b"{"):
+            return False, ("权重文件 %s 文件头不对（不是 safetensors "
+                           "格式，可能下坏了）" % weight)
+    elif not (head[:2] == b"PK" or head[:1] == b"\x80"):
+        return False, "权重文件 %s 文件头不对（不是权重格式）" % weight
+    expected = model.get("size_mb")
+    if expected:
+        want = expected * 1000 * 1000
+        if abs(size - want) > max(256 * 1000, want * 0.01):
+            return False, ("权重文件大小不对：%.1f MB，目录里写的是 %.1f MB"
+                           % (size / 1000000, expected))
+    return True, "已安装，目录结构和权重大小校验通过，不用重新下载。"
+
+
 def check_installed(model, dest):
     """已装文件校验：存在、不是空/网页、大小和目录对得上（容差同下载
     校验 max(256KB, 1%)）、有 sha256 时对上。返回 (ok, 中文说明)。
+    目录型权重（model["dir"]）按目录布局和主权重文件校验。
     ok=False 时说明写清哪不对，调用方决定重下还是报错，别假装已装。"""
+    if model.get("dir"):
+        if not os.path.isdir(dest):
+            return False, "还没下载"
+        return _check_dir_installed(model, dest)
     if not os.path.isfile(dest):
         return False, "还没下载"
     size = os.path.getsize(dest)
@@ -708,8 +784,8 @@ class DownloadManager:
             # 已装且校验通过就直接回报已安装，不起下载线程、不整包重下
             #（以前只有本进程里 done 过的任务才拦；重启软件后文件明明
             # 在、校验也过，点下载还是会完整重下 141MB~3.45GB）。
-            dest_dir0 = os.path.join(self.models_dir, model["module"])
-            dest0 = os.path.join(dest_dir0, model["file"])
+            dest0 = os.path.join(self.models_dir, *(model.get("rel_path") or (model["module"] + "/" + model["file"])).split("/"))
+            dest_dir0 = os.path.dirname(dest0)
             ok, why = self.check_installed(model)
             if ok:
                 if task is None:
@@ -719,7 +795,7 @@ class DownloadManager:
                     self._tasks[model["id"]] = task
                 task.already_installed = True
                 task.sha256_verified = bool(model.get("sha256"))
-                task.downloaded = os.path.getsize(dest0)
+                task.downloaded = installed_bytes(model, dest0)
                 task.total = task.downloaded
                 task.message = why
                 task.error = ""
@@ -740,7 +816,7 @@ class DownloadManager:
                 task.status = "queued"
                 self._maybe_start(task)
                 return task
-            dest_dir = os.path.join(self.models_dir, model["module"])
+            dest_dir = os.path.dirname(os.path.join(self.models_dir, *(model.get("rel_path") or (model["module"] + "/" + model["file"])).split("/")))
             try:
                 os.makedirs(dest_dir, exist_ok=True)
             except OSError as e:
@@ -802,10 +878,17 @@ class DownloadManager:
         点下载应回报已安装，而不是报“门控下不了”。
         带缓存：桥问一次、start 再问一次，大模型 sha256 别算两遍；
         文件大小/mtime 变了缓存自动失效。"""
-        dest = os.path.join(self.models_dir, model["module"], model["file"])
+        dest = os.path.join(self.models_dir, *(model.get("rel_path") or (model["module"] + "/" + model["file"])).split("/"))
+        if model.get("dir"):
+            # 目录型只要几次 stat，不做 SHA，不需要缓存（缓存键用目录的
+            # st_size/mtime 判断不了目录里文件被换掉的情况）。
+            return check_installed(model, dest)
         try:
             st = os.stat(dest)
-            key = (dest, st.st_size, st.st_mtime_ns)
+            # 同一权重文件可被多个 catalog 条目引用（rvm_mobilenetv3 /
+            # auto_rvm 同路径不同 size_mb 口径），缓存键必须带模型 id，
+            # 否则先查的条目结论串给后查的。
+            key = (model.get("id"), dest, st.st_size, st.st_mtime_ns)
         except OSError:
             return check_installed(model, dest)
         cached = self._installed_cache.get(key)
@@ -818,7 +901,8 @@ class DownloadManager:
         # （实测 getModelStatus 中位数 84ms）。同路径旧条目
         # （大小/mtime 变了）清掉，缓存不会无限长。
         self._installed_cache = {
-            k: v for k, v in self._installed_cache.items() if k[0] != dest}
+            k: v for k, v in self._installed_cache.items()
+            if not (k[0] == model.get("id") and k[1] == dest)}
         self._installed_cache[key] = result
         return result
 
