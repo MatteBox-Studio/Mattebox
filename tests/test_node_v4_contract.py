@@ -48,20 +48,28 @@ class TestGeometry(unittest.TestCase):
         self.assertIn("edgeLength - (vertical ? 16 : 40)", geo)
 
     def test_port_shape_color_mapping(self):
-        # 方案 A（Fusion 惯例，2026-12-19 晚定）：输入一律
-        # 三角、输出一律方块，类型靠颜色区分；可选效果
-        # 蒙版空心。三角等边、方块外侧贴边、同描边粗细。
+        # 形状（2026-12-19 定）：输入一律三角、输出一律
+        # 方块；颜色按角色 9 色（2026-12-20 定，唯一来源
+        # node_types.h portRoleColor）；可选口空心、必选实心。
+        # 三角等边、方块外侧贴边。
         geo = nodes("node_geometry.cpp")
         self.assertIn("input ? PortShape::Triangle : PortShape::Square", geo)
         self.assertNotIn("PortShape::Circle", geo)
         self.assertNotIn("PortShape::Diamond", geo)
         self.assertNotIn("PortShape::HollowCircle", geo)
-        for token in ("0xf0, 0x8c, 0x2e",   # 素材/前景橙
-                      "0x3f, 0xb9, 0x50",   # Alpha 绿
-                      "0x2f, 0x81, 0xf7",   # 蒙版/效果蒙版蓝
-                      "0x9e, 0x6b, 0xd8",   # 预览/参考紫
-                      "0xd8, 0xa0, 0x21"):  # 强度图黄
-            self.assertIn(token, geo)
+        types = nodes("node_types.h")
+        for token in ("0xed, 0x7d, 0x1a",   # 主图橙
+                      "0x3f, 0xb9, 0x50",   # 前景绿
+                      "0x22, 0xc1, 0xc3",   # Alpha 青
+                      "0x9e, 0x6b, 0xd8",   # 普通蒙版紫
+                      "0x2f, 0x81, 0xf7",   # 效果蒙版蓝
+                      "0x9a, 0xa0, 0xa6",   # 垃圾灰
+                      "0xf2, 0xf2, 0xf2",   # 实心白
+                      "0xd6, 0x33, 0x84",   # 参考图品红
+                      "0xff, 0xd2, 0x1f"):  # 强度图纯黄
+            self.assertIn(token, types)
+        self.assertIn("portRoleColor(port.role)", geo)
+        self.assertIn("port.optional", geo)  # 可选空心
         geo_h = nodes("node_geometry.h")
         # 等边三角边长16/高13.856、方块边长12外侧贴边、
         # 描边统一2；旧压扁三角与方块骑线尺寸常量废弃。
@@ -74,8 +82,8 @@ class TestGeometry(unittest.TestCase):
         paint = nodes("node_canvas_paint.cpp")
         self.assertNotIn("kPortRadius", paint)
         self.assertNotIn("r += 2.5", paint)
-        self.assertIn("QPen(visual.color, geometry::kPortStrokeWidth)",
-                      paint)
+        self.assertIn("QPen(visual.color, stroke)", paint)
+        self.assertIn("geometry::kPortStrokeWidth + 1", paint)
         self.assertIn("geometry::kInputTriangleHeight", paint)
         self.assertIn("geometry::kInputTriangleSide / 2", paint)
         self.assertIn("geometry::kOutputSquareSide / 2", paint)
@@ -116,7 +124,7 @@ class TestGeometry(unittest.TestCase):
 class TestPaint(unittest.TestCase):
     def test_node_appearance(self):
         paint = nodes("node_canvas_paint.cpp")
-        self.assertIn("blendColor(Theme::surface, category, 0.23)", paint)
+        self.assertIn("blendColor(Theme::surface, category, 0.15)", paint)
         self.assertIn("Qt::AlignCenter, title", paint)  # 名称居中
         self.assertNotIn("kFooterHeight", paint)        # 无底部状态条
         self.assertNotIn("node.progress", paint)        # 节点无进度

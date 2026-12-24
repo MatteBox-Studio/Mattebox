@@ -148,16 +148,17 @@ void NodeCanvas::paintConnections(QPainter &painter) const
             continue;
         const QPointF start = portScenePos(*from, conn.fromPort, false);
         const QPointF end = portScenePos(*to, conn.toPort, true);
-        // 单段直线（v4），颜色与源端口同色。
+        // 单段直线（v4），颜色跟目标口走（2026-12-20 定：
+        // 线色与目标口永远对上，源头靠方块颜色认）。
         const QPainterPath path =
             geometry::connectionPath(start, end, conn.waypoints, true);
         const bool hovered = conn.id == m_hoverConnectionId;
         const bool selected = conn.id == m_selectedConnectionId;
         const bool insertTarget = conn.id == m_insertCandidateConnection
             || conn.id == m_placementConnectionId;
-        const PortDef *outPort = from->type()->outputPort(conn.fromPort);
-        QColor color = outPort ? geometry::portVisual(*outPort, false).color
-                               : Theme::accent;
+        const PortDef *inPort = to->type()->inputPort(conn.toPort);
+        QColor color = inPort ? geometry::portVisual(*inPort, true).color
+                              : Theme::accent;
         if (from->passThrough || to->passThrough)
             color.setAlpha(110);
         QPen pen;
@@ -204,8 +205,9 @@ void NodeCanvas::paintNodes(QPainter &painter) const
 
 namespace {
 
-// 整节点淡色：类别色降饱和后约 23% 混入深底，边框混 45%
-// 略深一档（Fusion 形式）。选中/悬停只亮边框，填充不加深。
+// 整节点淡色：类别色降饱和后约 15% 混入深底、边框混 30%
+// （2026-12-20 降饱和避让端口色，类别不与端口撞色系）。
+// 选中/悬停只亮边框，填充不加深。
 QColor blendColor(const QColor &base, const QColor &tint, qreal ratio)
 {
     return QColor::fromRgbF(base.redF() + (tint.redF() - base.redF()) * ratio,
@@ -273,24 +275,22 @@ QString badgeText(const NodeInstance &node)
     return {};
 }
 
-// 端口绘制（Fusion 方案 A 定稿）：输入等边三角边长 16，
+// 端口绘制（2026-12-20 定稿）：输入等边三角边长 16，
 // 整体在节点外、尖抵边框指向内部；输出方块边长 12，整体
-// 在节点外侧、内边贴边框，不骑线。描边粗细统一，类型靠
-// 颜色区分；可选效果蒙版未连时空心。anchor = 边框锚点
-// （三角尖 / 方块内边中点）。
+// 在节点外侧、内边贴边框，不骑线。颜色按角色 9 色；
+// 可选口空心粗描边、必选口实心填满（未连也填，治未连
+// 只剩细边分不开）。anchor = 边框锚点（三角尖 / 方块
+// 内边中点）。
 void drawPortShape(QPainter &painter, const QPointF &anchor,
                    geometry::PortSide side,
                    const geometry::PortVisual &visual, bool connected,
                    bool highlighted)
 {
-    const QColor fill = connected || highlighted
-        ? visual.color
-        : (visual.hollow ? Qt::transparent : Theme::surface);
-    painter.setBrush(fill);
-    painter.setPen(QPen(visual.color, geometry::kPortStrokeWidth));
+    Q_UNUSED(connected) // 连没连不改长相：可选恒空心、必选恒实心
     const QPointF outward = geometry::portOutwardNormal(side);
     const QPointF tangent(-outward.y(), outward.x());
     QRectF bounds;
+    QPolygonF polygon;
     switch (visual.shape) {
     case geometry::PortShape::Square: {
         const qreal half = geometry::kOutputSquareSide / 2;
@@ -298,7 +298,8 @@ void drawPortShape(QPainter &painter, const QPointF &anchor,
         bounds = QRectF(centre - QPointF(half, half),
                         QSizeF(geometry::kOutputSquareSide,
                                geometry::kOutputSquareSide));
-        painter.drawRect(bounds);
+        polygon << bounds.topLeft() << bounds.topRight()
+                << bounds.bottomRight() << bounds.bottomLeft();
         break;
     }
     case geometry::PortShape::Triangle: {
@@ -306,14 +307,25 @@ void drawPortShape(QPainter &painter, const QPointF &anchor,
             anchor + outward * geometry::kInputTriangleHeight;
         const QPointF halfBase =
             tangent * (geometry::kInputTriangleSide / 2);
-        QPolygonF triangle;
-        triangle << anchor << baseCentre - halfBase
-                 << baseCentre + halfBase;
-        bounds = triangle.boundingRect();
-        painter.drawPolygon(triangle);
+        polygon << anchor << baseCentre - halfBase
+                << baseCentre + halfBase;
+        bounds = polygon.boundingRect();
         break;
     }
     }
+    // 空心口描边加粗到 3，未连状态也认得出颜色；白口
+    // （实心蒙版）在浅底上先垫一圈深灰同形状描边防看不见。
+    const qreal stroke = visual.hollow
+        ? geometry::kPortStrokeWidth + 1 : geometry::kPortStrokeWidth;
+    if (visual.color.lightnessF() > 0.85) {
+        painter.setBrush(Qt::NoBrush);
+        painter.setPen(QPen(QColor(0x55, 0x5a, 0x60), stroke + 2));
+        painter.drawPolygon(polygon);
+    }
+    painter.setBrush(visual.hollow && !highlighted
+                         ? QColor(Qt::transparent) : visual.color);
+    painter.setPen(QPen(visual.color, stroke));
+    painter.drawPolygon(polygon);
     if (highlighted)
         PixelPaint::circleSurface(painter, bounds.adjusted(-4, -4, 4, 4),
                                   Qt::transparent, visual.color);
@@ -375,8 +387,8 @@ void NodeCanvas::paintNode(QPainter &painter, const NodeInstance &node) const
     // 整节点淡色填充 + 略深边框；选中/悬停边框高亮、填充不加深。
     const QColor category =
         desaturated(geometry::nodeCategoryColor(*type));
-    const QColor fill = blendColor(Theme::surface, category, 0.23);
-    QColor border = blendColor(Theme::surface, category, 0.45);
+    const QColor fill = blendColor(Theme::surface, category, 0.15);
+    QColor border = blendColor(Theme::surface, category, 0.30);
     qreal borderWidth = 1.2;
     if (selected) {
         border = Theme::accent;
@@ -473,8 +485,11 @@ void NodeCanvas::paintNode(QPainter &painter, const NodeInstance &node) const
         drawPortShape(painter, placement.pos, placement.side,
                       geometry::portVisual(port, input), connected,
                       snap || portHovered || compatible);
-        const bool hoverName = portHovered && !draggingWire
-            && m_drag == DragMode::None && m_hoverPortNameVisible;
+        // 拖线时吸附口立刻出名（误接防护）：松手前看清接的是
+        // 哪个口；平时仍是悬停满 1 秒才出名。
+        const bool hoverName = snap
+            || (portHovered && !draggingWire
+                && m_drag == DragMode::None && m_hoverPortNameVisible);
         if (hoverName) {
             const QString label = port.optional
                 ? port.name + QStringLiteral("（可选常收起）")
@@ -572,7 +587,8 @@ void NodeCanvas::paintOverlays(QPainter &painter) const
             painter.drawRoundedRect(rect, 12, 12);
         }
     }
-    // 拖线临时线：单段直线虚线，颜色与源端口同色。
+    // 拖线临时线：单段直线虚线，未吸附时源端口色，
+    // 吸附到目标口后改目标口色（与正式连线规则一致）。
     if ((m_drag == DragMode::DragWire || m_drag == DragMode::Rewire)
         && m_mouseInside) {
         QPointF start;
@@ -608,9 +624,16 @@ void NodeCanvas::paintOverlays(QPainter &painter) const
         }
         QPointF end = m_mouseScene;
         if (m_wireSnap.valid()) {
-            if (const NodeInstance *node = m_model->node(m_wireSnap.nodeId))
+            if (const NodeInstance *node = m_model->node(m_wireSnap.nodeId)) {
                 end = portScenePos(*node, m_wireSnap.portId,
                                    m_wireSnap.input);
+                // 线色跟目标口：吸附口是输入时取它的颜色；
+                // 反向拖（从输入口拖向输出口）目标是输出，
+                // 正式连线取输入端颜色，即拖线源头那个输入口，
+                // 保持源色即可。
+                if (m_wireSnap.input)
+                    notePortColor(node, m_wireSnap.portId, true);
+            }
         }
         const QPainterPath path =
             geometry::connectionPath(start, end, {}, true);
@@ -633,7 +656,7 @@ void NodeCanvas::paintOverlays(QPainter &painter) const
                 desaturated(geometry::nodeCategoryColor(*type));
             PixelPaint::roundedSurface(
                 painter, ghost, 9,
-                blendColor(Theme::surface, category, 0.23), Theme::accent);
+                blendColor(Theme::surface, category, 0.15), Theme::accent);
             painter.setFont(sceneFont(Theme::bodyFontPixels(), true));
             painter.setPen(Theme::text);
             painter.drawText(ghost, Qt::AlignCenter, type->name);

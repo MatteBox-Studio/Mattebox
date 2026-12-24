@@ -107,10 +107,16 @@ def _check_params(payload):
     if screen_channel not in (1, 2):
         fail("screen_channel 只能是 1（绿幕）或 2（蓝幕），收到的是：%r"
              % (screen_channel,))
-    for key in ("auto_despeckle", "input_is_linear"):
+    for key in ("auto_despeckle", "input_is_linear",
+                "linearize_output", "original_passthrough"):
         value = payload.get(key)
         if value is not None and not isinstance(value, bool):
             fail("%s 必须是开/关（true/false），收到的是：%r" % (key, value))
+    output_mode = payload.get("output_mode", "straight")
+    if output_mode not in ("straight", "premultiplied", "matte",
+                           "original"):
+        fail("前景输出方式（output_mode）只能是 straight/premultiplied/"
+             "matte/original，收到的是：%r" % (output_mode,))
     return {
         "despill_strength": despill,
         "despeckle_size": despeckle_size,
@@ -118,6 +124,10 @@ def _check_params(payload):
         "screen_channel": int(screen_channel),
         "auto_despeckle": payload.get("auto_despeckle", True),
         "input_is_linear": payload.get("input_is_linear", False),
+        "output_mode": output_mode,
+        "linearize_output": payload.get("linearize_output", False),
+        "original_passthrough": payload.get(
+            "original_passthrough", False),
     }
 
 
@@ -386,6 +396,20 @@ def main():
                 alpha, params["despeckle_size"])
             if _warn and _warn not in warnings:
                 warnings.append("第 %d 帧：%s" % (i, _warn))
+        # 2026-12-23 输出参数：原图直通 -> 输出方式 -> 线性化。
+        # 默认 straight+关+关时与补全前逐像素一致。
+        if params["original_passthrough"]:
+            fg = np.where((alpha > 0.95)[..., None], image, fg)
+        if params["output_mode"] == "premultiplied":
+            fg = fg * alpha[..., None]
+        elif params["output_mode"] == "matte":
+            fg = np.repeat(alpha[..., None], 3, axis=-1)
+        elif params["output_mode"] == "original":
+            fg = image
+        if params["linearize_output"]:
+            _x = np.clip(fg, 0.0, 1.0)
+            fg = np.where(_x <= 0.04045, _x / 12.92,
+                          np.power((_x + 0.055) / 1.055, 2.4))
         fg_path = os.path.join(out_dir, "fg_%04d.png" % i)
         alpha_path = os.path.join(out_dir, "alpha_%04d.png" % i)
         Image.fromarray(

@@ -13,7 +13,8 @@ from video_io import _natural_key
 
 EXTENSIONS = {'.png', '.jpg', '.jpeg', '.exr', '.tif', '.tiff'}
 
-# Windows 的 OpenCV 在首次加载编解码器时缓存设置。桥进程及它启动的模型进程共用。
+# OpenEXR 开关在桥入口 mattebox_bridge.py 首次 import cv2 前设置；
+# 这里保留 setdefault 覆盖单独 import 本模块的测试路径。
 os.environ.setdefault('OPENCV_IO_ENABLE_OPENEXR', '1')
 
 
@@ -76,6 +77,14 @@ def inspect_sequence(params):
     missing = [first + i for i, file in enumerate(files) if file is None]
     detail = '缺 %d 帧，缺号 %s%s' % (len(missing), '、'.join(map(str, missing[:8])),
                                   '…' if len(missing) > 8 else '') if missing else '没有缺号'
+    first_file = next((f for f in files if f), None)
+    if first_file and first_file.suffix.lower() == '.exr':
+        from exr_io import detect_color_space, header_summary, parse_exr_header
+        info = parse_exr_header(first_file)
+        detected, marked = detect_color_space(info)
+        detail += '，EXR %s，色彩%s识别为 %s' % (
+            header_summary(info), '标记' if marked else '无标记默认',
+            'linear（线性）' if detected == 'linear' else 'sRGB')
     if not _group(files[0])[0]:
         detail = '无帧号，按文件名自然排序'
     return dict(missing=len(missing), message='序列识别：%d 张，%s 至 %s，%s。' % (
@@ -92,6 +101,14 @@ def sequence_stamp(files):
 
 
 def read_pixels(path):
+    if str(path).lower().endswith('.exr'):
+        from exr_io import read_exr_rgba
+        try:
+            return read_exr_rgba(path)
+        except ValueError as exc:
+            raise BridgeError(
+                'SEQUENCE_FRAME_CORRUPT',
+                '无法读取 EXR 画面：%s\n%s' % (path, exc)) from exc
     # 用原始通道深度读入，中文路径由 Python 打开。
     import cv2
     try:
@@ -174,7 +191,20 @@ def probe_sequence(path, lp, single, allow_wait, node_id):
             stop.wait(1.0)
     present = [i for i, index in enumerate(mapping)
                if index is not None and files[index] is not None]
+    color = {}
+    sample_file = files[sample_index]
+    if sample_file and sample_file.suffix.lower() == '.exr':
+        from exr_io import detect_color_space, parse_exr_header
+        info = parse_exr_header(sample_file)
+        detected, marked = detect_color_space(info)
+        requested = lp.get('input_color_space', 'auto')
+        color = dict(
+            detected_color_space=detected, color_space_marked=marked,
+            resolved_color_space=detected if requested == 'auto' else requested,
+            exr_channels=[name for name, _ in (info or {}).get('channels', [])],
+            exr_compression=(info or {}).get('compression', ''))
     return dict(sequence=True, single=single, stamp=sequence_stamp(files), count=len(files),
+                **color,
                 first=first, prefix=prefix, missing=files.count(None),
                 sparse=bool(files.count(None)) and
                 lp['missing_frames'] in ('sparse', 'fail'),

@@ -66,7 +66,7 @@ class TestRefineCatalog(unittest.TestCase):
             with self.assertRaises(BridgeError) as ctx:
                 matte_tasks.do_vitmatte_refine({"model": "matanyone2"})
         self.assertEqual(ctx.exception.code, "MODEL_UNSUPPORTED")
-        self.assertIn("vitmatte", ctx.exception.message)
+        self.assertIn("ViTMatte-B", ctx.exception.message)
 
     def test_non_string_model_rejected(self):
         with self.assertRaises(BridgeError) as ctx:
@@ -83,12 +83,12 @@ class TestRefineCatalog(unittest.TestCase):
         with mock.patch.object(matte_tasks, "require_module"), \
                 mock.patch.object(matte_tasks, "run_runner", fake_runner):
             matte_tasks.do_vitmatte_refine(
-                {"model": "birefnet_hr_matting", "image": "missing.png"})
+                {"model": "vitmatte_base_hf", "image": "missing.png"})
         self.assertEqual(captured["payload"]["model_id"],
-                         "birefnet_hr_matting")
-        self.assertEqual(captured["payload"]["model_family"], "birefnet")
+                         "vitmatte_base_hf")
+        self.assertEqual(captured["payload"]["model_family"], "vitmatte")
         self.assertTrue(captured["payload"]["model_path"].endswith(
-            "BiRefNet_HR-matting"))
+            "ViTMatte-B"))
 
 
 class TestDirInstalledCheck(unittest.TestCase):
@@ -135,6 +135,19 @@ class TestDirInstalledCheck(unittest.TestCase):
             ok, why = check_installed(model, dest)
             self.assertFalse(ok)
             self.assertIn("safetensors", why)
+
+    def test_hidream_single_file_dir_installed_without_config(self):
+        # 2026-12-22 regression: HiDream FP8 is a single safetensors in a
+        # dir (no config.json); family layout judged it not installed and
+        # the refine dropdown (installed-only) hid it.
+        model = dict(by_id("pixelmatte_hidream8b"), size_mb=None)
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = os.path.join(tmp, "PixelMatte-HiDream-8B-FP8")
+            _write(os.path.join(
+                dest, "pixelmatte_hidream_8b_fp8.safetensors"),
+                _safetensors_bytes())
+            ok, why = check_installed(model, dest)
+            self.assertTrue(ok, why)
 
     def test_size_mismatch_rejected_for_dir(self):
         model = dict(by_id("vitmatte_base_hf"), size_mb=387)
@@ -219,3 +232,76 @@ class TestMematteWeights(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPixelMatteFp8Only(unittest.TestCase):
+    """2026-12-22: PRX bf16/int8 档移除，下拉单独列 FP8 条目。"""
+
+    def test_prx_entry_is_fp8_single_file(self):
+        model = by_id("pixelmatte_prx7b")
+        self.assertIn("FP8", model["name"])
+        self.assertEqual(model["rel_path"], "PixelMatte-PRX-7B-FP8")
+        self.assertEqual(model["weight_file"],
+                         "pixelmatte_prx_7b_fp8.safetensors")
+        model = dict(model, size_mb=None)
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = os.path.join(tmp, "PixelMatte-PRX-7B-FP8")
+            _write(os.path.join(
+                dest, "pixelmatte_prx_7b_fp8.safetensors"),
+                _safetensors_bytes())
+            ok, why = check_installed(model, dest)
+            self.assertTrue(ok, why)
+
+    def test_old_precision_param_migrates_not_crashes(self):
+        # 旧工程 pixel_precision=bf16/int8、pixel_int8=true 不报错，
+        # runner 侧强制 FP8 + 迁移警告（见 pixelmatte._validate）。
+        sys.path.insert(0, os.path.join(ROOT, "modules", "modelzoo"))
+        import pixelmatte
+        for params in ({"pixel_precision": "bf16"},
+                       {"pixel_precision": "int8"},
+                       {"pixel_int8": True}):
+            cfg = pixelmatte._validate({
+                "model_id": "pixelmatte_prx7b",
+                "model_path": tempfile.gettempdir(),
+                "image_files": [__file__], "mask_files": [],
+                "out_dir": tempfile.gettempdir(), "params": params})
+            self.assertEqual(cfg["precision"], "fp8")
+            self.assertIn("已移除", cfg["migration_warning"])
+
+
+class TestOuterDilatePerModel(unittest.TestCase):
+    """2026-12-22: 外扩按模型默认，手动值/旧工程值不被覆盖。"""
+
+    def _read(self, *parts):
+        with open(os.path.join(ROOT, *parts), encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_model_default_mapping(self):
+        graph = self._read("ui_runtime", "cpp", "ui", "nodes",
+                           "graph_model.cpp")
+        self.assertIn("pixelmatte_prx7b", graph)
+        self.assertIn("pixelmatte_hidream8b", graph)
+        self.assertIn("? 50", graph)
+        self.assertIn(": 30;", graph)
+        types = self._read("ui_runtime", "cpp", "ui", "nodes",
+                           "node_types.h")
+        self.assertIn('pInt("outer_dilate", "外扩", "精修", 30, 0, 64',
+                      types)
+        self.assertIn("ViTMatte-B 30", types)
+        self.assertIn("FP8 50", types)
+
+    def test_manual_value_not_overwritten(self):
+        graph = self._read("ui_runtime", "cpp", "ui", "nodes",
+                           "graph_model.cpp")
+        self.assertIn('key == QStringLiteral("outer_dilate")', graph)
+        self.assertIn("outer_dilate_manual", graph)
+        self.assertIn(".toBool(false)", graph)
+
+    def test_saved_project_value_preserved(self):
+        graph = self._read("ui_runtime", "cpp", "ui", "nodes",
+                           "graph_model.cpp")
+        self.assertIn(
+            'saved.contains(QStringLiteral("outer_dilate"))', graph)
+        # 桥层认得隐藏标记，不报未知参数警告。
+        common = self._read("bridge", "common.py")
+        self.assertIn('"outer_dilate_manual"', common)

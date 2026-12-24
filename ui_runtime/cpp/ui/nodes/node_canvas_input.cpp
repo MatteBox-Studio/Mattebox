@@ -48,9 +48,46 @@ NodeCanvas::PortHit NodeCanvas::portAt(const QPointF &scenePos,
                 continue;
             if (!input && !wantOutput)
                 continue;
-            const qreal d = QLineF(
+            qreal d = QLineF(
                 scenePos,
                 geometry::portHitPoint(layout.at(i), input)).length();
+            // 拖线误接防护（2026-12-20 实测清洁板线误接效果
+            // 蒙版口，同日端口颜色按角色重分后泛化）：同角色
+            // 候选口距离打折优先吸；参考图/强度图这类特殊口
+            // 拖出时其余口降权；蒙版/Alpha/参考/强度拖向
+            // 效果蒙版口降权——相邻口之间优先吸语义对的那个。
+            // 正反拖（从输出拖向输入 / 从输入拖向输出）同规则。
+            if (m_drag == DragMode::DragWire
+                && input != m_wireFrom.input) {
+                const NodeInstance *fromNode =
+                    m_model->node(m_wireFrom.nodeId);
+                const PortDef *fromPort = fromNode && fromNode->type()
+                    ? (m_wireFrom.input
+                           ? fromNode->type()->inputPort(m_wireFrom.portId)
+                           : fromNode->type()->outputPort(m_wireFrom.portId))
+                    : nullptr;
+                const PortDef &target = input
+                    ? node.type()->inputs.at(i)
+                    : node.type()->outputs.at(
+                          i - node.type()->inputs.size());
+                if (fromPort) {
+                    const bool special =
+                        fromPort->role == QStringLiteral("reference")
+                        || fromPort->role == QStringLiteral("strength");
+                    if (target.role == fromPort->role)
+                        d *= special ? 0.25 : 0.35;
+                    else if (target.role
+                                 == QStringLiteral("effectMask")
+                             && (special
+                                 || fromPort->role
+                                        == QStringLiteral("mask")
+                                 || fromPort->role
+                                        == QStringLiteral("alpha")))
+                        d *= 4.0;
+                    else if (special)
+                        d *= 3.0;
+                }
+            }
             if (d < bestDistance) {
                 bestDistance = d;
                 best = {node.id,

@@ -16,12 +16,12 @@ torch 2.9 上跑得动，数学等价）：
   小块算，高斯去均值在全图 1 通道上算，结果与整图推理一致
   （halo >= 感受野半径时严格一致，贴边块不额外填充，
   与官方卷积的零填充口径一致）。
-- 不联网下载：权重由 pixel_sd.py 从本地目录加载。
+- 不联网下载：权重由 pixelmatte.py 从本地目录加载。
 
 官方代码 Apache-2.0，见同目录 NOTICE.md。
 Python 3.10 兼容性：本文件只用 torch>=2.0 的 API
 （scaled_dot_product_attention、meta device、load_state_dict
-assign=True 在 pixel_sd.py 里用），没有 3.11+ 语法。
+assign=True 在 pixelmatte.py 里用），没有 3.11+ 语法。
 """
 from __future__ import annotations
 

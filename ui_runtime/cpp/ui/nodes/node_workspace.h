@@ -81,6 +81,10 @@ public:
     // 导出日志的窗口键（按选中节点类型分，和执行器记日志一致）。
     QString exportLogWindowKey() const;
     void showStatus(const QString &text, bool error = false);
+    // 文件菜单「清理中间结果」：列各节点结果大小、勾选、进回收站。
+    void cleanIntermediateResults();
+    // 参数面板「打开结果路径」。
+    void openNodeResultDir(const QString &nodeId);
 
 signals:
     void graphEdited();      // 改图/改参：主窗口标未保存+自动保存
@@ -98,6 +102,7 @@ protected:
 private:
     // node_workspace.cpp：布局/选择/查看器显示
     void onSelectionChanged(const QStringList &nodeIds);
+    void refreshResultInfo(const QString &nodeId);
     void viewNode(const QString &nodeId);
     void refreshViewer();
     // 改参逐 tick 防抖刷新查看器（拖滑条不逐 tick 重读图）。
@@ -132,6 +137,11 @@ private:
     QString resolveCopycatDataDir(const NodeInstance &train,
                                   const QString &overrideText = {}) const;
     void requestCopycatInfo(const QString &nodeId);
+    // CorridorKey 自动档具体值：选中 CK 节点/改参/素材变化时
+    // 查桥 corridorKeyAuto（与 runner 同一解析函数），结果喂
+    // 参数面板显示「自动（当前 N 帧）」。签名没变不重查，
+    // 选中时 force 刷新显存口径。
+    void requestCorridorKeyAuto(bool force = false);
     // 稀疏 alpha 接 Ground Truth / 导入完成后，按实际帧号
     // 自动标记样本帧（手动标记只作可选增删）。
     void syncCopycatSamplesFromGroundTruth(const QString &trainId,
@@ -146,6 +156,9 @@ private:
     int m_inspectRequest = -1;
     int m_copycatInfoRequest = -1;
     QString m_copycatInfoNodeId;
+    int m_ckAutoRequest = -1;
+    QString m_ckAutoNodeId;
+    QJsonObject m_ckAutoQuery; // 上次查询签名（去重）
     void refreshTimeline();
     void onFrameChanged(int frame);
     void setupTrackingBar();
@@ -178,6 +191,15 @@ private:
     void onPolygonShapeChanged(const QPolygon &points, bool closed);
     void onPointClicked(const QPoint &pos, bool foreground);
     bool onMarqueeSelected(const QRect &rect); // false = 没存（守卫/零面积）
+    // 清洁板/DK 吸色：吸管点选或框选平均色写入背景色参数
+    // （bg_r/g/b），当前帧自动重算；其它节点只报 RGB。
+    void onEyedropperPicked(const QColor &color, const QPoint &pos);
+    // rangeLo/rangeHi 非空（各 3 个色度值）时把框选色度范围
+    // 累积进节点（Ranges/Pre-Matte，M7）。
+    bool applySampleColor(const QColor &color, const QString &how,
+                          const QVector<double> &rangeLo = {},
+                          const QVector<double> &rangeHi = {});
+    QImage m_viewerSourceImage; // 当前帧原片（框选吸色取平均用）
     void onTrimapChanged();
     // trimap 画笔真正生效的节点：精修自己；抠像画的笔存到下游
     // 精修节点目录（执行器只读那里），没连精修返回空。
@@ -305,6 +327,7 @@ private:
     int m_previewRequestFrame = -1;   // 这次请求算的是哪一帧
     int m_previewFrame = -1;          // 遮罩是哪一帧的
     bool m_previewPending = false;
+    QString m_previewSentSnapshot;    // 在飞预览的提示集快照（连打竞态比对）
     UiSchedule *m_rotoPreviewTimer = nullptr;
     int m_rotoPreviewRequestId = -1;
     bool m_rotoPreviewPending = false;

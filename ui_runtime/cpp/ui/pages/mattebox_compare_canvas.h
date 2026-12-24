@@ -691,17 +691,35 @@ protected:
                              size.height() - 1);
         return QPoint(x, y);
     }
-    // 取色笔：从原片取该点的颜色。
+    // 取色笔：从原片取该点周围 5x5 平均色（单像素噪声大，
+    // 吸幕布色平均后更稳，Fusion 拖吸也是区域采样）。
     QColor sampleColor(const QPoint &img) const {
         if (source.isNull()) {
             return QColor();
         }
-        const QImage im = source.toImage();
+        const QImage im = source.toImage().convertToFormat(
+            QImage::Format_RGB32);
         const int sx = qBound(0, img.x() * im.width() / qMax(1, effectiveImageSize().width()),
                               im.width() - 1);
         const int sy = qBound(0, img.y() * im.height() / qMax(1, effectiveImageSize().height()),
                               im.height() - 1);
-        return QColor(im.pixel(sx, sy));
+        long long sumR = 0, sumG = 0, sumB = 0, count = 0;
+        for (int y = qMax(0, sy - 2); y <= qMin(im.height() - 1, sy + 2);
+             ++y) {
+            const QRgb *line =
+                reinterpret_cast<const QRgb *>(im.constScanLine(y));
+            for (int x = qMax(0, sx - 2);
+                 x <= qMin(im.width() - 1, sx + 2); ++x) {
+                sumR += qRed(line[x]);
+                sumG += qGreen(line[x]);
+                sumB += qBlue(line[x]);
+                ++count;
+            }
+        }
+        if (!count)
+            return QColor();
+        return QColor(int(sumR / count), int(sumG / count),
+                      int(sumB / count));
     }
     void ensureOverlay() {
         const QSize size = effectiveImageSize();

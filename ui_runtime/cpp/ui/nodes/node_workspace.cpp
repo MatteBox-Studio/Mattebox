@@ -17,8 +17,11 @@
 #include "../../runtime/mattebox_error_log.h"
 #include "../../runtime/runtime_paths.h"
 
+#include <QAbstractSpinBox>
 #include <QAction>
+#include <QApplication>
 #include <QKeyEvent>
+#include <QLineEdit>
 #include <QDir>
 #include <QJsonArray>
 #include <QFileInfo>
@@ -79,6 +82,21 @@ bool affectsPointPreview(const QString &key)
         QStringLiteral("precision"), QStringLiteral("points"),
         QStringLiteral("labels"), QStringLiteral("box")};
     return keys.contains(key);
+}
+
+// 预览提示集快照：连打时在飞请求回包后与当前提示比对，变了就
+// 立刻按最新提示集重发，不靠 pending 标志（它会被清预览路径清掉，
+// 2026-12-20 SAM3.1 连打三点预览不更新）。
+QString previewSnapshot(const QJsonObject &params, int frame)
+{
+    QJsonObject snap;
+    for (const char *key : {"model", "prompts", "obj_id", "threshold",
+                            "fill_hole", "text_confidence",
+                            "non_overlap_masks", "precision"})
+        snap[QString::fromLatin1(key)] = params.value(QString::fromLatin1(key));
+    snap[QStringLiteral("frame")] = frame;
+    return QString::fromUtf8(
+        QJsonDocument(snap).toJson(QJsonDocument::Compact));
 }
 
 } // namespace
@@ -231,6 +249,7 @@ NodeWorkspace::NodeWorkspace(MatteboxBridgeClient *bridge, QWidget *parent)
             }
         }
         handleNewGroundTruthConnections();
+        requestCorridorKeyAuto(); // 素材/连线变了自动档具体值跟着变
         scheduleNodePreview(); // 改图/改参：单帧预览防抖重算当前帧
     });
 
@@ -246,6 +265,8 @@ NodeWorkspace::NodeWorkspace(MatteboxBridgeClient *bridge, QWidget *parent)
             &NodeWorkspace::showStatus);
     connect(m_paramPanel, &NodeParamPanel::exportNodeRequested,
             m_runner, &NodeRunner::exportNodeOutputs);
+    connect(m_paramPanel, &NodeParamPanel::openNodeResultRequested,
+            this, &NodeWorkspace::openNodeResultDir);
     setupCopycatConnections(); // 样本学习信号接线（copycat 文件）
 
     // ---- 执行器 ----
@@ -358,15 +379,7 @@ NodeWorkspace::NodeWorkspace(MatteboxBridgeClient *bridge, QWidget *parent)
             });
     connect(m_viewer,
             &PageShared::CompareViewer::eyedropperPicked, this,
-            [this](const QColor &color, const QPoint &pos) {
-                showStatus(
-                    QStringLiteral("取色 (%1, %2)：RGB %3/%4/%5")
-                        .arg(pos.x())
-                        .arg(pos.y())
-                        .arg(color.red())
-                        .arg(color.green())
-                        .arg(color.blue()));
-            });
+            &NodeWorkspace::onEyedropperPicked);
     connect(m_viewer, &PageShared::CompareViewer::lassoSelected, this,
             [this](const QPolygon &polygon) {
                 // 套索转框选存进粗选节点（桥 sam2Track 只接点/框，
@@ -401,6 +414,15 @@ NodeWorkspace::NodeWorkspace(MatteboxBridgeClient *bridge, QWidget *parent)
                         m_paramPanel->setCopycatInfo(payload);
                     return;
                 }
+                if (id == m_ckAutoRequest) {
+                    m_ckAutoRequest = -1;
+                    if (ok && m_ckAutoNodeId == m_selectedNodeId)
+                        m_paramPanel->setCorridorKeyAuto(
+                            m_ckAutoNodeId, payload);
+                    else if (!ok)
+                        m_ckAutoQuery = QJsonObject(); // 失败下次重试
+                    return;
+                }
                 if (m_openRequests.contains(id)) {
                     const auto request = m_openRequests.take(id);
                     const auto *node = m_model.node(request.first);
@@ -426,6 +448,7 @@ NodeWorkspace::NodeWorkspace(MatteboxBridgeClient *bridge, QWidget *parent)
                     // 素材打开完成：导入旧预览缓存作废，下游单帧
                     // 预览现在能算了。
                     m_nodePreviewCache.remove(request.first);
+                    requestCorridorKeyAuto(); // 素材尺寸/帧数变了
                     scheduleNodePreview();
                     return;
                 }
@@ -514,6 +537,10 @@ void NodeWorkspace::onParamEditedKey(const QString &nodeId,
                                      const QString &key)
 {
     const auto *edited = m_model.node(nodeId);
+    // 改时间感知/低显存/内部分辨率/模型后自动档具体值重查
+    // （签名去重，其它参数改动不发查询）。
+    if (edited && edited->typeId == QStringLiteral("corridorkey"))
+        requestCorridorKeyAuto();
     if (edited && (edited->typeId == QStringLiteral("copycatTrain")
                    || edited->typeId
                           == QStringLiteral("copycatInference"))
@@ -589,6 +616,10 @@ void NodeWorkspace::schedulePointPreview(int delayMs)
 
 void NodeWorkspace::requestPointPreview()
 {
+    if (m_previewRequestId >= 0) {
+        m_previewPending = true;  // 已有在飞请求：回包后按最新提示重发
+        return;
+    }
     const NodeInstance *node = m_model.node(m_selectedNodeId);
     if (!node || node->typeId != QStringLiteral("select")
         || m_viewerNodeId != node->id)
@@ -642,6 +673,7 @@ void NodeWorkspace::requestPointPreview()
                   MatteBoxErrorLog::windowName(node->typeId));
     m_previewNodeId = node->id;
     m_previewRequestFrame = frame;
+    m_previewSentSnapshot = previewSnapshot(node->params, frame);
     // 第一次要加载权重并预热（十几秒），给足超时；之后每次 0.1-0.5 秒。
     m_previewClock.start();
     const int id = m_bridge->sendQueryRequest(QStringLiteral("sam2Preview"),
@@ -661,7 +693,13 @@ void NodeWorkspace::onPreviewFinished(int id, bool ok,
     if (id != m_previewRequestId)
         return;
     m_previewRequestId = -1;
-    if (m_previewPending) {
+    // 连打竞态兜底：提示集在请求在飞期间变过（pending 可能已被
+    // 清预览路径清掉），丢弃旧结果、立刻按最新提示集重发。
+    const NodeInstance *current = m_model.node(m_selectedNodeId);
+    const bool stale = current && current->typeId == QStringLiteral("select")
+        && previewSnapshot(current->params, m_timeline->localFrame())
+               != m_previewSentSnapshot;
+    if (m_previewPending || stale) {
         m_previewPending = false;
         schedulePointPreview(0);
         return;
@@ -707,11 +745,15 @@ void NodeWorkspace::onPreviewFinished(int id, bool ok,
     const double coverage =
         payload.value(QStringLiteral("coverage")).toDouble(0.0) * 100.0;
     showStatus(QStringLiteral(
-                   "当前帧预览：第 %1 帧 · 占比 %2% · %3 毫秒。"
+                   "当前帧预览：第 %1 帧 · 占比 %2% · %3 毫秒%4。"
                    "可继续补点或选择跟踪方向。")
                     .arg(m_timeline->frame())
                    .arg(coverage, 0, 'f', 1)
-                   .arg(m_previewClock.elapsed()));
+                   .arg(m_previewClock.elapsed())
+                   .arg(payload.value(QStringLiteral("session_resident"))
+                                .toBool()
+                            ? QStringLiteral("（模型常驻显存，未重加载）")
+                            : QString()));
 }
 
 void NodeWorkspace::clearPointPreview()
@@ -896,9 +938,28 @@ void NodeWorkspace::saveParamWidth()
 
 bool NodeWorkspace::eventFilter(QObject *watched, QEvent *event)
 {
-    if (event->type() == QEvent::KeyPress
-        && handleRotoKeyEvent(static_cast<QKeyEvent *>(event)))
-        return true;
+    if (event->type() == QEvent::KeyPress) {
+        auto *key = static_cast<QKeyEvent *>(event);
+        // Delete/Backspace 删选中连线兜底：点连线后焦点常被
+        // 参数面板/查看器抢走，画布 keyPressEvent 收不到键
+        // （2026-12-20 实测 Delete 删不掉连线）。输入框打字
+        // 时不抢，节点删除仍走画布快捷键。
+        if ((key->key() == Qt::Key_Delete
+             || key->key() == Qt::Key_Backspace)
+            && !(key->modifiers()
+                 & (Qt::ControlModifier | Qt::AltModifier
+                    | Qt::MetaModifier))
+            && m_canvas && m_canvas->hasSelectedConnection()) {
+            QWidget *focus = QApplication::focusWidget();
+            if (!qobject_cast<QLineEdit *>(focus)
+                && !qobject_cast<QAbstractSpinBox *>(focus)) {
+                m_canvas->deleteSelection();
+                return true;
+            }
+        }
+        if (handleRotoKeyEvent(key))
+            return true;
+    }
     if (event->type() == QEvent::Paint) {
         if (auto *handle = qobject_cast<QSplitterHandle *>(watched)) {
             QPainter painter(handle);
@@ -1034,6 +1095,73 @@ void NodeWorkspace::positionFloatingBar()
 
 // ---- 选择 / 查看器 ----
 
+void NodeWorkspace::requestCorridorKeyAuto(bool force)
+{
+    const NodeInstance *node = m_model.node(m_selectedNodeId);
+    // 只对 2.0 有意义（1.0 不用时间感知/低显存），1.0 不查不显。
+    if (!node || node->typeId != QStringLiteral("corridorkey")
+        || !node->params.value(QStringLiteral("model")).toString()
+                .contains(QStringLiteral("v2"))
+        || m_runner->isRunning())
+        return;
+    QJsonObject query;
+    query.insert(QStringLiteral("time_awareness"),
+                 node->params.value(QStringLiteral("time_awareness"))
+                     .toString(QStringLiteral("auto")));
+    query.insert(QStringLiteral("low_gpu_memory"),
+                 node->params.value(QStringLiteral("low_gpu_memory"))
+                     .toString(QStringLiteral("auto")));
+    query.insert(QStringLiteral("internal_resolution"),
+                 node->params.value(
+                     QStringLiteral("internal_resolution"))
+                     .toString(QStringLiteral("1")));
+    // 上游素材首帧+帧数：分辨率变化靠首帧路径/帧数签名感知。
+    QString firstFrame;
+    int frameCount = 0;
+    int sourceWidth = 0;
+    int sourceHeight = 0;
+    for (const Connection &conn : m_model.connections()) {
+        if (conn.toNode != node->id
+            || conn.toPort != QStringLiteral("image"))
+            continue;
+        if (const NodeInstance *from = m_model.node(conn.fromNode)) {
+            const QStringList files = routeFiles(*from, conn.fromPort);
+            frameCount = int(files.size());
+            if (!files.isEmpty())
+                firstFrame = files.first();
+            // 导入节点是稀疏输出（无 files 列表，只有 source
+            // 描述）：routeFiles 为空时直接用 source 的宽高/帧数，
+            // 不然首帧路径永远空、面板永远「连上素材后显示」
+            // （2026-12-23 GUI 实测抓到）。
+            const QJsonObject entry =
+                from->outputs.value(conn.fromPort).toObject();
+            const QJsonObject source =
+                entry.value(QStringLiteral("source")).toObject();
+            sourceWidth = source.value(QStringLiteral("width")).toInt();
+            sourceHeight =
+                source.value(QStringLiteral("height")).toInt();
+            if (!frameCount)
+                frameCount = entry.value(QStringLiteral("frame_count"))
+                                 .toInt(source.value(
+                                            QStringLiteral("frame_count"))
+                                            .toInt());
+        }
+        break;
+    }
+    query.insert(QStringLiteral("first_frame"), firstFrame);
+    query.insert(QStringLiteral("frame_count"), frameCount);
+    if (sourceWidth > 0 && sourceHeight > 0) {
+        query.insert(QStringLiteral("width"), sourceWidth);
+        query.insert(QStringLiteral("height"), sourceHeight);
+    }
+    if (!force && m_ckAutoNodeId == node->id && query == m_ckAutoQuery)
+        return;
+    m_ckAutoNodeId = node->id;
+    m_ckAutoQuery = query;
+    m_ckAutoRequest = m_bridge->sendQueryRequest(
+        QStringLiteral("corridorKeyAuto"), query, 30000);
+}
+
 void NodeWorkspace::onSelectionChanged(const QStringList &nodeIds)
 {
     const QString active = m_canvas->activeNodeId();
@@ -1042,10 +1170,13 @@ void NodeWorkspace::onSelectionChanged(const QStringList &nodeIds)
                            : (nodeIds.isEmpty() ? QString()
                                                 : nodeIds.first());
     m_paramPanel->showNode(m_selectedNodeId);
+    refreshResultInfo(m_selectedNodeId);
     const NodeInstance *node = m_model.node(m_selectedNodeId);
     if (node && (node->typeId == QStringLiteral("copycatTrain")
                  || node->typeId == QStringLiteral("copycatInference")))
         requestCopycatInfo(node->id);
+    if (node && node->typeId == QStringLiteral("corridorkey"))
+        requestCorridorKeyAuto(true);
     setupToolsForNode(node);
     if (!m_selectedNodeId.isEmpty()) {
         viewNode(m_selectedNodeId);
@@ -1483,6 +1614,7 @@ void NodeWorkspace::refreshViewer()
                        .arg(aPix.width()).arg(aPix.height()));
     }
     applyRotoImages(*node, frame, view, aPix, &bPix, &bLabel);
+    m_viewerSourceImage = aPix.toImage();
     m_viewer->setSourceImage(aPix);
     m_viewer->setResultImage(bPix, bLabel);
     const QSize imageSize = node->typeId == QStringLiteral("polygon")

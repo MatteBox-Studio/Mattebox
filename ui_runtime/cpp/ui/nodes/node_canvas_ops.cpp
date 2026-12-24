@@ -104,6 +104,53 @@ QString rewireExportToRoto(GraphModel *model, const QString &rotoId)
     return rewiredName;
 }
 
+// DK 并联接法（Fusion Clean Plate + Delta Keyer，2026-12-20）：
+// 新加 DK 时若图里已有清洁板，按手册并联双分支自动接好——
+// 素材同时进清洁板和 DK 素材口，清洁板输出进 DK 品红清洁板口，
+// 不是把清洁板串在素材和 DK 中间。只动自动插入接上的那根
+// （DK 素材口来源正是清洁板时才改），用户手动接的不碰。
+// 返回接上的清洁板节点名（没接回空）。
+QString wireDeltaKeyerToCleanPlate(GraphModel *model, const QString &dkId)
+{
+    QString plateId;
+    for (const Connection &conn : model->connections()) {
+        if (conn.toNode != dkId
+            || conn.toPort != QStringLiteral("image"))
+            continue;
+        const NodeInstance *from = model->node(conn.fromNode);
+        if (from && from->typeId == QStringLiteral("cleanplate"))
+            plateId = from->id;
+    }
+    if (plateId.isEmpty()) {
+        for (const NodeInstance &node : model->nodes())
+            if (node.typeId == QStringLiteral("cleanplate"))
+                plateId = node.id;
+    }
+    if (plateId.isEmpty())
+        return {};
+    // 清洁板的素材来源（并联的另一路）。
+    QString sourceNode, sourcePort;
+    for (const Connection &conn : model->connections()) {
+        if (conn.toNode == plateId
+            && conn.toPort == QStringLiteral("image")) {
+            sourceNode = conn.fromNode;
+            sourcePort = conn.fromPort;
+        }
+    }
+    QString error;
+    bool ok = !model->connectNodes(plateId, QStringLiteral("image"), dkId,
+                                   QStringLiteral("clean_plate"), &error)
+                   .isEmpty();
+    if (ok && !sourceNode.isEmpty())
+        ok = !model->connectNodes(sourceNode, sourcePort, dkId,
+                                  QStringLiteral("image"), &error)
+                  .isEmpty();
+    if (!ok)
+        return {};
+    const NodeInstance *plate = model->node(plateId);
+    return plate ? plate->name : QString();
+}
+
 } // namespace
 
 bool NodeCanvas::guardEditingLocked()
@@ -236,6 +283,14 @@ QString NodeCanvas::placeNodeAt(const QString &typeId, const QPointF &scenePos)
                                       "不用再绕默认抠像链。")
                            .arg(exportName));
     }
+    if (typeId == QStringLiteral("deltaKeyer")) {
+        const QString plateName =
+            wireDeltaKeyerToCleanPlate(m_model, nodeId);
+        if (!plateName.isEmpty())
+            showStatus(QStringLiteral(
+                "已按 Fusion 并联接法接好：素材同时进「%1」和 DK，"
+                "清洁板输出进 DK 品红口。").arg(plateName));
+    }
     setSelection({nodeId}, nodeId);
     notifyEdited();
     return nodeId;
@@ -316,6 +371,14 @@ QString NodeCanvas::insertAfterNode(const QString &typeId,
             showStatus(QStringLiteral("「%1」已改接 Roto画笔直达导出，"
                                       "不用再绕默认抠像链。")
                            .arg(exportName));
+    }
+    if (typeId == QStringLiteral("deltaKeyer")) {
+        const QString plateName =
+            wireDeltaKeyerToCleanPlate(m_model, nodeId);
+        if (!plateName.isEmpty())
+            showStatus(QStringLiteral(
+                "已按 Fusion 并联接法接好：素材同时进「%1」和 DK，"
+                "清洁板输出进 DK 品红口。").arg(plateName));
     }
     // 下游级联右移让位，不和新节点/彼此重叠。
     resolveOverlapsRight(m_model, {afterId, nodeId});

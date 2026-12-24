@@ -25,11 +25,11 @@ class TestCatalogRelPath(unittest.TestCase):
                          "sam2matting_base_plus", "sam2matting_sam3",
                          "mam2_approx", "auto_birefnet", "auto_rvm",
                          "bmv2_mobilenetv2", "bmv2_resnet50",
-                         "pixelmatte_prx7b", "sdmatte", "sdmatte_plus",
+                         "pixelmatte_prx7b", "pixelmatte_hidream8b",
                          "lama", "powerpaint_v2_1", "inspyrenet"):
             self.assertIsNotNone(by_id(model_id), model_id)
             self.assertTrue(by_id(model_id).get("rel_path"), model_id)
-        self.assertEqual(len(MODELS), 41)
+        self.assertEqual(len(MODELS), 40)  # 2026-12-22 +HiDream
 
     def test_model_path_uses_rel_path(self):
         from common import MODELS_DIR, model_path
@@ -60,6 +60,7 @@ class TestBridgeMethods(unittest.TestCase):
     def test_project_io_known_types(self):
         from project_io import KNOWN_NODE_TYPES
         self.assertIn("autoMatte", KNOWN_NODE_TYPES)
+        self.assertIn("refFrame", KNOWN_NODE_TYPES)
         self.assertIn("inpaint", KNOWN_NODE_TYPES)
 
 
@@ -70,6 +71,8 @@ class TestCppContract(unittest.TestCase):
                 ROOT, "ui_runtime", "cpp", "ui", "nodes", "node_types.h")) \
             else read("cppnodes", "node_types.h")
         self.assertIn('QStringLiteral("autoMatte")', types)
+        self.assertIn('QStringLiteral("refFrame")', types)
+        self.assertIn("参考单帧抠图", types)
         self.assertIn('QStringLiteral("inpaint")', types)
         self.assertIn('QStringLiteral("modelNode")', types)
         # refine 默认模型是已装的目录版
@@ -82,8 +85,8 @@ class TestCppContract(unittest.TestCase):
             else read("cppnodes", "node_types.h")
         # matte/corridorkey/refine 蒙版口 optional=true（不强行连粗蒙版）
         self.assertIn('inPort("mask", "粗选蒙版", PortType::Mask, '
-                      '"foreground", true,', types)
-        self.assertIn('"foreground",\n                 true,', types)
+                      '"mask", true,', types)
+        self.assertIn('"mask",\n                 true,', types)
 
     def test_per_node_export_entry(self):
         panel = read("ui_runtime", "cpp", "ui", "nodes",

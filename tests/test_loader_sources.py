@@ -112,3 +112,70 @@ class TestLoaderSources(unittest.TestCase):
                 sources={'fg': out['image']['source'], 'alpha': out['alpha']['source']}))
         self.assertEqual(error.exception.code, 'EXPORT_OVERLAP')
         self.assertEqual(path.read_bytes(), Path(self.first).read_bytes())
+
+
+class TestExrColorSpace(unittest.TestCase):
+    """EXR 输入色彩：sRGB 原样、linear 转 sRGB、auto 无标记默认 sRGB。"""
+
+    def setUp(self):
+        import os
+        os.environ.setdefault('OPENCV_IO_ENABLE_OPENEXR', '1')
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.folder = Path(temp.name)
+        import cv2
+        # BGRA 顺序写 EXR：R=0.5 G=0.25 B=0.0 A=1.0
+        bgra = np.array([[[0.0, 0.25, 0.5, 1.0]]], dtype=np.float32)
+        for number in (0, 1):
+            path = self.folder / ('shot_%04d.exr' % number)
+            ok, buf = cv2.imencode('.exr', bgra)
+            self.assertTrue(ok)
+            buf.tofile(str(path))
+
+    def load(self, **options):
+        params = dict(path=str(self.folder / 'shot_0000.exr'),
+                      direct_source=True,
+                      out_dir=str(self.folder / 'out'))
+        params.update(options)
+        return do_loader_node(params)
+
+    def pixel(self, result):
+        reader = Reader(result['outputs']['image']['source'])
+        self.addCleanup(reader.close)
+        return reader.image(0).getpixel((0, 0))
+
+    def test_srgb_unchanged_and_auto_default(self):
+        for options in ({}, {'input_color_space': 'srgb'},
+                        {'input_color_space': 'auto'}):
+            result = self.load(**options)
+            self.assertEqual(result['outputs']['frame_count'], 2)
+            self.assertEqual(result['resolved_color_space'], 'srgb')
+            self.assertFalse(result['color_space_marked'])
+            # 0.5*255=128（half 精度允许 ±1），不重复转曲线
+            self.assertLessEqual(abs(self.pixel(result)[0] - 128), 1)
+
+    def test_linear_converted_to_srgb(self):
+        result = self.load(input_color_space='linear')
+        self.assertEqual(result['resolved_color_space'], 'linear')
+        # linear 0.5 -> sRGB 约 0.735 -> 188
+        self.assertLessEqual(abs(self.pixel(result)[0] - 188), 2)
+
+    def test_header_color_mark_detection(self):
+        from exr_io import detect_color_space
+        self.assertEqual(
+            detect_color_space({'attrs': {'oiio:ColorSpace': 'lin_rec709'}}),
+            ('linear', True))
+        self.assertEqual(
+            detect_color_space({'attrs': {'colorInteropID': 'srgb_rec709_display'}}),
+            ('srgb', True))
+        self.assertEqual(detect_color_space({'attrs': {}}), ('srgb', False))
+
+    def test_apply_loader_exr_sequence(self):
+        from loader_nodes import apply_loader
+        files = [str(self.folder / ('shot_%04d.exr' % n)) for n in (0, 1)]
+        result = apply_loader(
+            {'input_color_space': 'linear'}, files,
+            str(self.folder / 'applied'))
+        self.assertEqual(result['frame_count'], 2)
+        with Image.open(result['first_frame']) as image:
+            self.assertLessEqual(abs(image.getpixel((0, 0))[0] - 188), 2)

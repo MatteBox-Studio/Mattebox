@@ -425,6 +425,29 @@ bool GraphModel::setParam(const QString &nodeId, const QString &key,
     m_lastParamKey = key;
     m_lastParamEditMs = now;
     instance->params.insert(key, value);
+    if (instance->typeId == QStringLiteral("refine")) {
+        // 外扩按模型默认（2026-12-22 实测）：ViTMatte-B 30，
+        // PixelMatte PRX/HiDream FP8 50（核宽）。用户手动调过
+        // 外扩（outer_dilate_manual）后切模型不覆盖；旧工程
+        // 已存的外扩值在 fromJson 里标为手动，同样不被改写。
+        if (key == QStringLiteral("outer_dilate")) {
+            instance->params.insert(
+                QStringLiteral("outer_dilate_manual"), true);
+        } else if (key == QStringLiteral("model")
+                   && !instance->params.value(
+                           QStringLiteral("outer_dilate_manual"))
+                           .toBool(false)) {
+            const QString modelId = value.toString();
+            const int fallback =
+                (modelId == QStringLiteral("pixelmatte_prx7b")
+                 || modelId
+                        == QStringLiteral("pixelmatte_hidream8b"))
+                    ? 50
+                    : 30;
+            instance->params.insert(
+                QStringLiteral("outer_dilate"), fallback);
+        }
+    }
     if (instance->typeId == "loader" && key == "path") {
         // 换素材和清理旧提示共用一次撤销快照。沿图像路径查找，跳过蒙版支路。
         QSet<QString> affected{nodeId};
@@ -1047,6 +1070,97 @@ bool GraphModel::fromJson(const QJsonObject &graph, QString *error)
                 }
             }
             instance.params.insert(it.key(), value);
+        }
+        if (instance.typeId == QStringLiteral("refine")
+            && saved.contains(QStringLiteral("outer_dilate"))
+            && !saved.contains(
+                   QStringLiteral("outer_dilate_manual"))) {
+            // 旧工程已存的外扩值原样保留：标为手动，切模型
+            // 不被按模型默认值改写。
+            instance.params.insert(
+                QStringLiteral("outer_dilate_manual"), true);
+        }
+        if (instance.typeId == QStringLiteral("cleanplate")) {
+            // 旧版清洁板参数迁移：sample_colors JSON / 单阈值 /
+            // 单 crop 换成背景色 RGB + 阈值低高 + 四边裁切，
+            // 旧工程打开颜色不丢、不回默认纯绿。
+            if (!saved.contains(QStringLiteral("bg_r"))) {
+                const QJsonArray samples =
+                    saved.value(QStringLiteral("sample_colors"))
+                        .toArray();
+                if (!samples.isEmpty()
+                    && samples.first().isArray()
+                    && samples.first().toArray().size() == 3) {
+                    const QJsonArray rgb =
+                        samples.first().toArray();
+                    instance.params.insert(QStringLiteral("bg_r"),
+                                           rgb.at(0).toDouble());
+                    instance.params.insert(QStringLiteral("bg_g"),
+                                           rgb.at(1).toDouble());
+                    instance.params.insert(QStringLiteral("bg_b"),
+                                           rgb.at(2).toDouble());
+                }
+            }
+            if (!saved.contains(QStringLiteral("threshold_low"))
+                && saved.contains(QStringLiteral("threshold"))) {
+                const double dist =
+                    saved.value(QStringLiteral("threshold"))
+                        .toDouble(42);
+                instance.params.insert(
+                    QStringLiteral("threshold_low"),
+                    qBound(0.0, 1.0 - dist / 441.7, 1.0));
+                instance.params.insert(
+                    QStringLiteral("threshold_high"), 1.0);
+            }
+            // 第二轮判据换差分尺：第一轮默认阈值 0.55/0.85 是
+            // 欧氏距离口径，存着这对默认值的旧工程换新默认
+            // 0.25/0.55，用户自己调过的值不动。
+            if (qFuzzyCompare(saved.value(QStringLiteral(
+                                    "threshold_low")).toDouble(-1),
+                              0.55)
+                && qFuzzyCompare(saved.value(QStringLiteral(
+                                     "threshold_high")).toDouble(-1),
+                                 0.85)) {
+                instance.params.insert(
+                    QStringLiteral("threshold_low"), 0.25);
+                instance.params.insert(
+                    QStringLiteral("threshold_high"), 0.55);
+            }
+            if (!saved.contains(QStringLiteral("crop_left"))
+                && saved.contains(QStringLiteral("crop"))) {
+                const int crop =
+                    saved.value(QStringLiteral("crop")).toInt();
+                for (const char *key :
+                     {"crop_left", "crop_bottom", "crop_right",
+                      "crop_top"})
+                    instance.params.insert(
+                        QString::fromLatin1(key), crop);
+            }
+        }
+        if (instance.typeId == QStringLiteral("deltaKeyer")) {
+            // 第二轮迁移：预蒙版阈值旧默认 0.55/0.85 换新默认；
+            // Replace 旧模式名换手册四模式（桥也会迁移并警告）。
+            if (qFuzzyCompare(saved.value(QStringLiteral(
+                                    "pre_threshold_low")).toDouble(-1),
+                              0.55)
+                && qFuzzyCompare(saved.value(QStringLiteral(
+                                     "pre_threshold_high")).toDouble(-1),
+                                 0.85)) {
+                instance.params.insert(
+                    QStringLiteral("pre_threshold_low"), 0.25);
+                instance.params.insert(
+                    QStringLiteral("pre_threshold_high"), 0.55);
+            }
+            const QString replace = saved.value(
+                QStringLiteral("replace_mode")).toString();
+            if (replace == QStringLiteral("background_color"))
+                instance.params.insert(
+                    QStringLiteral("replace_mode"),
+                    QStringLiteral("hard_color"));
+            else if (replace == QStringLiteral("clean_plate"))
+                instance.params.insert(
+                    QStringLiteral("replace_mode"),
+                    QStringLiteral("soft_color"));
         }
         instance.outputs = obj.value(QStringLiteral("outputs")).toObject();
         instance.state = nodeStateFromId(

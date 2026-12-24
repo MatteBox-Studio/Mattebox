@@ -24,7 +24,7 @@ import threading
 from common import (
     BRIDGE_DIR, MODULES_DIR, BridgeError, _emit, log, module_dir,
 )
-from process_tools import _pid_alive
+from process_tools import pid_file_holder, read_pid_file, write_pid_file
 
 
 # ---- 停止任务的状态（stopTask 用）----
@@ -48,6 +48,7 @@ LONG_METHODS = {"importVideo", "sam2Track", "matanyone2Matte",
                  # Roto 画笔：分段传播 + 冻结都是长任务（可停/可暂停）。
                  # 边缘收缩/扩张逐帧形态学也是长任务。
                  "rotoBrush", "rotoBrushFreeze", "erodeDilate",
+                 "deltaKeyer",
                  # 样本训练/推理：长任务互斥、暂停/取消、进度带 node_id。
                  "copycatTrain", "copycatInference"}
 
@@ -288,20 +289,17 @@ def run_runner(module, payload, expected_frames=None, expected_size=None):
     try:
         os.makedirs(pid_dir, exist_ok=True)
         if os.path.isfile(pid_file):
-            pid = 0
-            try:
-                with open(pid_file, "r") as pf:
-                    pid = int(pf.read().strip() or 0)
-            except (OSError, ValueError):
-                pid = 0
-            if not _pid_alive(pid):
-                pid = 0  # 进程没了，陈旧锁，覆盖它接着跑
+            # 身份核对（创建时间+镜像名）：进程已死或 pid 被别的
+            # 程序复用都算残留锁，自动清理覆盖，绝不提示用户去
+            # 任务管理器杀进程/手动删文件（2026-12-20 实测误判
+            # svchost）。真有同身份 runner 在跑才拦。
+            pid = pid_file_holder(pid_file)
             if pid:
                 raise BridgeError(
                     "RUNNER_STILL_RUNNING",
-                    "上一次的 %s 还在跑（进程 %d），先等它跑完，或者去"
-                    "任务管理器里结束那个 python 进程；如果它其实已经"
-                    "没了，删掉 %s 再试。" % (module, pid, pid_file))
+                    "上一次的 %s 还在收尾（进程 %d），等它结束会自动"
+                    "接着跑；也可以点节点上的取消停掉它。不用去任务"
+                    "管理器杀进程。" % (module, pid))
     except BridgeError:
         raise
     except OSError:
@@ -315,11 +313,7 @@ def run_runner(module, payload, expected_frames=None, expected_size=None):
     _register_proc(proc)
     if _task_paused():
         _suspend_child(proc.pid)  # 同 _run_interruptible：暂停后起的也冻
-    try:
-        with open(pid_file, "w") as pf:
-            pf.write(str(proc.pid))
-    except OSError:
-        pass
+    write_pid_file(pid_file, proc.pid, module)
     with _current_runner_lock:
         _current_runner = proc
     stdout_lines = []
@@ -344,6 +338,16 @@ def run_runner(module, payload, expected_frames=None, expected_size=None):
                             index = int(parts[4])
                             detail = dict(source_frame=index, reverse=bool(int(parts[5])),
                                           mask=os.path.join(pid_dir, 'mask_%04d.png' % index))
+                        elif len(parts) > 4:
+                            # PROGRESS 扩展：第 5 个 token 是阶段文案
+                            # （如 CorridorKey 2.0 的 预处理·第一阶段），
+                            # 界面状态栏靠 data.stage 显示；elapsed=<秒>
+                            # 一并透传。老 runner 没这俩 token，不受影响。
+                            detail = {"stage": parts[4]}
+                            for token in parts[5:]:
+                                if token.startswith("elapsed="):
+                                    detail["elapsed_sec"] = float(
+                                        token.split("=", 1)[1])
                         emit_progress(task, done, total, **detail)
                     except (ValueError, IndexError):
                         pass
@@ -414,11 +418,9 @@ def run_runner(module, payload, expected_frames=None, expected_size=None):
         # R14-8：runner 跑完（成功/失败/超时都算）就把 pid 锁清掉，
         # 不然下次跑会被自己的旧锁拦住。
         try:
-            if os.path.isfile(pid_file):
-                with open(pid_file, "r") as pf:
-                    if int(pf.read().strip() or 0) == proc.pid:
-                        os.remove(pid_file)
-        except (OSError, ValueError):
+            if read_pid_file(pid_file).get("pid") == proc.pid:
+                os.remove(pid_file)
+        except OSError:
             pass
     if _stop_requested():
         raise BridgeError('TASK_STOPPED', '已停止。')

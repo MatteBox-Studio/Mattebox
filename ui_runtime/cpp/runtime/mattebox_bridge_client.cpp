@@ -174,7 +174,12 @@ bool MatteboxBridgeClient::isQueryMethod(const QString &method) {
         QStringLiteral("rotoBrushPreview"), QStringLiteral("rotoBrushRefinePreview"), QStringLiteral("rotoBrushUnfreeze"), QStringLiteral("rotoBrushApplyPost"),
         // 通用单帧预览：params={method,params} 包一层原桥方法，只读通道；
         // 桥内预览锁串行，长任务在跑回 TASK_ALREADY_RUNNING、预览忙回 PREVIEW_BUSY。
-        QStringLiteral("nodePreview")};
+        QStringLiteral("nodePreview"),
+        // 只读信息查询（CopyCat 信息 / CorridorKey 自动档具体值）：
+        // 桥那边在 READONLY_METHODS 里，这边漏登记会让
+        // sendQueryRequest 直接回 -1，面板永远刷不出具体值。
+        QStringLiteral("copycatInfo"),
+        QStringLiteral("corridorKeyAuto")};
     return kQueries.contains(method);
 }
 

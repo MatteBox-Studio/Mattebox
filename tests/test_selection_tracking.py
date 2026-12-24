@@ -175,6 +175,29 @@ class TrackingVersions(unittest.TestCase):
             with self.assertRaises(tracking.BridgeError):
                 tracking.track(params, 6, run)
 
+    def test_rerun_start_snaps_to_nearest_prompt_frame(self):
+        # 播放头停在无提示帧（31）整段重跑：起点自动吸附最近打点
+        # 帧（40），SAM3.1 不再报 No existing output for frame 31。
+        seen = {}
+
+        def run(payload, frames):
+            seen['track_start'] = payload['track_start']
+            seen['frame_idx'] = payload['frame_idx']
+            for frame in frames:
+                Image.new('L', (8, 8), 255).save(
+                    Path(payload['out_dir']) / ('mask_%04d.png' % frame))
+            return {}
+
+        with tempfile.TemporaryDirectory() as root:
+            params = dict(
+                node_id='select', out_dir=root, track_start=31,
+                model='sam3.1', fill_hole=False,
+                prompts=[dict(frame=0, obj_id=1, points=[[3, 4]], labels=[1]),
+                         dict(frame=40, obj_id=1, points=[[3, 4]], labels=[1])])
+            outputs = tracking.track(params, 51, run)['outputs']
+            self.assertEqual(seen, {'track_start': 40, 'frame_idx': 40})
+            self.assertEqual(outputs['frame_count'], 51)
+
     def test_interrupted_correction(self):
         def write_frame(payload, index, value):
             path = Path(payload['out_dir']) / ('mask_%04d.png' % index)

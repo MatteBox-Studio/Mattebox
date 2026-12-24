@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""2026-12-18 新模型节点桥：自动抠像 / 擦除修复 / 新模型改道。
+"""模型节点桥：参考单帧抠图 / 自动抠像 / 擦除修复 / 新模型改道。
 
 统一走 modules/modelzoo/runner.py 子进程（run_runner("modelzoo", ...)）。
 输入口径按模型真实需求：
@@ -9,8 +9,8 @@
     BiRefNet 自动生成首帧蒙版（warning 明说），不强行要求连线；
   - CorridorKey 2.0：hint 可选，没连也能跑；
   - LaMa / PowerPaint：素材 + 擦除蒙版（本职输入）+ 可选文本提示；
-  - PixelMatte / SDMatte：粗蒙版自动生成 trimap/mask 提示，没连时
-    全灰 trimap + warning（runner 内处理）。
+  - PixelMatte：粗蒙版自动生成 trimap，没连时全灰 trimap +
+    warning（runner 内处理）。
 """
 from __future__ import annotations
 
@@ -26,9 +26,9 @@ from task_control import _set_partial, run_runner
 # 需要首帧蒙版的视频抠像模型（没连蒙版时自动生成，不强行连线）。
 _NEEDS_FIRST_MASK = {"matanyone_e", "sam2matting_tiny",
                      "sam2matting_base_plus", "sam2matting_sam3",
-                     "mam2_approx"}
-_AUTO_MODELS = {"auto_birefnet", "auto_birefnet_hr", "auto_lucida",
-                "auto_rvm", "bmv2_mobilenetv2", "bmv2_resnet50"}
+                     "mam2_approx", "mam2_original"}
+_REF_FRAME_MODELS = {"auto_birefnet", "auto_birefnet_hr", "auto_lucida"}
+_AUTO_MODELS = {"auto_rvm", "bmv2_mobilenetv2", "bmv2_resnet50"}
 _INPAINT_MODELS = {"lama", "powerpaint_v2_1"}
 
 
@@ -124,9 +124,20 @@ def run_modelzoo(params, model_id, image_files, mask_files,
     payload_params = {}
     for key in ("warmup", "erode", "dilate", "max_size", "despill_strength",
                 "auto_despeckle", "despeckle_size", "hint_quality",
+                # CorridorKey 2.0 参数补全（2026-12-23）透传。
+                "time_awareness", "low_gpu_memory", "internal_resolution",
+                "internal_hint_strength", "carry_hint", "despill_color",
+                "output_mode", "linearize_output", "original_passthrough",
+                "input_is_linear",
                 "threshold", "core_erode", "outer_dilate", "prompt",
+                "pixel_subject_crop", "pixel_area_cap",
+                "pixel_precision", "pixel_int8", "union_alpha_files",
                 "negative_prompt", "steps", "guidance_scale", "seed",
-                "downsample_ratio", "backbone_scale"):
+                "downsample_ratio", "backbone_scale",
+                # MAM2 原版官方参数（2026-12-24）透传。
+                "matter_max_size", "matter_resolution_h",
+                "matter_resolution_w", "fill_hole_area",
+                "save_masks", "save_trimaps", "unknown_band"):
         if params.get(key) is not None:
             payload_params[key] = params[key]
     if extra_params:
@@ -168,7 +179,7 @@ def _sequence(params, pattern_key, port, label, required=True):
 
 
 def do_model_node(params):
-    """modelNode：自动抠像 / 擦除修复节点的统一桥方法。
+    """modelNode：参考单帧抠图 / 自动抠像 / 擦除修复节点的统一桥方法。
 
     params: model, image_pattern, mask_pattern（可选）, 
     background_pattern（可选，BMV2 空背景）, out_dir, 节点参数透传。
@@ -181,15 +192,21 @@ def do_model_node(params):
             "MODEL_UNSUPPORTED",
             "InSPyReNet 没有权重文件（models/InSPyReNet/ 里只有下载"
             "地址文本），接不了。下到权重放进该文件夹后再接。")
-    if model_id in _AUTO_MODELS:
+    if model_id in _REF_FRAME_MODELS:
+        require_model_for_node(
+            model_id, "automatting",
+            "参考单帧抠图节点只能选 BiRefNet 通用分割 / "
+            "BiRefNet HR-Matting / Lucida。")
+    elif model_id in _AUTO_MODELS:
         require_model_for_node(model_id, "automatting",
-                               "自动抠像节点只能选 automatting 模块的模型。")
+                               "自动抠像节点只能选 RVM / "
+                               "BackgroundMattingV2。")
     elif model_id in _INPAINT_MODELS:
         require_model_for_node(model_id, "inpaint",
                                "擦除节点只能选 inpaint 模块的模型。")
     else:
         raise BridgeError("MODEL_UNSUPPORTED",
-                          "模型 %s 不属于自动抠像/擦除节点。" % model_id)
+                          "模型 %s 不属于参考单帧抠图/自动抠像/擦除节点。" % model_id)
     for key, label in (("image_pattern", "素材序列"),
                        ("mask_pattern", "蒙版序列"),
                        ("background_pattern", "空背景序列"),

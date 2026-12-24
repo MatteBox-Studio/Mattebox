@@ -309,6 +309,150 @@ class Session:
                 "decode_ms": stats["decode_ms"],
                 "feature_cache_size": stats["cache_size"]}
 
+    def track(self, req, emit):
+        """整段跟踪复用常驻 predictor：不重加载权重（2026-12-20）。
+        逻辑与 runner.py 同口径（提示/seed/base/方向/窗口），进度和
+        阶段经 emit 事件行实时回桥，界面状态栏分阶段显示。"""
+        if self.predictor is None or self.state is None:
+            raise engine.EngineError("跟踪会话还没加载：先导入素材。")
+        torch = engine._require_torch()
+        payload = req.get("payload") or {}
+        out_dir = payload.get("out_dir") or ""
+        if not out_dir:
+            raise engine.EngineError("没给 mask 输出目录（out_dir）。")
+        threshold = payload.get("threshold", 0.0)
+        if isinstance(threshold, bool) or not isinstance(threshold, (int, float)):
+            raise engine.EngineError("Mask 阈值必须是数字。")
+        threshold = float(threshold)
+        fill_hole = payload.get("fill_hole", True)
+        if not isinstance(fill_hole, bool):
+            raise engine.EngineError("填洞开关必须是 true/false。")
+        direction = payload.get("track_direction") or "both"
+        if direction not in ("both", "forward", "backward"):
+            raise engine.EngineError("跟踪方向只能是 both / forward / backward。")
+        prompts = engine.prompt_sets(payload, self.total,
+                                     (self.width, self.height))
+        first_frame, last_frame = prompts[0]["frame"], prompts[-1]["frame"]
+        os.makedirs(out_dir, exist_ok=True)
+        for name in os.listdir(out_dir):
+            if name.startswith("mask_") and name.endswith(".png"):
+                digits = name[5:-4]
+                if digits.isdigit() and int(digits) >= self.total:
+                    try:
+                        os.remove(os.path.join(out_dir, name))
+                    except OSError:
+                        pass
+        init_options = engine.init_options(payload)
+        started = time.perf_counter()
+        timings = {}
+        written = {}
+        with engine.autocast(torch, self.device,
+                             engine.precision(payload.get("precision")
+                                              or "bfloat16")), \
+                torch.inference_mode():
+            emit({"event": "phase", "phase": "init_state"})
+            t0 = time.perf_counter()
+            state = engine.init_state(self.predictor, self.frames,
+                                      init_options)
+            timings["init_state_s"] = round(time.perf_counter() - t0, 2)
+            self.state = state
+            base = payload.get('base_track')
+            start = payload.get('track_start',
+                                last_frame if direction == 'backward'
+                                else first_frame)
+            window = None
+            emit({"event": "phase", "phase": "apply_prompts"})
+            t0 = time.perf_counter()
+            detail_only = bool(base and base['detail_only']) and any(
+                s.get('add_points') and s['frame'] == start
+                for s in payload.get('seed_masks') or [])
+            _, exact = engine.apply_prompts(
+                self.predictor, state, prompts, payload.get('seed_masks'),
+                frames=self.frames, threshold=threshold,
+                detail_only=detail_only)
+            timings["apply_prompts_s"] = round(time.perf_counter() - t0, 2)
+            if base:
+                import corrections
+                base['frames'] = set(base['frames'])
+                if base['detail_only'] and len(base['objects']) == 1:
+                    detail = corrections.detail_window(
+                        payload['seed_masks'], exact, start,
+                        self.predictor.image_size)
+                    if detail:
+                        window, obj, added = detail
+                        state = engine.init_state(
+                            self.predictor,
+                            engine.DetailFrames(self.frames, self.total,
+                                                window),
+                            init_options)
+                        self.state = state
+                        self.predictor.add_new_mask(state, start, obj, added)
+            objects = sorted({p["obj_id"] for p in prompts})
+            object_dirs = {str(i): os.path.join(out_dir, "objects", str(i))
+                           for i in objects if len(objects) > 1}
+            lo, hi = payload.get('track_bounds', [0, self.total - 1])
+            order = range(lo, hi + 1)
+            emit({"event": "phase", "phase": "propagating",
+                  "total": len(order)})
+
+            def predict(distance, reverse):
+                for f_idx, ids, logits in self.predictor.propagate_in_video(
+                        state, start_frame_idx=start,
+                        max_frame_num_to_track=distance, reverse=reverse):
+                    if sorted(ids) != objects:
+                        raise engine.EngineError(
+                            "第 %d 帧跟踪目标不全。" % f_idx)
+                    yield f_idx, engine.object_masks(
+                        ids, logits, threshold, fill_hole,
+                        self.predictor.non_overlap_masks)
+
+            def emit_frame(f_idx, masks, reverse):
+                if base:
+                    import corrections
+                    corrections.preserve(
+                        masks, f_idx, base, exact,
+                        self.predictor.non_overlap_masks)
+                mask = None
+                for key, part in masks.items():
+                    if object_dirs:
+                        engine.write_mask(
+                            os.path.join(object_dirs[str(key)],
+                                         "mask_%04d.png" % f_idx), part)
+                    mask = part if mask is None else mask | part
+                path = os.path.join(out_dir, "mask_%04d.png" % f_idx)
+                engine.write_mask(path + '.part', mask)
+                os.replace(path + '.part', path)
+                written[f_idx] = path
+                emit({"event": "progress", "done": len(written),
+                      "total": len(order), "frame": f_idx,
+                      "reverse": bool(reverse), "mask": path})
+
+            t0 = time.perf_counter()
+            for reverse, distance in [(False, hi - start),
+                                      (True, start - lo)]:
+                if distance == 0 and (reverse or start > lo):
+                    continue
+                predictions = predict(distance, reverse)
+                if window:
+                    import corrections
+                    predictions = corrections.track_details(
+                        predictions, self.frames, window, obj)
+                for item in predictions:
+                    if item[0] not in written:
+                        emit_frame(*item, reverse)
+            timings["propagate_s"] = round(time.perf_counter() - t0, 2)
+        missing = [i for i in order if i not in written]
+        if missing:
+            raise engine.EngineError(
+                "SAM2 跟踪完只出了 %d 帧 mask，这段片子有 %d 帧："
+                "缺的第 %d 帧没有 mask，抠像会错位，请重跑一次。"
+                % (len(written), self.total, missing[0]))
+        return {"ok": True, "masks": [written[i] for i in order],
+                "frames": len(written),
+                "seconds": round(time.perf_counter() - started, 2),
+                "object_dirs": object_dirs, "device": self.device,
+                "resident": True, "timings": timings}
+
     def release(self):
         had = self.predictor is not None
         if self.mapping is not None:
@@ -359,6 +503,9 @@ def main():
                 result = session.preview(req)
             elif cmd == "roto":
                 result = session.roto(req)
+            elif cmd == "track":
+                result = session.track(
+                    req, lambda e: reply({"id": req_id, **e}))
             elif cmd == "release":
                 result = session.release()
             else:

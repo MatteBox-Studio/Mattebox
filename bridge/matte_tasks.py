@@ -20,7 +20,9 @@ from common import (
 )
 from process_tools import _remove_quiet
 from task_control import (
-    _check_stop, _run_interruptible, _set_partial, current_task, run_runner,
+    _check_stop, _register_proc, _run_interruptible, _set_partial,
+    _stop_requested, _unregister_proc, current_task, emit_progress,
+    run_runner,
 )
 import sam2_live
 import selection_tracking
@@ -208,6 +210,65 @@ def _check_prompts(params, frame_dir, total):
     return sorted(set(frames))
 
 
+
+def _mematte_soften(params, image_files, mask_files, out_files):
+    """MEMatte ViT-S 粗选软化：SAM 粗 mask 逐帧过 MEMatte 出软 alpha。"""
+    require_module("vitmatte")
+    _model, path = require_model("mematte_vits")
+    batch = [{"image": image, "mask": mask, "out": out}
+             for image, mask, out in zip(image_files, mask_files, out_files)]
+    payload = {"model_path": path, "model_id": "mematte_vits",
+               "model_family": "mematte", "batch": batch,
+               "out_dir": params.get("out_dir", ""),
+               "threshold": 0.5, "core_erode": 10, "outer_dilate": 10,
+               "soft_fg": 0.95, "soft_bg": 0.05}
+    return run_runner("vitmatte", payload, expected_frames=len(batch),
+                      expected_size=_image_size(image_files[0]))
+
+
+def _mematte_image_files(params, source, frame_dir, frames, scratch_dir):
+    """给 MEMatte 软化解析素材帧文件，和 SAM 预览/跟踪同一套来源。
+
+    顺序：image_pattern 序列 → frame_dir/frame_%04d.png →
+    video_source（序列文件夹/原片视频，经 Reader 解码落盘）。
+    fat_mis 这类序列素材走 video_source、frame_dir 为空，以前只拼
+    frame_dir 就误报「先导入素材」。找不到时说清实际缺什么。
+    """
+    frames = list(frames)
+    pattern = params.get("image_pattern") or ""
+    if pattern:
+        files = _expand_pattern(pattern)
+        if files and max(frames) < len(files) and all(
+                os.path.isfile(files[i]) for i in frames):
+            return [files[i] for i in frames]
+    if frame_dir:
+        files = [os.path.join(frame_dir, "frame_%04d.png" % i)
+                 for i in frames]
+        if all(os.path.isfile(f) for f in files):
+            return files
+    if source:
+        from source_video import Reader
+        os.makedirs(scratch_dir, exist_ok=True)
+        reader = Reader(source)
+        try:
+            files = []
+            for i in frames:
+                path = os.path.join(scratch_dir, "frame_%04d.png" % i)
+                reader.image(i).convert("RGB").save(
+                    path, compress_level=1)
+                files.append(path)
+            return files
+        finally:
+            reader.close()
+    raise BridgeError(
+        "PARAM_INVALID",
+        "MEMatte ViT-S 需要第 %d 帧的素材图来软化，但粗选节点没拿到"
+        "可用的素材来源（video_source / frame_dir / image_pattern "
+        "都没有，frame_dir=%r）。素材已导入时这是上游没把素材来源"
+        "传给粗选节点，检查导入节点到粗选的连线后重试。"
+        % (frames[0] if frames else 0, frame_dir))
+
+
 def do_sam2_track(params):
     # A-L9：video_width/height 负数/bool 在这里先拦——参数错要先报，
     # 别让“没有帧文件夹”“缺模型”把它盖住。
@@ -287,16 +348,59 @@ def do_sam2_track(params):
 def _track_interval(params, frames, source, _frames):
     frame_dir = params.get('frame_dir', '')
     require_module("sam2")
-    model, path = require_model(params.get('model', 'sam2.1_hiera_base_plus'))
-    # 预览会话常驻内存（模型 + 整段帧）：整段跟踪前先放掉，把显存和
-    # 内存让给 runner 子进程，别两份模型抢显存。
-    sam2_live.release()
+    mematte = params.get('model') == 'mematte_vits'
+    # MEMatte ViT-S 在粗选节点：SAM2.1 大模型跟踪出粗 mask，
+    # 再逐帧 MEMatte 软化成软 alpha（不是假按钮，真跑两段）。
+    track_model = 'sam2.1_hiera_large' if mematte else \
+        params.get('model', 'sam2.1_hiera_base_plus')
+    model, path = require_model(track_model)
     _set_partial(frame_dir=frame_dir, out_dir=params.get("out_dir", ""))
     payload = dict(params)
     payload["model_path"] = path
     payload["config"] = params.get("config", "")
-    result = run_runner("sam2", payload, expected_frames=len(frames),
-                        expected_size=_frame_size(source) if source else _image_size(_frames[0]))
+    # 整段跟踪走常驻预览会话（2026-12-20）：同模型权重已在显存，
+    # 不再释放会话+runner 重加载（点跑后静止期/回头加点的重加载
+    # 都是它）。阶段和逐帧进度实时发界面，状态栏分阶段显示。
+    total = len(frames)
+    stage_text = {
+        'loading': '正在加载模型…',
+        'resident': '模型已在显存，直接跟踪…',
+        'init_state': '正在准备整段帧…',
+        'apply_prompts': '正在贴打点提示…',
+        'propagating': '正在逐帧跟踪…',
+    }
+
+    def _phase(name):
+        emit_progress('sam2', 0, total, stage=stage_text.get(name, name))
+
+    def _event(message):
+        if message.get('event') == 'phase':
+            _phase(message.get('phase', ''))
+        elif message.get('event') == 'progress':
+            emit_progress('sam2', message['done'], message['total'],
+                          source_frame=message['frame'],
+                          reverse=message['reverse'],
+                          mask=message['mask'])
+
+    proc = sam2_live.session_proc()
+    if proc is not None:
+        _register_proc(proc)  # 暂停/停止能冻住/杀掉会话进程
+    try:
+        result = sam2_live.track(payload, on_event=_event,
+                                 stop_check=_stop_requested,
+                                 phase=_phase)
+    except BridgeError as e:
+        if e.code == 'TASK_STOPPED':
+            raise
+        # 会话路径失败（显存等）：释放会话走老 runner 重试一次，
+        # 不让常驻复用变成单点故障。
+        log('[sam2 跟踪] 常驻会话失败，回退 runner：%s' % e)
+        sam2_live.release()
+        result = run_runner("sam2", payload, expected_frames=len(frames),
+                            expected_size=_frame_size(source) if source else _image_size(_frames[0]))
+    finally:
+        if proc is not None:
+            _unregister_proc(proc)
 
     # 代理模式修掉（B6）：导入时若用了 1/2 或 1/4 代理，帧是半分辨率的，
     # SAM2 出的 mask 也是半分辨率的；直接拿去抠像，全分辨率视频 +
@@ -342,6 +446,22 @@ def _track_interval(params, frames, source, _frames):
             raise BridgeError("RUNNER_FAILED",
                               "mask 放大回原片尺寸失败了：%s\n"
                               "重新导入时选“原片”代理再跟踪。" % e)
+    if mematte:
+        _check_stop("MEMatte 软化")
+        image_files = _mematte_image_files(
+            params, source, frame_dir, frames,
+            os.path.join(params.get("out_dir", ""), "mematte_frames"))
+        soft_dir = os.path.join(params.get("out_dir", ""), "mematte_soft")
+        os.makedirs(soft_dir, exist_ok=True)
+        soft_files = [os.path.join(soft_dir, os.path.basename(m))
+                      for m in _masks]
+        _mematte_soften(params, image_files, list(_masks), soft_files)
+        import shutil as _shutil
+        for soft, mask_path in zip(soft_files, _masks):
+            _shutil.copyfile(soft, mask_path)
+        result["message"] = ("MEMatte ViT-S 粗选完成：SAM2.1 大模型跟踪 "
+                             "%d 帧 + MEMatte 逐帧软化成软 Alpha。"
+                             % len(_masks))
     return result
 
 
@@ -393,7 +513,9 @@ def do_sam2_preview(params):
     if _check_prompts(params, source or frame_dir, len(_frames)) != [frame_idx]:
         raise BridgeError("PARAM_INVALID", "预览只接受当前帧的提示。")
     require_module("sam2")
-    _model, model_path = require_model(model_id)
+    mematte = model_id == "mematte_vits"
+    _model, model_path = require_model(
+        "sam2.1_hiera_large" if mematte else model_id)
     mask_path = os.path.join(out_dir, "preview", "preview_mask.png")
     payload = dict(params)
     payload["model_path"] = model_path
@@ -410,11 +532,20 @@ def do_sam2_preview(params):
         raise BridgeError("PREVIEW_FAILED",
                           "当前帧预览失败了：%s\n第一次加载权重比较慢，"
                           "再点一次试试。" % e)
+    if mematte:
+        image_file = _mematte_image_files(
+            params, source, frame_dir, [frame_idx],
+            os.path.join(out_dir, "preview"))[0]
+        soft_path = mask_path + ".soft.png"
+        _mematte_soften(params, [image_file], [mask_path], [soft_path])
+        import shutil as _shutil
+        _shutil.copyfile(soft_path, mask_path)
     return {
         "mask": result.get("mask") or mask_path,
         "frame": result.get("frame", frame_idx),
         "coverage": result.get("coverage", 0.0),
         "ms": result.get("ms", 0),
+        "session_resident": bool(result.get("session_resident")),
         "width": result.get("width", 0),
         "height": result.get("height", 0),
     }
@@ -458,13 +589,13 @@ def do_matanyone2_matte(params):
                           % (end_frame, start_frame))
     if model_id in ("matanyone_e", "sam2matting_tiny",
                     "sam2matting_base_plus", "sam2matting_sam3",
-                    "mam2_approx"):
+                    "mam2_approx", "mam2_original"):
         # 2026-12-18 新视频抠像模型走 modelzoo；素材帧从 image_pattern
         # 或 frame_dir 切时间线范围，首帧蒙版没连时自动生成。
         from model_nodes import run_modelzoo
         require_model_for_node(
             model_id, "matanyone2",
-            "抠像节点只能选 MatAnyone / SAM2Matting / mam2近似。")
+            "抠像节点只能选 MatAnyone / SAM2Matting / mam2近似 / MAM2原版。")
         image_pattern = params.get("image_pattern", "") or ""
         if image_pattern:
             image_files = _expand_pattern(image_pattern)
@@ -505,7 +636,7 @@ def do_matanyone2_matte(params):
     require_module("matanyone2")
     require_model_for_node(
         model_id, "matanyone2",
-        "抠像节点只能选 MatAnyone 1/2/E、SAM2Matting、mam2近似；"
+        "抠像节点只能选 MatAnyone 1/2/E、SAM2Matting、mam2近似、MAM2原版；"
         "CorridorKey 用 CorridorKey 抠像节点，ViTMatte 用精修节点。")
     model, path = require_model(model_id)
     # R13-2：导入截了范围（start_frame>0 或 end_frame>=0）时，抠像
@@ -682,6 +813,95 @@ def _check_mask_video_size(video, mask):
     return (vw, vh) if vw and vh else None
 
 
+
+def _refine_sequence(params, model_id, model, path):
+    """精修全序列逐帧跑（2026-12-20 修硬边根因）。
+
+    以前精修只算关键帧再合并进蒙版序列，其余帧是硬边粗蒙版，
+    换模型也只改一帧。现在 sequence 模式逐帧精修全部帧，
+    模型只加载一次（runner batch），进度走 PROGRESS 行。"""
+    image_pattern = params.get("image_pattern", "") or ""
+    mask_pattern = params.get("mask_pattern", "") or ""
+    out_dir = params.get("out_dir", "") or ""
+    image_files = _expand_pattern(image_pattern) if image_pattern else []
+    if not image_files:
+        raise BridgeError(
+            "EXPORT_NO_FRAMES",
+            "精修全序列没找到素材序列：%s。先跑导入/上游节点。"
+            % (image_pattern or "（没给）"))
+    start, end = route_window(params, image_files, "image", "素材序列")
+    image_files = image_files[start:end + 1]
+    mask_files = _expand_pattern(mask_pattern) if mask_pattern else []
+    if mask_files:
+        if len(mask_files) == 1:
+            mask_files = mask_files * len(image_files)
+        else:
+            ms, me = route_window(params, mask_files, "mask", "蒙版序列")
+            mask_files = mask_files[ms:me + 1]
+        if len(mask_files) != len(image_files):
+            raise BridgeError(
+                "PARAM_INVALID",
+                "精修素材 %d 帧、蒙版 %d 帧对不上，检查上游结果范围。"
+                % (len(image_files), len(mask_files)))
+    refined_dir = os.path.join(out_dir, "refined")
+    os.makedirs(refined_dir, exist_ok=True)
+    if model_id in ("pixelmatte_prx7b", "pixelmatte_hidream8b"):
+        from model_nodes import run_modelzoo
+        result = run_modelzoo(params, model_id, image_files, mask_files,
+                              [], refined_dir)
+        alpha_files = result.get("alpha") or []
+        if len(alpha_files) != len(image_files):
+            raise BridgeError("RUNNER_BAD_OUTPUT",
+                              "精修模型产出 %d 帧，期望 %d 帧。"
+                              % (len(alpha_files), len(image_files)))
+        message = "全序列精修完成：逐帧精修 %d 帧。" % len(alpha_files)
+        if result.get("message"):
+            message += " " + result["message"]
+        out = {"ok": True, "alpha": alpha_files, "fg": image_files,
+               "refined_frames": len(alpha_files),
+               "refine_mode": "sequence", "message": message}
+        if result.get("warning"):
+            out["warning"] = result["warning"]
+        if result.get("pixel_stats"):
+            out["pixel_stats"] = result["pixel_stats"]
+        return out
+    require_module("vitmatte")
+    batch = []
+    for i, image in enumerate(image_files):
+        batch.append({
+            "image": image,
+            "mask": mask_files[i] if mask_files else "",
+            "out": os.path.join(refined_dir, "alpha_%04d.png" % (start + i)),
+        })
+    payload = dict(params)
+    payload.update({"model_path": path, "model_id": model_id,
+                    "model_family": model.get("family", ""),
+                    "batch": batch, "out_dir": out_dir})
+    if not mask_files:
+        payload["_all_grey_trimap"] = True
+    _set_partial(out_dir=out_dir)
+    result = run_runner("vitmatte", payload,
+                        expected_frames=len(image_files),
+                        expected_size=_image_size(image_files[0]))
+    alpha_files = result.get("alpha") or []
+    if len(alpha_files) != len(image_files):
+        raise BridgeError("RUNNER_BAD_OUTPUT",
+                          "精修产出 %d 帧，期望 %d 帧。"
+                          % (len(alpha_files), len(image_files)))
+    modes = [r.get("mask_mode") for r in result.get("batch", [])]
+    pockets = sum(int(r.get("pocket_px") or 0)
+                  for r in result.get("batch", []))
+    mode = "soft" if "soft" in modes else (modes[0] if modes else "hard")
+    message = ("全序列精修完成：逐帧精修 %d 帧，蒙版按%s处理。"
+               % (len(alpha_files),
+                  "软边（灰度转 trimap）" if mode == "soft" else "硬边"))
+    if pockets:
+        message += " 幕布色窄缝口袋已强制背景 %d 像素。" % pockets
+    return {"ok": True, "alpha": alpha_files, "fg": image_files,
+            "refined_frames": len(alpha_files), "refine_mode": "sequence",
+            "mask_mode": mode, "pocket_px": pockets, "message": message}
+
+
 def do_vitmatte_refine(params):
     model_id = params.get("model", "vitmatte_base_hf")
     if not isinstance(model_id, str):
@@ -694,6 +914,8 @@ def do_vitmatte_refine(params):
     _as_int(params, "feather", 0, 0, 64, "羽化")
     _as_int(params, "blur_radius", 0, 0, 64, "模糊半径")
     _as_int(params, "shrink_expand", 0, -64, 64, "收缩/扩张")
+    _as_float(params, "soft_fg", 0.95, 0.0, 1.0, "软边前景阈值")
+    _as_float(params, "soft_bg", 0.05, 0.0, 1.0, "软边背景阈值")
     for _k, _label in (("image", "关键帧图片"), ("mask", "粗 mask"),
                        ("out", "精修输出"), ("out_dir", "输出目录"),
                        ("trimap_overlay", "画笔遮罩")):
@@ -701,11 +923,53 @@ def do_vitmatte_refine(params):
             _check_str(params.get(_k), _label)
     if params.get("despill") is not None:
         _as_bool(params, "despill", False, "去溢色开关")
-    require_model_for_node(
-        model_id, "vitmatte",
-        "精修节点只能选 vitmatte 模块里的精修模型（ViTMatte / MEMatte / "
-        "BiRefNet 系 / PixelMatte / SDMatte）。")
-    if model_id in ("pixelmatte_prx7b", "sdmatte", "sdmatte_plus"):
+    if params.get("pixel_subject_crop") is not None:
+        _as_bool(params, "pixel_subject_crop", True, "PixelMatte 主体裁剪开关")
+    # pixel_precision/pixel_int8 为旧工程参数：bf16/int8 档已移除，
+    # runner 自动按 FP8 跑并回迁移警告，这里只做类型校验不拦。
+    if params.get("pixel_int8") is not None:
+        _as_bool(params, "pixel_int8", False, "PixelMatte int8 开关（旧）")
+    if params.get("pixel_precision") is not None:
+        _check_str(params.get("pixel_precision"),
+                   "PixelMatte 精度档（旧）")
+    if params.get("pixel_area_cap") is not None:
+        _as_int(params, "pixel_area_cap", 2048, 512, 2560,
+                "PixelMatte 输入面积封顶")
+    _moved = {
+        "birefnet": "BiRefNet 通用分割", "birefnet_hf": "BiRefNet 通用分割",
+        "birefnet_hr_matting": "BiRefNet HR-Matting", "lucida": "Lucida",
+        "auto_birefnet": "BiRefNet 通用分割",
+        "auto_birefnet_hr": "BiRefNet HR-Matting", "auto_lucida": "Lucida",
+    }
+    if model_id in _moved:
+        raise BridgeError(
+            "MODEL_UNSUPPORTED",
+            "%s 已从精修节点挪到「参考单帧抠图」节点：旧工程精修里"
+            "选的这个模型不会被静默换掉。请新建参考单帧抠图节点选它，"
+            "或在精修下拉改选 ViTMatte-B / PixelMatte。"
+            % _moved[model_id])
+    if model_id in ("sdmatte", "sdmatte_plus"):
+        raise BridgeError(
+            "MODEL_UNSUPPORTED",
+            "这个旧工程精修里选的模型已从软件中移除（2026-12-21），"
+            "不会被静默换掉。请在精修下拉改选 ViTMatte-B 或 "
+            "PixelMatte 再跑。")
+    if model_id == "mematte_vits":
+        raise BridgeError(
+            "MODEL_UNSUPPORTED",
+            "MEMatte 已挪到粗选跟踪节点：旧工程精修里选的 MEMatte "
+            "请改选 ViTMatte，或去粗选跟踪节点用 MEMatte ViT-S。")
+    if model_id not in ("vitmatte_base_hf", "pixelmatte_prx7b",
+                        "pixelmatte_hidream8b"):
+        raise BridgeError(
+            "MODEL_UNSUPPORTED",
+            "精修节点现在有 ViTMatte-B、PixelMatte PRX-7B FP8 和 "
+            "PixelMatte HiDream-8B FP8 三个模型，旧工程选的 %s "
+            "不再提供，也不会被静默换掉。请在精修下拉改选。" % model_id)
+    if params.get("refine_mode") == "sequence":
+        _model, _path = require_model(model_id)
+        return _refine_sequence(params, model_id, _model, _path)
+    if model_id in ("pixelmatte_prx7b", "pixelmatte_hidream8b"):
         # 单关键帧精修走 modelzoo，alpha 写到 out 指定位置再回包。
         from model_nodes import run_modelzoo
         image = params.get("image", "") or ""
@@ -729,39 +993,13 @@ def do_vitmatte_refine(params):
         import shutil
         shutil.copyfile(alpha_files[0], out)
         return {"ok": True, "alpha": out,
-                "warning": result.get("warning", "")}
+                "warning": result.get("warning", ""),
+                "message": result.get("message", ""),
+                "pixel_stats": result.get("pixel_stats")}
     require_module("vitmatte")
     model, path = require_model(model_id)
     if not (params.get("mask") and os.path.isfile(params.get("mask"))):
-        # 没连粗蒙版：BiRefNet 系整图软 alpha 直出（全灰 trimap 不约束），
-        # ViTMatte/MEMatte 全灰 trimap（整图未知带）。造一张全灰 mask
-        # 文件喂原 runner，threshold=0.5 时灰 128 不算前景会全黑，
-        # 所以直接写 trimap 口径：mask 全 255 + core_erode 大到核心为空
-        # 不可靠；改走 modelzoo BiRefNet 自动路或全灰 trimap 专用参数。
-        if model.get("family") == "birefnet":
-            from model_nodes import run_modelzoo
-            image = params.get("image", "") or ""
-            out = params.get("out", "") or ""
-            if not image or not os.path.isfile(image):
-                raise BridgeError("FILE_NOT_FOUND",
-                                  "关键帧图片找不到：%s" % (image or "（没给）"))
-            if not out:
-                raise BridgeError("PARAM_INVALID", "没给精修输出路径（out）。")
-            tmp_dir = os.path.join(os.path.dirname(out) or ".",
-                                   "_modelzoo_refine")
-            auto_id = {"birefnet_hf": "auto_birefnet",
-                       "birefnet_hr_matting": "auto_birefnet_hr",
-                       "lucida": "auto_lucida"}.get(model_id, model_id)
-            result = run_modelzoo(params, auto_id, [image], [], [], tmp_dir)
-            alpha_files = result.get("alpha") or []
-            if not alpha_files or not os.path.isfile(alpha_files[0]):
-                raise BridgeError("RUNNER_BAD_OUTPUT", "精修模型没产出 alpha。")
-            os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-            import shutil
-            shutil.copyfile(alpha_files[0], out)
-            return {"ok": True, "alpha": out,
-                    "warning": "没连粗蒙版，BiRefNet 整图软 alpha 直出（未约束）。"}
-        # ViTMatte/MEMatte 无蒙版：全灰 trimap 由 runner 特殊参数实现
+        # 没连粗蒙版：ViTMatte-B 全灰 trimap（整图未知带）。
         params = dict(params)
         params["mask"] = ""
         params["_all_grey_trimap"] = True
@@ -769,7 +1007,7 @@ def do_vitmatte_refine(params):
     payload = dict(params)
     payload["model_path"] = path
     # runner 按 model_id/family 选加载路径和报错文案（目录型 ViTMatte /
-    # MEMatte / BiRefNet 系）；model_path 是目录时也能据此区分架构。
+    # model_path 是目录时也能据此区分架构。
     payload["model_id"] = model_id
     payload["model_family"] = model.get("family", "")
     result = run_runner("vitmatte", payload, expected_frames=1,
@@ -816,6 +1054,62 @@ def do_corridorkey_matte(params):
             "参数 推理尺寸（image_size）只能是 512、1024、2048，"
             "收到的是：%r。" % (params.get("image_size"),))
     image_size = int(_raw_size)
+    # ---- 2026-12-23 参数补全（默认值=补全前实际行为）----
+    def _enum(key, default, allowed, label):
+        value = params.get(key, default)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            value = ("%g" % value)
+        if value not in allowed:
+            raise BridgeError(
+                "PARAM_INVALID",
+                "参数 %s（%s）只能是 %s，收到的是：%r。"
+                % (label, key, "/".join(allowed), params.get(key)))
+        return value
+    def _bool(key, default, label):
+        return (_as_bool(params, key, default, label)
+                if params.get(key) is not None else default)
+    time_awareness = _enum(
+        "time_awareness", "auto",
+        ("auto", "1", "2", "4", "8", "24", "48", "80"), "时间感知帧数")
+    low_gpu_memory = _enum(
+        "low_gpu_memory", "auto", ("auto", "on", "off"), "低显存模式")
+    internal_resolution = _enum(
+        "internal_resolution", "1", ("1", "0.75", "0.5", "0.25"),
+        "内部分辨率")
+    use_alpha_hint = _bool("use_alpha_hint", True, "使用粗蒙版提示开关")
+    hint_frames = _enum(
+        "hint_frames", "all", ("all", "single"), "提示帧方式")
+    hint_reference_frame = _as_int(
+        params, "hint_reference_frame", 0, 0, 100000, "参考帧")
+    hint_quality = _as_float(
+        params, "hint_quality", 0.95, 0.0, 1.0, "Alpha提示强度")
+    internal_hint_strength = _as_float(
+        params, "internal_hint_strength", 0.95, 0.0, 1.0, "内部提示强度")
+    carry_hint = _bool("carry_hint", True, "内部提示传递开关")
+    despill_color = _enum(
+        "despill_color", "auto", ("auto", "green", "blue"), "去溢色颜色")
+    output_mode = _enum(
+        "output_mode", "straight",
+        ("straight", "premultiplied", "matte", "original"), "前景输出方式")
+    linearize_output = _bool("linearize_output", False, "输出线性化开关")
+    original_passthrough = _bool(
+        "original_passthrough", False, "原图直通开关")
+    # 规范化后的值写回 params，2.0 走 run_modelzoo 白名单透传。
+    params.update({
+        "time_awareness": time_awareness,
+        "low_gpu_memory": low_gpu_memory,
+        "internal_resolution": internal_resolution,
+        "hint_quality": hint_quality,
+        "internal_hint_strength": internal_hint_strength,
+        "carry_hint": carry_hint, "despill_color": despill_color,
+        "output_mode": output_mode,
+        "linearize_output": linearize_output,
+        "original_passthrough": original_passthrough,
+        "input_is_linear": input_is_linear,
+        "despill_strength": despill_strength,
+        "auto_despeckle": auto_despeckle,
+        "despeckle_size": despeckle_size,
+    })
     for _k, _label in (("image_pattern", "素材序列"),
                        ("mask_pattern", "粗蒙版序列"),
                        ("out_dir", "输出目录")):
@@ -848,8 +1142,34 @@ def do_corridorkey_matte(params):
         if mask_files and len(mask_files) not in (1, len(image_files)):
             _s, _e = route_window(params, mask_files, "mask", "粗蒙版序列")
             mask_files = mask_files[_s:_e + 1]
-        return run_modelzoo(params, model_id, image_files, mask_files, [],
-                            params.get("out_dir", ""))
+        # Alpha Hint 选择：关=不用连线；单帧参考=只取参考帧一张。
+        if not use_alpha_hint:
+            mask_files = []
+        elif hint_frames == "single":
+            if not mask_files:
+                raise BridgeError(
+                    "PARAM_INVALID",
+                    "提示帧方式选了单帧参考（Single），但没连粗蒙版："
+                    "把粗蒙版口接上，或把提示帧方式改回全部帧。")
+            if hint_reference_frame >= len(mask_files):
+                raise BridgeError(
+                    "PARAM_INVALID",
+                    "参考帧 %d 超出粗蒙版序列（共 %d 帧，下标 0-%d）："
+                    "把参考帧改小再跑。"
+                    % (hint_reference_frame, len(mask_files),
+                       len(mask_files) - 1))
+            mask_files = [mask_files[hint_reference_frame]]
+        result = run_modelzoo(params, model_id, image_files, mask_files, [],
+                              params.get("out_dir", ""))
+        _warn = []
+        if image_size != 2048:
+            _warn.append(
+                "推理尺寸（image_size=%d）只对 1.0 生效，2.0 这次没用它；"
+                "2.0 降内部尺寸用「内部分辨率」。" % image_size)
+        if _warn:
+            result["warning"] = (
+                result.get("warning", "") + " " + " ".join(_warn)).strip()
+        return result
     require_module("corridorkey")
     model, path = require_model(model_id)
     image_pattern = params.get("image_pattern", "")
@@ -860,6 +1180,13 @@ def do_corridorkey_matte(params):
             "PARAM_INVALID",
             "没给素材序列（image_pattern）：把导入/粗选上游的图像口"
             "接到 CorridorKey 的素材口，再点开始。")
+    if not use_alpha_hint:
+        mask_pattern = ""  # 关掉提示：和没连蒙版一样走自动 hint
+    elif hint_frames == "single" and not mask_pattern:
+        raise BridgeError(
+            "PARAM_INVALID",
+            "提示帧方式选了单帧参考（Single），但没连粗蒙版："
+            "把粗蒙版口接上，或把提示帧方式改回全部帧。")
     _auto_hint = not mask_pattern
     if not out_dir:
         raise BridgeError("PARAM_INVALID", "没给输出目录（out_dir）。")
@@ -911,6 +1238,16 @@ def do_corridorkey_matte(params):
             "不能逐帧配对抠像。\n检查两个口接的是不是同一段素材"
             "（Trim/Global 范围对齐）；旧结果没有动。"
             % (len(image_files), len(mask_files)))
+    if hint_frames == "single" and mask_files and not _auto_hint:
+        # 1.0 逐帧吃 hint：单帧参考把那张粗蒙版广播到每一帧。
+        if hint_reference_frame >= len(mask_files):
+            raise BridgeError(
+                "PARAM_INVALID",
+                "参考帧 %d 超出粗蒙版序列（共 %d 帧，下标 0-%d）："
+                "把参考帧改小再跑。"
+                % (hint_reference_frame, len(mask_files),
+                   len(mask_files) - 1))
+        mask_files = [mask_files[hint_reference_frame]] * len(image_files)
     if _auto_hint:
         # 1.0 没连粗蒙版：BiRefNet 逐帧生成 AlphaHint（warning 明说）。
         from model_nodes import run_modelzoo
@@ -970,9 +1307,15 @@ def do_corridorkey_matte(params):
         "model": model_id,
         "model_path": path,
         "module": "corridorkey",
-        # 幕色由所选模型决定：绿模型 screen_channel=1，蓝模型=2，
-        # 不再单独给 screen_color 参数，免得和模型下拉打架。
-        "screen_channel": 2 if model_id == "corridorkey_blue" else 1,
+        # 幕色默认由所选模型决定（despill_color=auto）；手动选
+        # 绿/蓝则覆盖（2026-12-23 Despill Color）。
+        "screen_channel": (
+            2 if despill_color == "blue" else
+            1 if despill_color == "green" else
+            2 if model_id == "corridorkey_blue" else 1),
+        "output_mode": output_mode,
+        "linearize_output": linearize_output,
+        "original_passthrough": original_passthrough,
         "despill_strength": despill_strength,
         "auto_despeckle": auto_despeckle,
         "despeckle_size": despeckle_size,
@@ -985,8 +1328,22 @@ def do_corridorkey_matte(params):
     result = run_runner("corridorkey", payload,
                         expected_frames=len(image_files),
                         expected_size=_image_size(image_files[0]))
+    _warn = []
     if _auto_hint:
-        result["warning"] = (result.get("warning", "") +
-                             " 没连粗蒙版，已用 BiRefNet 自动生成"
-                             " AlphaHint；连上粗选蒙版更准。").strip()
+        _warn.append("没连粗蒙版，已用 BiRefNet 自动生成"
+                     " AlphaHint；连上粗选蒙版更准。")
+    # 2.0 专属参数在 1.0 上非默认时明说没生效，不静默。
+    for _key, _default, _label in (
+            ("time_awareness", "auto", "时间感知帧数"),
+            ("low_gpu_memory", "auto", "低显存模式"),
+            ("internal_resolution", "1", "内部分辨率"),
+            ("hint_quality", 0.95, "Alpha提示强度"),
+            ("internal_hint_strength", 0.95, "内部提示强度"),
+            ("carry_hint", True, "内部提示传递")):
+        if params.get(_key) is not None and params[_key] != _default:
+            _warn.append("%s（%s=%r）只对 2.0 生效，1.0 这次没用它。"
+                         % (_label, _key, params[_key]))
+    if _warn:
+        result["warning"] = (
+            result.get("warning", "") + " " + " ".join(_warn)).strip()
     return result

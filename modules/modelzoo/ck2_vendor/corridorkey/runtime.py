@@ -1,5 +1,14 @@
 from __future__ import annotations
 
+# MatteBox vendored patch (2026-12-23): optional progress callbacks in the
+# three stage-1 loops + run_inference(progress=...). Default None keeps
+# upstream behaviour unchanged. Re-apply this patch when upgrading the
+# official CorridorKey package; see ck2_runner._ProgressMapper.
+# MatteBox vendored patch 2 (2026-12-23, ckparams): _resize_output_torch
+# interpolates instead of raising when model_scale != 1.0, so the
+# Internal Resolution parameter actually runs (upstream optimized render
+# path only supported native scale). Re-apply on upgrade too.
+
 import json
 import os
 import sys
@@ -36,6 +45,12 @@ from .video_io import (
     SequentialFrameDirWindowReader,
     SequentialVideoWindowReader,
 )
+
+
+def _report_progress(progress, stage: str, done: int, total: int) -> None:
+    """MatteBox patch: forward stage-1 progress if a callback was given."""
+    if progress is not None:
+        progress(stage, int(done), int(total))
 
 
 @dataclass
@@ -301,7 +316,8 @@ def _next_or_none(iterator):
 
 @torch.no_grad()
 def precompute_rvm_to_memmap(model, source, meta, rvm_path: Path,
-                             *, chunk: int, reader_kind: str):
+                             *, chunk: int, reader_kind: str,
+                             progress=None):
     assert model.foundations.rvm is not None
     device = next(model.foundations.rvm.parameters()).device
     T_all = int(meta["num_frames"])
@@ -338,6 +354,7 @@ def precompute_rvm_to_memmap(model, source, meta, rvm_path: Path,
                 feats, state = model.foundations.rvm(rgb_rvm, state=state)
             feats_cpu = (feats.float().cpu() - mean) / std
             out[t0:t0 + Tc] = feats_cpu[0].numpy().astype(np.float16)
+            _report_progress(progress, "rvm", t0 + Tc, T_all)
             del rgb, rgb_rvm, feats, feats_cpu, display
     out.flush()
     del out
@@ -346,7 +363,8 @@ def precompute_rvm_to_memmap(model, source, meta, rvm_path: Path,
 
 @torch.no_grad()
 def precompute_foundations_to_memmap(model, source, meta, prefix: Path,
-                                     *, chunk: int, reader_kind: str):
+                                     *, chunk: int, reader_kind: str,
+                                     progress=None):
     device = next(model.foundations.parameters()).device
     T_all = int(meta["num_frames"])
     H, W = meta["shape_hw"]
@@ -391,6 +409,7 @@ def precompute_foundations_to_memmap(model, source, meta, prefix: Path,
             moge_out[t0:t0 + Tc] = ff["moge"].float().cpu().numpy()
             if cradio_out is not None:
                 cradio_out[t0:t0 + Tc] = ff["cradio"].float().cpu().numpy()
+            _report_progress(progress, "foundations", t0 + Tc, T_all)
             del rgb, rgb_radio, rgb_moge, ff, display
     moge_out.flush()
     del moge_out
@@ -430,7 +449,8 @@ def hann_stage1_stream(model, source, meta, *, reader_cls, reader_kind: str,
                        foundation_paths,
                        carry_hint_from_aux: bool,
                        carry_hint_quality: float,
-                       on_baton_frames):
+                       on_baton_frames,
+                       progress=None):
     device = next(model.stage1.parameters()).device
     T_all = int(meta["num_frames"])
     H, W = meta["shape_hw"]
@@ -563,6 +583,9 @@ def hann_stage1_stream(model, source, meta, *, reader_cls, reader_kind: str,
             del s1, baton_gpu, weighted, ff, cradio_feat, moge_feat, rvm_feat
             del rgb_c, hint_c, hint_quality_c, hint_cpu, hint_quality_cpu
             del model_chunk, display_chunk, review_chunk
+            # MatteBox patch: report before flush_before so interleaved
+            # stage-2 writer progress does not jump at the last window.
+            _report_progress(progress, "stage1", i + 1, len(starts))
             flush_before(next_start)
             print(f"      window {i + 1}/{len(starts)} [{t0}:{t1}]", flush=True)
         torch.cuda.synchronize()
@@ -587,9 +610,13 @@ def _crop_native_torch(x: torch.Tensor, meta: dict) -> torch.Tensor:
 def _resize_output_torch(x: torch.Tensor, meta: dict) -> torch.Tensor:
     if tuple(meta["model_native_hw"]) == tuple(meta["output_hw"]):
         return x
-    raise RuntimeError(
-        "optimized runtime render path requires native model_scale=1.0; "
-        "non-native scaling would need explicit Lanczos output rendering")
+    # MatteBox patch (ckparams): upstream raised here, which made
+    # model_scale (Internal Resolution) unusable. Bilinear+antialias
+    # upscale of alpha/fg to output size; native scale is untouched.
+    h_out, w_out = meta["output_hw"]
+    return F.interpolate(x, size=(int(h_out), int(w_out)),
+                         mode="bilinear", align_corners=False,
+                         antialias=True)
 
 
 def _linear_adjust_inverse_torch(linear: torch.Tensor, meta: dict) -> torch.Tensor:
@@ -732,7 +759,7 @@ def _render_predictions_torch(meta: dict, outputs: set[str],
 
 def run_inference(model, input_path: str, output_dir: str, cfg: InferenceConfig,
                   writer_cfg: WriterConfig, *, initial_hint_path: str | None,
-                  hint_video_path: str | None):
+                  hint_video_path: str | None, progress=None):
     input_path = str(input_path)
     output_dir = str(output_dir)
     cfg.temp_dir.mkdir(parents=True, exist_ok=True)
@@ -853,7 +880,7 @@ def run_inference(model, input_path: str, output_dir: str, cfg: InferenceConfig,
             precompute_rvm_to_memmap(
                 model, input_path, meta, rvm_path,
                 chunk=max(1, min(int(cfg.hann_chunk), 8)),
-                reader_kind=reader_kind)
+                reader_kind=reader_kind, progress=progress)
             rvm_feat_path = rvm_path
         else:
             rvm_feat_path = None
@@ -862,7 +889,7 @@ def run_inference(model, input_path: str, output_dir: str, cfg: InferenceConfig,
             foundation_paths = precompute_foundations_to_memmap(
                 model, input_path, meta, foundation_prefix,
                 chunk=max(1, int(cfg.low_vram_foundation_chunk)),
-                reader_kind=reader_kind)
+                reader_kind=reader_kind, progress=progress)
             model.foundations.cpu()
             model.stage2.cpu()
             model.stage1.cuda()
@@ -904,7 +931,8 @@ def run_inference(model, input_path: str, output_dir: str, cfg: InferenceConfig,
             rvm_path=rvm_feat_path, foundation_paths=foundation_paths,
             carry_hint_from_aux=cfg.carry_hint,
             carry_hint_quality=cfg.carry_hint_quality,
-            on_baton_frames=None if cfg.low_vram else write_prediction_batches)
+            on_baton_frames=None if cfg.low_vram else write_prediction_batches,
+            progress=progress)
 
         if cfg.low_vram:
             _phase2_setup(model)

@@ -381,7 +381,7 @@ add_library(frame_ui STATIC
   ui/nodes/node_canvas.h ui/nodes/node_canvas.cpp
   ui/nodes/node_canvas_paint.cpp ui/nodes/node_canvas_input.cpp
   ui/nodes/node_canvas_ops.cpp ui/nodes/node_canvas_menus.cpp
-  ui/nodes/node_runner.h ui/nodes/node_runner.cpp
+  ui/nodes/node_runner.h ui/nodes/node_runner.cpp ui/nodes/progress_display.h
   ui/nodes/node_param_panel.h ui/nodes/node_param_panel.cpp
   ui/nodes/node_param_panel_copycat.cpp
   ui/nodes/node_workspace.h ui/nodes/node_workspace.cpp

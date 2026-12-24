@@ -72,11 +72,12 @@ PortPlacement portPlacement(const GraphModel &model,
                             const QVector<PortSide> &previousSides = {},
                             QVector<PortSide> *chosenSides = nullptr);
 
-// 端口 Fusion 惯例（方案 A，2026-12-19 定）：输入一律等边
-// 三角贴边尖朝节点内部，输出一律方块外侧贴边；类型靠颜色区分
-// （素材/前景橙、Alpha/正确答案绿、蒙版/效果蒙版蓝、
-// 预览/参考紫、强度图黄）。可选效果蒙版为空心三角。
-// 连线颜色与端口同色（取源端口）。
+// 端口 Fusion 惯例（2026-12-19 定形状、2026-12-20 定颜色）：
+// 输入一律等边三角贴边尖朝节点内部，输出一律方块外侧贴边；
+// 颜色按角色分 9 色（橙主图/绿前景/青 Alpha/紫普通蒙版/
+// 蓝效果蒙版/灰垃圾/白实心/品红参考图/黄强度图，见
+// portRoleColor）。可选口空心粗描边、必选口实心填满（未连
+// 也填）。连线颜色跟目标口走，线色与目标口永远对上。
 enum class PortShape { Square, Triangle };
 struct PortVisual {
     PortShape shape = PortShape::Square;

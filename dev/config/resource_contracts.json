@@ -2313,18 +2313,18 @@
       }
     },
     "ui_runtime/cpp/ui/nodes/node_workspace.h": {
-      "owner": "NodeWorkspace 每个工作区的 m_pixmapCache、一张随帧切换失效的粗选蒙版和 Roto 当前帧预览（灰度遮罩+精修前景图各一张）",
+      "owner": "NodeWorkspace 每个工作区的 m_pixmapCache、一张随帧切换失效的粗选蒙版和 Roto 当前帧预览（灰度遮罩+精修前景图各一张）；另有一张当前帧原片（m_viewerSourceImage，供清洁板/DK 框选吸色算平均色）",
       "active_budget": {
         "unit": "demand",
-        "bound": "最多 33 个原尺寸帧条目和一张粗选预览，未命中时另解码一帧；Roto 预览只保留当前帧一张灰度遮罩，精修预览另保留同帧一张 RGBA 前景图，换帧/画新笔即丢弃。 原片预览独立缓存最多 24 张，按每像素 4 字节限 128 MiB，单帧超限只留一张，同时最多一个读取请求。"
+        "bound": "最多 33 个原尺寸帧条目和一张粗选预览，未命中时另解码一帧；Roto 预览只保留当前帧一张灰度遮罩，精修预览另保留同帧一张 RGBA 前景图，换帧/画新笔即丢弃。 原片预览独立缓存最多 24 张，按每像素 4 字节限 128 MiB，单帧超限只留一张，同时最多一个读取请求。 当前帧原片只保留一张（与查看器同尺寸），换帧/换节点即替换。"
       },
       "idle_budget": {
         "unit": "demand",
-        "bound": "空闲保留最多 33 项、一张粗选预览和 Roto 当前帧预览（遮罩+精修前景图各一张），工作区销毁后 0 项。 原片预览独立缓存最多 24 张，按每像素 4 字节限 128 MiB，单帧超限只留一张，同时最多一个读取请求。"
+        "bound": "空闲保留最多 33 项、一张粗选预览和 Roto 当前帧预览（遮罩+精修前景图各一张），工作区销毁后 0 项。 原片预览独立缓存最多 24 张，按每像素 4 字节限 128 MiB，单帧超限只留一张，同时最多一个读取请求。 当前帧原片空闲保留一张，工作区销毁后 0 张。"
       },
       "reuse": "按路径、字节数和毫秒修改时间查找；Roto 预览同一帧只保留最近一次回包的遮罩与精修前景图。",
-      "invalidation": "任一键字段变化则重新加载；Roto 预览在换帧、换节点、改笔触/参数或重跑时清空（精修前景图同）。",
-      "retirement": "已有 33 项时下次插入前清空，工作区析构释放全部缓存引用；Roto 预览遮罩与精修前景图随 clearRotoPreview 与工作区析构释放。 原片预览按素材标识和帧号复用，尺寸变化清空，按先进先出淘汰，工作区析构时释放。",
+      "invalidation": "任一键字段变化则重新加载；Roto 预览在换帧、换节点、改笔触/参数或重跑时清空（精修前景图同）。 当前帧原片在 refreshViewer 换帧/换节点时覆盖。",
+      "retirement": "已有 33 项时下次插入前清空，工作区析构释放全部缓存引用；Roto 预览遮罩与精修前景图随 clearRotoPreview 与工作区析构释放。 原片预览按素材标识和帧号复用，尺寸变化清空，按先进先出淘汰，工作区析构时释放。 当前帧原片随工作区析构释放。",
       "evidence": [
         {
           "file": "dev/tests/mattebox_viewer_resource_test.cpp",
@@ -2333,8 +2333,8 @@
       ],
       "inventory": {
         "raster": {
-          "sites": 3,
-          "sha256": "8e5d62d761eb4bf759d42d512ec496cc0735a4abceb90f80ff1a0658454f188e"
+          "sites": 4,
+          "sha256": "82d3ea4ff26af45905be34a0c2287ecae45af26e55697b05d6ff9a949bbd588a"
         },
         "raster_collection": {
           "sites": 2,
@@ -2416,7 +2416,33 @@
       "inventory": {
         "raster": {
           "sites": 5,
-          "sha256": "98d703f394efef69f8fb01bb33d218cf6cd4e333e944798d8a6ef717b10f1dfc"
+          "sha256": "659d533ab957398ee6428747dc9d95f4cf00834b4b4fab47b691efddacfaa911"
+        }
+      }
+    },
+    "ui_runtime/cpp/ui/nodes/node_workspace_tools.cpp": {
+      "owner": "NodeWorkspace 工具逻辑（查看器工具栏、蒙版叠加、清洁板/DK 吸管与框选吸色；框选平均色只读当前帧原片，不另存图）",
+      "active_budget": {
+        "unit": "demand",
+        "bound": "不持有帧缓存：吸色只读当前帧原片算 5x5/框内平均色，临时 QImage 至多一张当前帧尺寸，函数返回即释放。"
+      },
+      "idle_budget": {
+        "unit": "demand",
+        "bound": "空闲 0 张图；不进任何缓存。"
+      },
+      "reuse": "每次吸色现算平均色，不累积历史帧。",
+      "invalidation": "无缓存，无失效问题；原片由 node_workspace.h 的 m_viewerSourceImage 持有并随换帧覆盖。",
+      "retirement": "临时图随函数作用域释放；成员无图，工作区析构无额外释放。",
+      "evidence": [
+        {
+          "file": "dev/tests/mattebox_viewer_resource_test.cpp",
+          "method": "compareViewerKeepsOnlyLatestSourceAndResult"
+        }
+      ],
+      "inventory": {
+        "raster": {
+          "sites": 1,
+          "sha256": "bc56a29c65771f6220ea68c139ec463e298151f80f00931d16d4a4f034ff5780"
         }
       }
     }

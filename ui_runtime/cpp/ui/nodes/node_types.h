@@ -8,13 +8,17 @@
 // 桥方法名），菜单和参数面板自动长出来，不用改别处；桥那边再加
 // 对应方法、project_io.py 的 KNOWN_NODE_TYPES 同步加 id。
 //
-// 端口颜色照 Fusion：橙=主输入/背景，绿=前景/蒙版，蓝=效果蒙版
-// （Effect Mask）；强度图（边缘收缩/扩张三 Amount 控制口）黄，
-// 输出是方块（画布阶段画）。参数 schema 的键名
+// 端口颜色按角色分（2026-12-20 定稿，照 Fusion 逻辑）：
+// 橙=主图像/素材/背景，绿=前景 fg，青=Alpha/正确答案，
+// 紫=普通蒙版，蓝空心=效果蒙版，灰=垃圾蒙版，白=实心蒙版，
+// 品红=参考图（清洁板/空背景/Match 参考/预览），黄=强度图。
+// 可选口空心粗描边、必选口实心填满；连线颜色跟目标口走。
+// 参数 schema 的键名
 // 与桥 params 完全一致（五页老参数原样搬，键名不改，桥不用翻译）。
 //
 // 端口顺序规矩（CC 2026-12-12 定，输入输出同一套，照 Fusion 习惯）：
-// 从上到下 主图像/背景/前景 → 蒙版/Alpha → 参考/强度图 → 效果蒙版（最后）。
+// 从上到下 主图像/背景/前景 → 蒙版/Alpha/垃圾/实心 → 参考/强度图
+// → 效果蒙版（最后）。
 // 输出口同样：图像/前景在上，Alpha/蒙版在下。上下游同序连线才不
 // 交叉（如精修 fg/alpha 接导出 fg/alpha 是两条顺线）。注册新节点
 // 按 inputPortRank()/outputPortRank() 排，图模型测试会拦乱序。
@@ -59,32 +63,46 @@ inline QString portTypeName(PortType type)
     return QStringLiteral("图像序列");
 }
 
-// Fusion 端口色：橙主输入 / 绿前景 / 蓝效果蒙版；强度图黄（本节点扩展）。
+// 端口角色色（2026-12-20 定稿，唯一颜色来源，绘制层
+// portVisual() 直接取这里）：按角色分不按数据类型，
+// 同一张图作背景橙、作前景绿（Fusion 逻辑）。
 inline QColor portRoleColor(const QString &role)
 {
     if (role == QStringLiteral("foreground"))
-        return QColor(0x3f, 0xb9, 0x50);
+        return QColor(0x3f, 0xb9, 0x50); // 前景 fg 绿
+    if (role == QStringLiteral("alpha"))
+        return QColor(0x22, 0xc1, 0xc3); // Alpha/正确答案 青
+    if (role == QStringLiteral("mask"))
+        return QColor(0x9e, 0x6b, 0xd8); // 普通蒙版 紫（入出同色）
     if (role == QStringLiteral("effectMask"))
-        return QColor(0x2f, 0x81, 0xf7);
+        return QColor(0x2f, 0x81, 0xf7); // 效果蒙版 蓝（空心）
+    if (role == QStringLiteral("garbage"))
+        return QColor(0x9a, 0xa0, 0xa6); // 垃圾蒙版 灰（Fusion 同款）
+    if (role == QStringLiteral("solid"))
+        return QColor(0xf2, 0xf2, 0xf2); // 实心蒙版 白（Fusion 同款）
     if (role == QStringLiteral("reference"))
-        return QColor(0x9e, 0x6b, 0xd8); // Match Reference 参考口（紫）
+        return QColor(0xd6, 0x33, 0x84); // 参考图 品红（清洁板/空背景/
+                                         // Match 参考/预览）
     if (role == QStringLiteral("strength"))
-        return QColor(0xd8, 0xa0, 0x21); // 强度图口（黄）
-    return QColor(0xf0, 0x8c, 0x2e); // background / 主输入
+        return QColor(0xff, 0xd2, 0x1f); // 强度图 纯黄（与橙拉开）
+    return QColor(0xed, 0x7d, 0x1a); // background 主图像/素材/背景 橙
 }
 
 // 端口顺序名次（见文件头规矩）：名次小的排上面，注册表里每个节点
 // 的 inputs/outputs 必须按名次非递减排，测试钉住。
 inline int inputPortRank(const QString &role)
 {
-    if (role == QStringLiteral("foreground"))
-        return 1; // 前景/蒙版（绿）
+    if (role == QStringLiteral("mask")
+        || role == QStringLiteral("alpha")
+        || role == QStringLiteral("garbage")
+        || role == QStringLiteral("solid"))
+        return 1; // 蒙版/Alpha/垃圾/实心
     if (role == QStringLiteral("reference")
         || role == QStringLiteral("strength"))
-        return 2; // Match 参考（紫）/ 强度图（黄）
+        return 2; // 参考图（品红）/ 强度图（黄）
     if (role == QStringLiteral("effectMask"))
         return 3; // 效果蒙版（蓝）永远最后
-    return 0;     // background：主图像/背景/前景（橙）
+    return 0;     // background 主图像/背景、foreground 前景
 }
 inline int outputPortRank(PortType type)
 {
@@ -96,7 +114,9 @@ struct PortDef {
     QString id;          // 端口 id（连线/工程文件里用，如 "image"）
     QString name;        // 中文名（画布/菜单显示）
     PortType type = PortType::Image;
-    QString role;        // background / foreground / effectMask（定颜色）
+    QString role;        // 角色（定颜色/顺序）：background/foreground/
+                         // alpha/mask/effectMask/garbage/solid/
+                         // reference/strength
     bool optional = false; // 不接也能跑（如效果蒙版）
     bool multi = false;    // 输入口允许多条线（方口）；默认单线、新线替换旧线
     QString tooltip;       // 端口用途说明（画布悬停显示，连线时看清连哪个口）
@@ -217,10 +237,15 @@ inline int autoInputPortScore(PortType fromType, const PortDef &port)
         score += 6;
     if (port.role == QStringLiteral("background"))
         score += 6;
-    else if (port.role == QStringLiteral("foreground"))
+    else if (port.role == QStringLiteral("foreground")
+             || port.role == QStringLiteral("mask")
+             || port.role == QStringLiteral("alpha"))
         score += 4;
     else if (port.role == QStringLiteral("reference"))
-        score -= 20;
+        score -= 20; // 参考图（含清洁板）是辅助口，自动接线别抢主图口
+    else if (port.role == QStringLiteral("garbage")
+             || port.role == QStringLiteral("solid"))
+        score -= 10; // 垃圾/实心是强制口，自动接线别抢普通蒙版口
     else if (port.role == QStringLiteral("strength"))
         score -= 25; // 强度图是控制口，自动接线别抢主蒙版口
     else if (port.role == QStringLiteral("effectMask"))
@@ -288,9 +313,13 @@ inline int bridgePairScore(const PortDef &upstreamOut,
     if (deletedIn.role == QStringLiteral("reference")
         || deletedIn.role == QStringLiteral("effectMask")
         || deletedIn.role == QStringLiteral("strength")
+        || deletedIn.role == QStringLiteral("garbage")
+        || deletedIn.role == QStringLiteral("solid")
         || downstreamIn.role == QStringLiteral("reference")
         || downstreamIn.role == QStringLiteral("effectMask")
-        || downstreamIn.role == QStringLiteral("strength"))
+        || downstreamIn.role == QStringLiteral("strength")
+        || downstreamIn.role == QStringLiteral("garbage")
+        || downstreamIn.role == QStringLiteral("solid"))
         return -1000;
     if (!portsCompatible(upstreamOut.type, downstreamIn.type))
         return -1000;
@@ -335,6 +364,13 @@ inline PortDef outPort(const char *id, const char *name, PortType type,
 {
     return {QString::fromUtf8(id), QString::fromUtf8(name), type,
             QStringLiteral("background"), false, true,
+            QString::fromUtf8(tip)};
+}
+inline PortDef outPortRole(const char *id, const char *name, PortType type,
+                           const char *role, const char *tip = "")
+{
+    return {QString::fromUtf8(id), QString::fromUtf8(name), type,
+            QString::fromLatin1(role), false, true,
             QString::fromUtf8(tip)};
 }
 inline ParamDef pBool(const char *key, const char *label, const char *group,
@@ -432,6 +468,13 @@ inline QVector<ParamDef> loaderParams()
               "查看器和粗选使用缩小图，点位、蒙版和正式抠像保留原片尺寸。"),
         pDouble("fps", "帧率（序列素材）", "素材", 25.0, 0.1, 240.0, 0.001,
                 "图片序列没有帧率信息，按这个算时长；视频素材忽略此项。"),
+        pEnum("input_color_space", "输入色彩空间（EXR）", "素材", "auto",
+              {opt("auto", "自动识别"),
+               opt("linear", "linear（线性，转 sRGB 显示）"),
+               opt("srgb", "sRGB（原样）")},
+              "EXR 素材的色彩：自动按文件标记识别，无标记默认 sRGB；"
+              "linear 会转 sRGB 预览和喂模型，sRGB 不重复转换。"
+              "画面发灰选 linear，画面过曝选 sRGB。"),
         pInt("global_in", "全局起始帧（Global）", "范围", -1, -1, 100000000,
              "素材在时间线上的起点，默认从 0 开始。"),
         pInt("global_out", "全局结束帧（Global）", "范围", -1, -1, 100000000,
@@ -576,7 +619,7 @@ inline QVector<ParamDef> rotoBrushParams()
         pInt("trimap_dilate", "trimap 扩张", "高级", 10, 0, 64,
              "精修 trimap 未知带向外扩张像素数。"),
         pString("refine_model", "精修模型", "高级", "vitmatte_base_hf",
-                "精修笔使用的 vitmatte 模块模型（ViTMatte / MEMatte 等）。"),
+                "精修笔使用的模型（ViTMatte-B；MEMatte ViT-S 在粗选跟踪节点）。"),
         pInt("refine_band", "精修窄带宽度", "高级", 6, 0, 64,
              "精修 alpha 只在基础轮廓边缘带内生效的宽度（像素）：带外深内部"
              "保留基础 Alpha 不发灰，轮廓外仍补飞发。调大精修作用更深，"
@@ -617,7 +660,8 @@ inline QVector<ParamDef> matteParams()
                 "处理尺寸+预热，并把导出格式套到下游导出节点；存档只改导出节点"
                 "（EXR 16f + PIZ），不改抠像参数。套完每项还能再单改。"),
         pString("model", "抠像模型", "模型", "matanyone2",
-                "抠像模型：MatAnyone 1/2/E、SAM2Matting、mam2近似（非原版）。"),
+                "抠像模型：MatAnyone 1/2/E、SAM2Matting、mam2近似（非原版）、"
+                "MAM2 原版（官方权重+官方驱动）。"),
         pInt("warmup", "预热帧数", "抠像", 10, 0, 60,
              "开头先空跑几帧让时间记忆稳定，边缘更稳。"),
         pInt("erode", "腐蚀", "抠像", 10, 0, 64,
@@ -638,35 +682,137 @@ inline QVector<ParamDef> matteParams()
                 0.0, 1.0, 0.01, "时间平滑强度，0.55 是默认。"),
         pInt("deflicker_radius", "去闪烁半径", "时间记忆", 1, 0, 16,
              "去闪烁的时间半径（Phase 2 接入 runner）。"),
+        // MAM2 原版官方参数（2026-12-24，默认=官方 configs/inference.yaml；
+        // 只对 MAM2 原版生效，选其他模型时不生效）。
+        pInt("matter_max_size", "精修长边上限（MAM2，matter_max_size）",
+             "MAM2原版", 0, 0, 8192,
+             "matter_max_size：MEMatte 精修输入长边上限，0=不限（官方默认 null）。"),
+        pInt("matter_resolution_h", "精修分辨率高（MAM2，matter_resolution）",
+             "MAM2原版", 1080, 64, 8192,
+             "matter_resolution[0]：官方默认 1080。"),
+        pInt("matter_resolution_w", "精修分辨率宽（MAM2，matter_resolution）",
+             "MAM2原版", 1920, 64, 8192,
+             "matter_resolution[1]：官方默认 1920。"),
+        pInt("fill_hole_area", "填洞面积（MAM2，fill_hole_area）",
+             "MAM2原版", 0, 0, 10000,
+             "fill_hole_area：官方默认 0（历史评估实际未填洞）；设 8 开 OpenCV 填洞。"),
+        pBool("save_masks", "保存 mask 调试图（MAM2，save_masks）",
+              "MAM2原版", false,
+              "save_masks：输出目录另存 mask_%04d.png（官方默认关）。"),
+        pBool("save_trimaps", "保存 trimap 调试图（MAM2，save_trimaps）",
+              "MAM2原版", false,
+              "save_trimaps：输出目录另存 trimap_%04d.png（官方默认关）。"),
+        pInt("unknown_band", "未知带补充（MAM2，unknown_band）",
+             "MAM2原版", 6, 0, 64,
+             "旧自研驱动参数，官方驱动忽略此项。原说明：学出来的 trimap 未知类在不透明主体上极弱，"
+             "沿前景边界补未知带喂 MEMatte；0=不补，纯学出来的 trimap。"),
     };
 }
 
 inline QVector<ParamDef> corridorKeyParams()
 {
-    // 参数少，一页卡片分组（模型/抠像/清理），不分页签。
-    // 幕色由所选模型决定（绿模型去绿溢色、蓝模型去蓝溢色），
-    // 不再加 screen_color 参数，免得和模型下拉打架。
+    // 2026-12-23 参数补全：对照官方 2.0 手册 + vendor runtime
+    // InferenceConfig。默认值全部等于补全前的实际行为（旧工程缺
+    // 参数时语义不变）：时间感知/低显存默认 auto（原 auto_vram 按
+    // 空闲显存选窗，16GB 跑 4K 约落到 8 帧低显存）、hint 强度
+    // 0.95（官方手册推荐 0.75，但那是改行为，不偷偷改）、去溢色
+    // 0.5（官方手册默认 0，同理不偷偷改）。标 2.0 的参数选 1.0
+    // 模型时不生效，桥会回 warning 明说，不静默。
     return {
         pString("model", "模型（model）", "模型", "corridorkey_green",
                 "CorridorKey 模型：1.0 绿幕/蓝幕按幕色选；2.0 通用"
                 "（hint 可选）。没下载的模型下拉里会提示（非商用）。"),
-        pEnum("image_size", "推理尺寸（size）", "抠像", "2048",
+        pEnum("image_size", "推理尺寸（1.0，image_size）", "抠像", "2048",
               {opt("512", "512（快，试效果）"),
                opt("1024", "1024（平衡）"),
                opt("2048", "2048（画质最好，默认）")},
-              "推理尺寸 image_size：固定正方形推理，画面拉伸到这个尺寸跑，再缩放回"
-              "原尺寸。2048 边缘最细、显存最吃；显存不够降 1024。"),
-        pBool("input_is_linear", "输入是线性光（linear）",
+              "只对 1.0 生效：固定正方形推理，画面拉伸到这个尺寸跑，"
+              "再缩放回原尺寸。2048 边缘最细、显存最吃；显存不够降 "
+              "1024。2.0 不用这个，看「内部分辨率」。"),
+        pBool("input_is_linear", "输入是线性光（Input is Linear）",
               "抠像", false,
-              "input_is_linear：素材是线性光（linear）时打开：先在线性空间缩放，"
-              "再转 sRGB 喂模型。普通 sRGB/Rec709 素材关着。"),
-        pDouble("despill_strength", "去溢色强度（despill）",
+              "input_is_linear：素材是线性光（linear）时打开。1.0："
+              "先在线性空间缩放，再转 sRGB 喂模型；2.0：按线性光"
+              "解码素材帧（frame_dir_linear）。普通 sRGB/Rec709 "
+              "素材关着。"),
+        pEnum("time_awareness", "时间感知帧数（2.0，Time Awareness）",
+              "抠像", "auto",
+              {opt("auto", "自动（按显存选，默认）"),
+               opt("1", "1 帧（无时间感知）"),
+               opt("2", "2 帧"), opt("4", "4 帧"),
+               opt("8", "8 帧（16GB 跑 4K 参考）"),
+               opt("24", "24 帧"), opt("48", "48 帧"),
+               opt("80", "80 帧（最长，显存极吃）")},
+              "只对 2.0 生效：一次看多少帧做时间一致（Hann 窗口 "
+              "hann_chunk，步长取一半）。帧数越大时间越稳、显存越"
+              "吃。自动=按空闲显存选，下拉项直接显示具体值"
+              "（自动（当前 N 帧），与实际运行同源解析）；"
+              "手动选帧数后低显存默认开（见下一项）。"),
+        pEnum("low_gpu_memory", "低显存模式（2.0，Low GPU Memory）",
+              "抠像", "auto",
+              {opt("auto", "自动（按显存选，默认）"),
+               opt("on", "开（省显存，精确不降质）"),
+               opt("off", "关（快，显存吃得多）")},
+              "只对 2.0 生效：低显存模式把两阶段拆开跑，官方说"
+              "结果精确、不是降画质，只是慢些。自动=和时间感知"
+              "一起按空闲显存选，下拉项直接显示当前开启/关闭；"
+              "手动开/关时时间感知若还是自动，按 8 帧跑。"),
+        pEnum("internal_resolution",
+              "内部分辨率（2.0，Internal Resolution）", "抠像", "1",
+              {opt("1", "1.0（原生，默认）"),
+               opt("0.75", "0.75"), opt("0.5", "0.5（省显存）"),
+               opt("0.25", "0.25（最快试效果）")},
+              "只对 2.0 生效：模型内部按这个比例缩放跑，再放大回"
+              "原尺寸输出。降了省显存、快，边缘细节变粗。"),
+        pBool("use_alpha_hint", "使用粗蒙版提示（Use Alpha Hint）",
+              "Alpha Hint", true,
+              "use_alpha_hint：开=用蒙版口连的粗蒙版当 AlphaHint；"
+              "关=不看连线，2.0 无 hint 直接抠、1.0 自动生成 hint"
+              "（和没连蒙版一样）。"),
+        pEnum("hint_frames", "提示帧方式（Hint Frames）",
+              "Alpha Hint", "all",
+              {opt("all", "全部帧（All，默认）"),
+               opt("single", "单帧参考（Single）")},
+              "hint_frames：全部帧=粗蒙版逐帧提示（1.0 必须逐帧；"
+              "2.0 全序列 hint）；单帧参考=只取参考帧那一张粗蒙版"
+              "提示整段（2.0 首帧 hint 式；1.0 把那张广播到每帧）。"),
+        pInt("hint_reference_frame", "参考帧（Reference Frame）",
+             "Alpha Hint", 0, 0, 100000,
+             "hint_reference_frame：单帧参考方式时取粗蒙版序列的"
+             "第几帧（0 起，按本节点时间线范围内的下标）。全部帧"
+             "方式时不用。"),
+        pDouble("hint_quality", "Alpha提示强度（Alpha Hint Strength）",
+                "Alpha Hint", 0.95, 0.0, 1.0, 0.01,
+                "只对 2.0 生效：多信粗蒙版提示（hint_quality）。"
+                "默认 0.95 是补全前的实际值；官方手册推荐 0.75，"
+                "粗蒙版不准（比如自动生成的）时往 0.75 甚至更低调。"),
+        pDouble("internal_hint_strength",
+                "内部提示强度（2.0，Internal Hint Strength）",
+                "Alpha Hint", 0.95, 0.0, 1.0, 0.01,
+                "只对 2.0 生效：模型内部把上一窗口的 alpha 当提示"
+                "传递时多信它（carry_hint_quality），默认 0.95。"),
+        pBool("carry_hint", "内部提示传递（2.0，Carry Hint）",
+              "Alpha Hint", true,
+              "只对 2.0 生效：窗口之间传递内部 alpha 提示，帮时间"
+              "一致；关掉则每个窗口独立。默认开（补全前行为）。"),
+        pEnum("despill_color", "去溢色颜色（Despill Color）",
+              "清理", "auto",
+              {opt("auto", "自动（默认）"),
+               opt("green", "绿幕"), opt("blue", "蓝幕")},
+              "despill_color：去哪种幕色溢色。自动=1.0 按所选模型"
+              "（绿模型去绿、蓝模型去蓝）、2.0 去绿（补全前行为）；"
+              "2.0 抠蓝幕时改选蓝幕。"),
+        pDouble("despill_strength", "去溢色量（Despill Amount）",
                 "清理", 0.5, 0.0, 1.0, 0.01,
-                "despill_strength：亮度保持式去溢色强度，0.5 是默认，0 = 不去。"
-                "前景输出写的是已去溢色的 straight 前景。"),
+                "despill_strength：亮度保持式去溢色强度，0.5 是"
+                "默认（官方手册默认 0，这里保持补全前行为不偷改），"
+                "0 = 不去。前景输出写的是已去溢色的 straight 前景"
+                "（输出方式改了则按输出方式）。"),
         pBool("auto_despeckle", "自动去小岛（despeckle）",
-              "清理", true,
+              "清理", false,
               "auto_despeckle：连通域去小岛，清掉跟踪标记、噪点这类小块。"
+              "默认关（2026-12-23）：辐条/发丝/线缆等细结构会被误吃，"
+              "这类素材建议保持关；素材有跟踪点或绿幕脏时可开。"
               "Alpha 输出写的是已清理的 Alpha。注意：离主体近的小岛"
               "可能落在安全区膨胀范围内清不掉，和距离/分辨率有关，"
               "这时调大面积或先手动擦。"),
@@ -676,6 +822,25 @@ inline QVector<ParamDef> corridorKeyParams()
              "主体被切成小块时调小，标记清不掉时调大。离主体近的小岛"
              "可能因安全区膨胀清不掉（与距离/分辨率相关）。主体全小于"
              "阈值会被整幅清掉，结果里会回警告。"),
+        pEnum("output_mode", "前景输出方式（Output）", "输出",
+              "straight",
+              {opt("straight", "Straight 前景（默认）"),
+               opt("premultiplied", "预乘 Premultiplied"),
+               opt("matte", "Matte（前景口出灰度蒙版）"),
+               opt("original", "Original（前景口出原图）")},
+              "output_mode：前景口写什么。默认 Straight 是补全前"
+              "行为（已去溢色、未预乘）；预乘=前景×Alpha；Matte/"
+              "Original 是检查用的。Alpha 口始终是清理后的 Alpha。"),
+        pBool("linearize_output", "输出线性化（Linearize Output）",
+              "输出", false,
+              "linearize_output：把前景口的 sRGB 值转成线性光数值"
+              "再写（8 位 PNG 存线性值，暗部会变暗，这是对的）。"
+              "下游按线性光读时才开。"),
+        pBool("original_passthrough",
+              "原图直通（Original Image Passthrough）", "输出", false,
+              "original_passthrough：Alpha 大于 0.95 的像素，前景"
+              "直接贴回原素材像素（官方同款），主体内部不被模型"
+              "改色；边缘半透明区仍用模型前景。"),
     };
 }
 
@@ -683,17 +848,51 @@ inline QVector<ParamDef> refineParams()
 {
     return {
         pString("model", "精修模型", "模型", "vitmatte_base_hf",
-                "精修模型，下拉只列已安装的：ViTMatte（.pth 或目录版）、"
-                "MEMatte ViT-S、PixelMatte/SDMatte（trimap 由粗蒙版自动生成）、"
-                "BiRefNet 系（整图重抠；连了粗蒙版才约束，没连整图软 alpha 直出）。"),
+                "精修三个模型：ViTMatte-B（快、稳，默认）、"
+                "PixelMatte PRX-7B FP8 与 PixelMatte HiDream-8B FP8"
+                "（飞发/半透明更细；两者均为 FP8 单文件权重，"
+                "HiDream 原生 2048）。"
+                "trimap 由蒙版自动生成。BiRefNet 系单图模型在"
+                "「参考单帧抠图」节点。"),
+        pBool("pixel_subject_crop", "PixelMatte 主体裁剪", "精修", true,
+              "只对 PixelMatte 生效：按粗蒙版裁出主体区再喂模型，"
+              "同样的显存封顶下主体占的像素更多、飞发更细。"
+              "没连蒙版时不裁。"),
+        pInt("pixel_area_cap", "PixelMatte 输入封顶", "精修", 2048,
+             512, 2560,
+             "只对 PixelMatte 生效：网络输入面积封顶（边长等效值，"
+             "面积=该值²）。默认 2048（2026-12-22 实测：FP8+主体"
+             "裁剪 4K 显存峰值约 10.6GB、不裁剪约 12.2GB，16GB 卡"
+             "安全；1080p 主体裁剪后原生尺寸更小，不受影响）。"
+             "2560 只建议开主体裁剪时用，不裁剪会把显存撑满分页、"
+             "慢到不可用。显存不够会自动降档重跑并在状态栏明说。"
+             "调小更快、飞发细节更少。"),
+        pEnum("refine_mode", "精修模式", "精修", "sequence",
+              {opt("sequence", "全序列逐帧精修"),
+               opt("keyframe", "只修关键帧")},
+              "全序列：每一帧都跑精修模型出软边（默认，正式结果用这个）。"
+              "只修关键帧：只算下面那一帧看效果，其余帧保留抠像 alpha，"
+              "状态栏会明说合并了几帧。"),
         pInt("frame", "关键帧", "精修", 0, 0, 100000000,
-             "先精修哪一帧看效果，满意再应用到全序列。"),
+             "只修关键帧模式修哪一帧；全序列模式不用它。"),
         pDouble("threshold", "Trimap 阈值", "精修", 0.5, 0.0, 1.0, 0.01,
-                "粗 mask 二值化成 trimap 的阈值。"),
+                "硬边蒙版二值化成 trimap 的阈值。软边 alpha 输入自动识别，"
+                "按下面两个软边阈值转 trimap，不走这个阈值。"),
+        pDouble("soft_fg", "软边前景阈值", "精修", 0.95, 0.0, 1.0, 0.01,
+                "软边输入时 alpha 高于此值算确定前景。调低更保虚边，"
+                "太低会把半透明杂边锁成前景。"),
+        pDouble("soft_bg", "软边背景阈值", "精修", 0.05, 0.0, 1.0, 0.01,
+                "软边输入时 alpha 低于此值算确定背景，中间是未知带。"),
         pInt("core_erode", "核心腐蚀", "精修", 10, 0, 64,
              "前景核心腐蚀量，决定未知带内边界。"),
-        pInt("outer_dilate", "外扩", "精修", 10, 0, 64,
-             "未知带向外扩多少，头发丝这类细节靠它。"),
+        pInt("outer_dilate", "外扩", "精修", 30, 0, 64,
+             "未知带向外扩多少（核宽，实际约半数像素/边：30 约 "
+             "15px/边、50 约 25px/边），头发丝这类细节靠它。"
+             "按模型默认：ViTMatte-B 30，PixelMatte PRX/HiDream "
+             "FP8 50（2026-12-22 fat_mis f20/f30 实测：PixelMatte "
+             "50 罩得住脑门前缕、80 绿边代价过大；ViTMatte 50 "
+             "反比 30 差）。没手动调过时切模型自动跟随；手动调过"
+             "后切模型不覆盖你的值。"),
         pBool("despill", "去溢色", "边缘", false,
               "去掉边缘的背景色溢出（绿幕溢色）。"),
         pInt("despill_strength", "去溢色强度", "边缘", 50, 0, 100,
@@ -703,17 +902,28 @@ inline QVector<ParamDef> refineParams()
              "alpha 模糊半径。"),
         pInt("shrink_expand", "收缩/扩张", "边缘", 0, -64, 64,
              "alpha 整体收缩（负）或扩张（正）。"),
-        pBool("apply_to_sequence", "应用到全序列", "精修", true,
-              "关键帧参数满意后，把精修应用到整段序列。"),
+
+    };
+}
+
+inline QVector<ParamDef> refFrameParams()
+{
+    return {
+        pString("model", "参考单帧抠图模型", "模型", "auto_birefnet",
+                "BiRefNet 通用分割 / BiRefNet HR-Matting / Lucida："
+                "单图自动抠图，只连素材就出软 alpha，不看上游粗选，"
+                "会自己重新选主体（木板/标记可能被选进来）。"
+                "适合当参考或单帧出图。"),
     };
 }
 
 inline QVector<ParamDef> autoMatteParams()
 {
     return {
-        pString("model", "自动抠像模型", "模型", "auto_birefnet",
-                "BiRefNet 系/RVM 只连素材就能跑；BackgroundMattingV2 "
-                "还要连空背景 plate。InSPyReNet 无权重未接入。"),
+        pString("model", "自动抠像模型", "模型", "auto_rvm",
+                "RVM 只连素材就能跑；BackgroundMattingV2 "
+                "还要连空背景 plate。InSPyReNet 无权重未接入。"
+                "BiRefNet 系单图模型在「参考单帧抠图」节点。"),
         pDouble("downsample_ratio", "RVM 下采样比", "抠像", 0.25,
                 0.01, 1.0, 0.01,
                 "RVM 编码器下采样比：1080p 用 0.25，4K 用 0.125，"
@@ -1010,31 +1220,260 @@ inline QVector<ParamDef> maskParams(bool polygon, bool rectangle)
 
 inline QVector<ParamDef> cleanPlateParams()
 {
-    return {
+    // Fusion Clean Plate（手册 Ch.50）：和 DK 并联双分支，素材同时
+    // 进清洁板和 DK，清洁板输出进 DK 的品红 Clean Plate 口。
+    // 吸色在查看器：左侧吸管点一下绿幕、或框选工具拖框住一块
+    // 干净绿幕，颜色自动填进下面 RGB（数值只是辅助微调）。
+    // 第二轮：Color=差分法、Ranges=色度范围（框选累积，
+    // Reset 清空）；Grow 按距离传播、Fill 兜底；输出带 alpha
+    // 有效性（透明洞=没填满）。
+    QVector<ParamDef> params = {
+        pEnum("view_mode", "查看（View Mode）", "幕布", "plate",
+              {opt("plate", "清洁板（Plate）"),
+               opt("pre_matte", "幕布识别（Pre-Matte）")},
+              "Plate 看生成的底板；Pre-Matte 看幕布识别灰度"
+              "（白=认成幕布，含垃圾蒙版/裁切口径），调阈值时"
+              "切这个看。识别视图输出是灰度图，接 DK 前切回 "
+              "Plate。"),
         pEnum("method", "取样方法（Method）", "幕布", "color",
-              {opt("color", "颜色（Color）"), opt("ranges", "范围（Ranges）")},
-              "Color 按取样色建立底板；Ranges 扩展幕布色相范围。"),
-        {QStringLiteral("sample_colors"), QStringLiteral("幕布取样颜色（RGB）"),
-         QStringLiteral("幕布"), ParamType::Json,
-         QJsonArray{QJsonArray{0, 255, 0}}, 0, 0, 1, {},
-         QStringLiteral("RGB 取样列表，例如 [[0,255,0]]。")},
-        pDouble("threshold", "阈值（Matte Threshold）", "幕布", 42, 0,
-                441.7, 0.1, "幕布颜色距离阈值，增大扩大识别范围。"),
-        pDouble("erode", "腐蚀（Erode）", "边缘", 1, 0, 128, 0.1,
-                "在扩边和填补前收缩识别区域。"),
-        pInt("crop", "边缘裁切（Crop）", "边缘", 0, 0, 8192,
-             "从图像四边排除的像素数。"),
-        pDouble("grow_edges", "扩边（Grow Edges）", "边缘", 32, 0, 512,
-                0.1, "向外扩张底板区域。"),
+              {opt("color", "颜色（Color）"),
+               opt("ranges", "范围（Ranges）")},
+              "Color 差分法识别幕布（看主通道优势量，明暗不均"
+              "也不怕），幕布均匀时用；Ranges 色度范围法，框选"
+              "多次累积范围，幕布有阴影/色差时用。"),
+        pDouble("bg_r", "背景色 R（Background Color）", "幕布", 0, 0,
+                255, 1,
+                "幕布颜色红色分量。别手填：选左侧吸管在查看器点"
+                "绿幕，或框选拖住一块干净绿幕，自动填好。默认"
+                "纯绿只是占位，没吸色前别当真。"),
+        pDouble("bg_g", "背景色 G", "幕布", 255, 0, 255, 1,
+                "幕布颜色绿色分量，吸管/框选自动填。"),
+        pDouble("bg_b", "背景色 B", "幕布", 0, 0, 255, 1,
+                "幕布颜色蓝色分量，吸管/框选自动填。"),
+        pBool("lock_picking", "锁定取样（Lock Color Picking）", "幕布",
+              false,
+              "锁定后吸管/框选不再改背景色和范围，防调参时误点"
+              "冲掉好不容易吸准的颜色。"),
+        pDouble("threshold_low", "阈值低（Matte Threshold Low）",
+                "幕布", 0.25, 0, 1, 0.01,
+                "幕布识别下限：像幕布程度低于它算前景（要填补的"
+                "洞），高于阈值高算幕布，中间渐变。识别漏了幕布"
+                "就调低，前景被吃就调高。"),
+        pDouble("threshold_high", "阈值高（Matte Threshold High）",
+                "幕布", 0.55, 0, 1, 0.01,
+                "幕布识别上限，须大于阈值低。两值拉开边缘更软，"
+                "收窄更硬。"),
+        pDouble("range_width", "范围宽度（Ranges）", "幕布", 0.12, 0,
+                1, 0.01,
+                "只在 Ranges 方法生效：累积色度范围外再宽容多少，"
+                "调大认的幕布色差更宽。框选幕布会把框内色度范围"
+                "累积进来（多次框不同明暗的幕布），面板下方按钮"
+                "可重置范围。"),
+        pBool("range_sampled", "已累积范围取样", "幕布", false,
+              "框选幕布后自动打开：Ranges/预蒙版按累积的色度"
+              "范围认幕布。关掉=只用背景色单点。"),
+        pDouble("erode", "腐蚀（Erode）", "边缘", 1, 0, 128, 0.5,
+                "收缩幕布识别区（像素），吃掉前景边缘沾的幕布色"
+                "小点，防底板带前景残影。"),
+        pDouble("grow_edges", "扩边（Grow Edges）", "边缘", 32, 0,
+                256, 1,
+                "幕布色往主体洞里传播的距离（像素）：离幕布"
+                "这么远内的洞被填上，洞大就调大。"),
         pBool("fill", "填补（Fill）", "边缘", true,
-              "填补底板区域中的小孔。"),
+              "开：Grow 没够到的剩余洞也用周围幕布色兜底填满，"
+              "底板一整块；关：剩余洞留透明（DK 该处回退全局"
+              "标尺），能看出洞的形状查识别对不对。"),
+        pInt("crop_left", "裁切左（Crop Left）", "边缘", 0, 0, 2048,
+             "左边多少像素排除在底板外（透明无效区），挡画面"
+             "边缘的黑边/标记。"),
+        pInt("crop_bottom", "裁切下（Crop Bottom）", "边缘", 0, 0,
+             2048, "下边裁切像素数。"),
+        pInt("crop_right", "裁切右（Crop Right）", "边缘", 0, 0,
+             2048, "右边裁切像素数。"),
+        pInt("crop_top", "裁切上（Crop Top）", "边缘", 0, 0, 2048,
+             "上边裁切像素数。"),
         pEnum("time_mode", "时间模式（Time Mode）", "时间", "sequence",
               {opt("sequence", "序列（Sequence）"),
                opt("hold_frame", "保持帧（Hold Frame）")},
-              "Sequence 逐帧生成；Hold Frame 使用首帧结果。"),
+              "Sequence 每帧现算底板；Hold Frame 用指定帧的底板"
+              "全段复用（机位不动、幕布光不变时更稳，预览切帧"
+              "底板也不变）。"),
+        pInt("hold_frame", "保持帧号（Hold Frame）", "时间", 0, 0,
+             200000,
+             "保持模式用时间线全局第几帧算底板（从 0 数），挑"
+             "主体占画面最小的那帧。超出素材范围会报错。"),
         pBool("garbage_invert", "反转垃圾蒙版", "输入", false,
-              "反转垃圾蒙版后再排除区域."),
+              "垃圾蒙版白=排除区（强制填补）；反转后黑=排除区。"),
     };
+    // 累积色度范围读数：框选后才显示，数值可微调。
+    for (const char *key :
+         {"range_min_r", "range_min_g", "range_min_b", "range_max_r",
+          "range_max_g", "range_max_b"}) {
+        ParamDef def = pDouble(key, key, "幕布", 0, 0, 1, 0.001,
+                               "累积色度范围（框选幕布自动写入），"
+                               "重置范围按钮可清空。");
+        def.visibleWhenKey = QStringLiteral("range_sampled");
+        def.visibleWhenValue = true;
+        params.append(def);
+    }
+    return params;
+}
+
+inline QVector<ParamTabDef> cleanPlateTabs()
+{
+    return {{QStringLiteral("幕布"), {QStringLiteral("幕布")}},
+            {QStringLiteral("边缘"), {QStringLiteral("边缘")}},
+            {QStringLiteral("时间/输入"),
+             {QStringLiteral("时间"), QStringLiteral("输入")}}};
+}
+
+inline QVector<ParamDef> deltaKeyerParams()
+{
+    // Fusion Delta Keyer（手册 Ch.50）：颜色差分抠像。素材进橙口，
+    // 清洁板输出进品红口（可选但推荐，逐像素背景参考）；没接板
+    // 就用吸的背景色。吸色同清洁板：左侧吸管点绿幕或框选拖框。
+    QVector<ParamDef> params = {
+        pEnum("view_mode", "查看（View Mode）", "Key", "final",
+              {opt("final", "最终结果（Final）"),
+               opt("pre_matte", "预蒙版（Pre-Matte）"),
+               opt("matte", "蒙版（Matte，合并前）"),
+               opt("final_alpha", "最终 Alpha（Final Alpha）")},
+              "只改前景输出的显示：Final 正常结果；Matte 看"
+              "垃圾/实心/效果蒙版合并前的 alpha 调阈值；最终 "
+              "Alpha 看合并后。非 Final 时 fg 是灰度图，导出/"
+              "接下游前切回 Final（状态栏会警告）。"),
+        pDouble("bg_r", "背景色 R（Background Color）", "Key", 0, 0,
+                255, 1,
+                "幕布颜色红色分量。别手填：左侧吸管点绿幕或框选"
+                "拖住干净绿幕自动填。接了清洁板时逐像素以板子"
+                "为准，这个色决定哪条通道是幕布通道，要和清洁"
+                "板吸同一处。默认纯绿只是占位。"),
+        pDouble("bg_g", "背景色 G", "Key", 255, 0, 255, 1,
+                "幕布颜色绿色分量，吸管/框选自动填。"),
+        pDouble("bg_b", "背景色 B", "Key", 0, 0, 255, 1,
+                "幕布颜色蓝色分量，吸管/框选自动填。"),
+        pBool("lock_picking", "锁定取样（Lock Color Picking）", "Key",
+              false, "锁定后吸管/框选不再改背景色和范围。"),
+        pDouble("gain", "增益（Gain）", "Key", 1, 0.5, 2, 0.01,
+                "幕布分离标尺倍率，在 1 附近微调：调大背景更透"
+                "（发丝可能被吃），调小前景更实（背景可能残留）。"),
+        pDouble("balance", "平衡（Balance）", "Key", 0.5, 0, 1, 0.01,
+                "另两条通道怎么合成参考：0 取较小者，1 取较大者，"
+                "0.5 平均。它同时改分子分母，挪完 Gain 最佳点会"
+                "漂，看 alpha 图调。"),
+        pDouble("pre_blur", "预模糊（Pre-Blur）", "Key", 0, 0, 3,
+                0.1,
+                "算 alpha 前先模糊素材和清洁板（像素），压噪点"
+                "让蒙版不抖；太大吃发丝。"),
+        pBool("pre_matte_enable", "启用预蒙版（Pre-Matte）", "预蒙版",
+              false,
+              "抠像前先把认出的幕布区拉匀到背景色/板子色，幕布"
+              "不均匀时开；接了清洁板通常不用开。"),
+        pDouble("pre_threshold_low", "预阈值低（Threshold Low）",
+                "预蒙版", 0.25, 0, 1, 0.01,
+                "预蒙版幕布识别下限，低于算前景不拉匀。"),
+        pDouble("pre_threshold_high", "预阈值高（Threshold High）",
+                "预蒙版", 0.55, 0, 1, 0.01,
+                "预蒙版幕布识别上限，高于算幕布拉匀。"),
+        pDouble("pre_soft_range", "柔和范围（Soft Range）", "预蒙版",
+                0.1, 0, 1, 0.01,
+                "预蒙版边缘渐变宽度，调大过渡更软。"),
+        pDouble("pre_erode", "预腐蚀（Erode）", "预蒙版", 0, 0, 64,
+                0.5,
+                "收缩预蒙版幕布区（像素），防预蒙版啃前景边缘。"),
+        pDouble("pre_matte_blur", "预模糊（Blur）", "预蒙版", 0, 0, 3,
+                0.1, "柔化预蒙版边缘（像素）。"),
+        pDouble("range_width", "范围宽度（Ranges）", "预蒙版", 0.12, 0,
+                1, 0.01,
+                "框选累积色度范围后，预蒙版按范围认幕布；这个值"
+                "是范围外再宽容多少。面板下方按钮可重置范围。"),
+        pBool("range_sampled", "已累积范围取样", "预蒙版", false,
+              "框选幕布后自动打开：预蒙版按累积色度范围认幕布。"
+              "关掉=只用背景色单点。"),
+        pDouble("matte_threshold_low", "阈值低（Threshold Low）",
+                "蒙版", 0, 0, 1, 0.01,
+                "alpha 低于它直接变 0，清背景残雾。"),
+        pDouble("matte_threshold_high", "阈值高（Threshold High）",
+                "蒙版", 1, 0, 1, 0.01,
+                "alpha 高于它直接变 1，前景更实。"),
+        pDouble("restore_fringe", "恢复边缘（Restore Fringe）",
+                "蒙版", 0, 0, 1, 0.01,
+                "把阈值切掉的边缘半透明按比例找回来（带宽随"
+                "腐蚀量自适应），清理后发丝变秃时调。"),
+        pDouble("erode_dilate", "腐蚀/扩张（Erode/Dilate）", "蒙版",
+                0, -32, 32, 0.5,
+                "蒙版边缘整体收缩（负）或扩张（正），像素，支持"
+                "半像素。去绿边常用 -1 左右。"),
+        pDouble("matte_blur", "蒙版模糊（Blur）", "蒙版", 0, 0, 3,
+                0.1, "柔化 alpha 边缘（像素）。"),
+        pDouble("clean_foreground", "清前景（Clean Foreground）",
+                "蒙版", 0, 0, 1, 0.01,
+                "填主体内部浅灰半透区，主体更实心；低 alpha "
+                "边缘不动。"),
+        pDouble("clean_background", "清背景（Clean Background）",
+                "蒙版", 0, 0, 1, 0.01,
+                "压背景弱 alpha 残留，背景更干净；主体实心区"
+                "几乎不动。"),
+        pEnum("replace_mode", "替换模式（Replace Mode）", "蒙版",
+              "source",
+              {opt("none", "不补（None）"),
+               opt("source", "原图（Source）"),
+               opt("hard_color", "硬补色（Hard Color）"),
+               opt("soft_color", "软补色（Soft Color）")},
+              "Matte 操作把 alpha 改大后，新露出像素的颜色"
+              "来源：原图 / 全补替换色 / 按改大量补替换色。"),
+        pDouble("replace_r", "替换色 R（Replace Color）", "蒙版", 0, 0,
+                255, 1, "硬/软补色用的颜色红色分量。"),
+        pDouble("replace_g", "替换色 G", "蒙版", 255, 0, 255, 1,
+                "替换色绿色分量。"),
+        pDouble("replace_b", "替换色 B", "蒙版", 0, 0, 255, 1,
+                "替换色蓝色分量。"),
+        pDouble("spill_amount", "溢色抑制（Spill）", "边缘", 0.5, 0,
+                1, 0.01,
+                "只压前景边缘带沾的幕布色，主体内部不动：调大"
+                "绿边更净，太大边缘发灰。"),
+        pDouble("spill_balance", "溢色平衡（Spill Balance）", "边缘",
+                0.5, 0, 1, 0.01,
+                "削掉的幕布色补回另两条通道的比例，调肤色偏向。"),
+        pBool("garbage_invert", "反转垃圾蒙版", "输入", false,
+              "垃圾蒙版白=强制透明；反转后黑=强制透明。"),
+        pBool("solid_invert", "反转实心蒙版", "输入", false,
+              "实心蒙版白=强制不透明；反转后黑=强制不透明。"),
+        pEnum("solid_priority", "重叠优先级", "输入", "solid_wins",
+              {opt("solid_wins", "实心优先（Solid）"),
+               opt("garbage_wins", "垃圾优先（Garbage）")},
+              "垃圾与实心蒙版重叠区听谁的。"),
+        pBool("solid_replace_enable", "实心区补色（Solid Replace）",
+              "输入", false,
+              "开：实心蒙版救回的区域前景色换成下面指定色，"
+              "不带被溢色抑制削过的颜色。"),
+        pDouble("solid_replace_r", "实心补色 R", "输入", 128, 0, 255, 1,
+                "实心区补色红色分量。"),
+        pDouble("solid_replace_g", "实心补色 G", "输入", 128, 0, 255, 1,
+                "实心补色绿色分量。"),
+        pDouble("solid_replace_b", "实心补色 B", "输入", 128, 0, 255, 1,
+                "实心补色蓝色分量。"),
+    };
+    for (const char *key :
+         {"range_min_r", "range_min_g", "range_min_b", "range_max_r",
+          "range_max_g", "range_max_b"}) {
+        ParamDef def = pDouble(key, key, "预蒙版", 0, 0, 1, 0.001,
+                               "累积色度范围（框选幕布自动写入），"
+                               "重置范围按钮可清空。");
+        def.visibleWhenKey = QStringLiteral("range_sampled");
+        def.visibleWhenValue = true;
+        params.append(def);
+    }
+    return params;
+}
+
+inline QVector<ParamTabDef> deltaKeyerTabs()
+{
+    return {{QStringLiteral("Key"), {QStringLiteral("Key")}},
+            {QStringLiteral("预蒙版"), {QStringLiteral("预蒙版")}},
+            {QStringLiteral("蒙版"), {QStringLiteral("蒙版")}},
+            {QStringLiteral("边缘"), {QStringLiteral("边缘")}},
+            {QStringLiteral("输入"), {QStringLiteral("输入")}}};
 }
 
 inline QVector<ParamDef> erodeDilateParams()
@@ -1170,11 +1609,11 @@ inline const QVector<NodeTypeDef> &nodeTypeRegistry()
         {QStringLiteral("loader"), QStringLiteral("导入素材"),
          QStringLiteral("输入"),
          QStringLiteral("导入视频/图片序列（Fusion Loader 式）；"
-                        "自备蒙版也用它导，接绿口当蒙版。"),
+                        "自备蒙版也用它导，接紫口当蒙版。"),
          QColor(0x2e, 0x7d, 0x5b), QStringLiteral("loaderNode"),
          {effectMaskPort()}, // Fusion Loader 式效果蒙版输入（可选）
          {outPort("image", "图像", PortType::Image, "导入的素材序列。"),
-          outPort("alpha", "Alpha", PortType::Alpha, "素材自带 alpha。")},
+          outPortRole("alpha", "Alpha", PortType::Alpha, "alpha", "素材自带 alpha。")},
          loaderParams(), loaderTabs()},
         {QStringLiteral("select"), QStringLiteral("粗选跟踪"),
          QStringLiteral("抠像"),
@@ -1182,11 +1621,11 @@ inline const QVector<NodeTypeDef> &nodeTypeRegistry()
          QColor(0x3a, 0x6e, 0xa5), QStringLiteral("sam2Track"),
          {inPort("image", "素材", PortType::Image, "background", false,
                  "橙口：要跟踪的素材序列。"),
-          inPort("mask", "初始蒙版", PortType::Mask, "foreground", true,
-                 "绿口（可选）：已有粗蒙版时接这里当初始提示，"
+          inPort("mask", "初始蒙版", PortType::Mask, "mask", true,
+                 "紫口（可选）：已有粗蒙版时接这里当初始提示，"
                  "自备蒙版用导入节点导。"),
           effectMaskPort()},
-         {outPort("mask", "蒙版", PortType::Mask, "跟踪出的粗 mask 序列。")},
+         {outPortRole("mask", "蒙版", PortType::Mask, "mask", "跟踪出的粗 mask 序列。")},
          selectParams(),
          {{QStringLiteral("常用参数"), {QStringLiteral("模型"),
               QStringLiteral("预览"), QStringLiteral("提示"),
@@ -1202,21 +1641,21 @@ inline const QVector<NodeTypeDef> &nodeTypeRegistry()
          QColor(0x2f, 0x8a, 0x62), QStringLiteral("rotoBrush"),
          {inPort("image", "素材", PortType::Image, "background", false,
                  "橙口：要抠的素材序列。")},
-         {outPort("fg", "前景", PortType::Fg, "带 alpha 的 straight 前景序列。"),
-          outPort("alpha", "Alpha", PortType::Alpha, "灰度 8 位 Alpha 序列。")},
+         {outPortRole("fg", "前景", PortType::Fg, "foreground", "带 alpha 的 straight 前景序列。"),
+          outPortRole("alpha", "Alpha", PortType::Alpha, "alpha", "灰度 8 位 Alpha 序列。")},
          rotoBrushParams(), rotoBrushTabs()},
         {QStringLiteral("matte"), QStringLiteral("抠像"),
          QStringLiteral("抠像"),
-         QStringLiteral("时间抠像：MatAnyone 1/2/E、SAM2Matting、mam2近似管线，出前景 + alpha。粗蒙版可选，没连自动生成首帧蒙版。"),
+         QStringLiteral("时间抠像：MatAnyone 1/2/E、SAM2Matting、mam2近似管线、MAM2原版，出前景 + alpha。粗蒙版可选，没连自动生成首帧蒙版。"),
          QColor(0x6a, 0x4c, 0x93), QStringLiteral("matanyone2Matte"),
          {inPort("image", "素材", PortType::Image, "background", false,
                  "橙口：原片素材序列。"),
-          inPort("mask", "粗选蒙版", PortType::Mask, "foreground", true,
-                 "绿口（可选）：粗选跟踪出的 mask（或自备蒙版）。"
+          inPort("mask", "粗选蒙版", PortType::Mask, "mask", true,
+                 "紫口（可选）：粗选跟踪出的 mask（或自备蒙版）。"
                  "没连时自动生成首帧蒙版（MatAnyone/SAM2Matting/mam2近似）。"),
           effectMaskPort()},
-         {outPort("fg", "前景", PortType::Fg, "抠出的前景序列。"),
-          outPort("alpha", "Alpha", PortType::Alpha, "抠出的 alpha 序列。")},
+         {outPortRole("fg", "前景", PortType::Fg, "foreground", "抠出的前景序列。"),
+          outPortRole("alpha", "Alpha", PortType::Alpha, "alpha", "抠出的 alpha 序列。")},
          matteParams(), matteTabs()},
         {QStringLiteral("corridorkey"), QStringLiteral("CorridorKey 抠像"),
          QStringLiteral("抠像"),
@@ -1226,43 +1665,55 @@ inline const QVector<NodeTypeDef> &nodeTypeRegistry()
          QColor(0x0e, 0x7c, 0x61), QStringLiteral("corridorKeyMatte"),
          {inPort("image", "素材", PortType::Image, "background", false,
                  "橙口：绿幕/蓝幕原片素材序列（sRGB/Rec709）。"),
-          inPort("mask", "粗蒙版提示", PortType::Mask, "foreground",
+          inPort("mask", "粗蒙版提示", PortType::Mask, "mask",
                  true,
-                 "绿口（可选）：粗蒙版提示（AlphaHint），粗选跟踪的 mask "
+                 "紫口（可选）：粗蒙版提示（AlphaHint），粗选跟踪的 mask "
                  "就行；不连也能跑（2.0 无 hint，1.0 自动生成 hint）。"),
           effectMaskPort()},
-         {outPort("fg", "前景", PortType::Fg,
+         {outPortRole("fg", "前景", PortType::Fg, "foreground",
                   "已去溢色的 straight 前景序列。"),
-          outPort("alpha", "Alpha", PortType::Alpha,
+          outPortRole("alpha", "Alpha", PortType::Alpha, "alpha",
                   "已去小岛清理的 Alpha 序列。")},
          corridorKeyParams()},
         {QStringLiteral("refine"), QStringLiteral("精修"),
          QStringLiteral("抠像"),
-         QStringLiteral("软 alpha 精修：ViTMatte/MEMatte/BiRefNet系/PixelMatte/SDMatte。蒙版可选，trimap 自动生成。"),
+         QStringLiteral("软 alpha 精修：ViTMatte-B / PixelMatte PRX-7B / HiDream-8B FP8。蒙版可选，硬边/软边自动识别转 trimap。"),
          QColor(0x8e, 0x44, 0xad), QStringLiteral("vitmatteRefine"),
          {inPort("image", "素材", PortType::Image, "background", false,
                  "橙口：原片素材序列。"),
-          inPort("mask", "蒙版", PortType::Mask, "foreground", true,
-                 "绿口（可选）：粗选 mask 或抠像 alpha，当 trimap 来源。"
-                 "没连时 BiRefNet 系整图直出，trimap 类模型全灰 trimap。"),
+          inPort("mask", "蒙版", PortType::Mask, "mask", true,
+                 "紫口（可选）：粗选 mask 或抠像 alpha，当 trimap 来源。"
+                 "没连时全灰 trimap（整图未知带），质量不如有蒙版。"),
           effectMaskPort()},
-         {outPort("fg", "前景", PortType::Fg, "精修后的前景。"),
-          outPort("alpha", "Alpha", PortType::Alpha, "精修后的软 alpha。")},
+         {outPortRole("fg", "前景", PortType::Fg, "foreground", "精修后的前景。"),
+          outPortRole("alpha", "Alpha", PortType::Alpha, "alpha", "精修后的软 alpha。")},
          refineParams(), refineTabs()},
+        {QStringLiteral("refFrame"), QStringLiteral("参考单帧抠图"),
+         QStringLiteral("抠像"),
+         QStringLiteral("单图自动抠图：BiRefNet 通用分割 / HR-Matting / "
+                        "Lucida 只连素材就出软 alpha，自己选主体，"
+                        "不看上游粗选。"),
+         QColor(0x3a, 0x8a, 0x6a), QStringLiteral("modelNode"),
+         {inPort("image", "素材", PortType::Image, "background", false,
+                 "橙口：要抠的素材序列（逐帧单图抠）。"),
+          effectMaskPort()},
+         {outPortRole("fg", "前景", PortType::Fg, "foreground", "抠出的前景序列。"),
+          outPortRole("alpha", "Alpha", PortType::Alpha, "alpha", "抠出的软 alpha 序列。")},
+         refFrameParams()},
         {QStringLiteral("autoMatte"), QStringLiteral("自动抠像"),
          QStringLiteral("抠像"),
-         QStringLiteral("不选目标自动去背：BiRefNet/HR/Lucida/RVM 只连"
-                        "素材就能跑；BackgroundMattingV2 需空背景 plate。"),
+         QStringLiteral("不选目标自动去背：RVM 只连素材就能跑；"
+                        "BackgroundMattingV2 需空背景 plate。"),
          QColor(0x2e, 0x8a, 0x7a), QStringLiteral("modelNode"),
          {inPort("image", "素材", PortType::Image, "background", false,
                  "橙口：要去背的素材序列。"),
-          inPort("background", "空背景", PortType::Image, "foreground",
+          inPort("background", "空背景", PortType::Image, "reference",
                  true,
-                 "绿口（可选）：BackgroundMattingV2 的空背景 plate，"
+                 "品红口（可选）：BackgroundMattingV2 的空背景 plate，"
                  "单帧就行；其他模型不用连。"),
           effectMaskPort()},
-         {outPort("fg", "前景", PortType::Fg, "自动抠出的前景序列。"),
-          outPort("alpha", "Alpha", PortType::Alpha, "自动抠出的 alpha 序列。")},
+         {outPortRole("fg", "前景", PortType::Fg, "foreground", "自动抠出的前景序列。"),
+          outPortRole("alpha", "Alpha", PortType::Alpha, "alpha", "自动抠出的 alpha 序列。")},
          autoMatteParams()},
         {QStringLiteral("inpaint"), QStringLiteral("擦除修复"),
          QStringLiteral("修复"),
@@ -1271,8 +1722,8 @@ inline const QVector<NodeTypeDef> &nodeTypeRegistry()
          QColor(0xa5, 0x6a, 0x2e), QStringLiteral("modelNode"),
          {inPort("image", "素材", PortType::Image, "background", false,
                  "橙口：要修复的素材序列。"),
-          inPort("mask", "擦除蒙版", PortType::Mask, "foreground", false,
-                 "绿口：要擦掉的区域蒙版（白=擦掉），单帧广播或逐帧。"),
+          inPort("mask", "擦除蒙版", PortType::Mask, "mask", false,
+                 "紫口：要擦掉的区域蒙版（白=擦掉），单帧广播或逐帧。"),
           effectMaskPort()},
          {outPort("image", "图像", PortType::Image, "修复后的整图序列。")},
          inpaintParams()},
@@ -1280,10 +1731,10 @@ inline const QVector<NodeTypeDef> &nodeTypeRegistry()
          QStringLiteral("输出"),
          QStringLiteral("导出 PNG/EXR/ProRes/MP4 预览。"),
          QColor(0xa5, 0x3a, 0x3a), QStringLiteral("export"),
-         {inPort("fg", "前景", PortType::Fg, "background", false,
-                 "橙口：要导出的前景序列。"),
-          inPort("alpha", "Alpha", PortType::Alpha, "foreground", false,
-                 "绿口：要导出的 alpha 序列。")},
+         {inPort("fg", "前景", PortType::Fg, "foreground", false,
+                 "绿口：要导出的前景序列。"),
+          inPort("alpha", "Alpha", PortType::Alpha, "alpha", false,
+                 "青口：要导出的 alpha 序列。")},
          {outPort("image", "图像", PortType::Image,
                   "导出结果预览（可再接下游）。")},
          exportParams(), exportTabs()},
@@ -1294,13 +1745,13 @@ inline const QVector<NodeTypeDef> &nodeTypeRegistry()
          QColor(0xb0, 0x6a, 0x1e), QStringLiteral("colorCorrector"),
          {inPort("image", "图像", PortType::Image, "background", false,
                  "橙口：要调色的图像序列。"),
+          inPort("match_mask", "Match 蒙版", PortType::Mask, "mask",
+                 true, "紫口（可选）：Match 只统计蒙版内区域。"),
           inPort("match_reference", "Match 参考", PortType::Image,
                  "reference", true,
-                 "紫口（可选）：直方图 Match 的参考素材，"
+                 "品红口（可选）：直方图 Match 的参考素材，"
                  "接了就不用填 reference_pattern。"),
-          effectMaskPort(),
-          inPort("match_mask", "Match 蒙版", PortType::Mask, "effectMask",
-                 true, "蓝口（可选）：Match 只统计蒙版内区域。")},
+          effectMaskPort()},
          {outPort("image", "图像", PortType::Image, "调色后的图像序列。")},
          colorCorrectorParams(), colorCorrectorTabs()},
         {QStringLiteral("ocioColorSpace"), QStringLiteral("OCIO 色彩转换"),
@@ -1348,42 +1799,75 @@ inline const QVector<NodeTypeDef> &nodeTypeRegistry()
          QStringLiteral("遮罩"), QStringLiteral("Fusion Polygon 多边形遮罩。"),
          QColor(0x48, 0x76, 0x9b), QStringLiteral("polygonMask"),
          {effectMaskPort()},
-         {outPort("mask", "蒙版", PortType::Mask, "多边形蒙版序列。")},
+         {outPortRole("mask", "蒙版", PortType::Mask, "mask", "多边形蒙版序列。")},
          maskParams(true, false)},
         {QStringLiteral("ellipse"), QStringLiteral("椭圆蒙版"),
          QStringLiteral("遮罩"), QStringLiteral("Fusion Ellipse 椭圆遮罩。"),
          QColor(0x48, 0x76, 0x9b), QStringLiteral("ellipseMask"),
          {effectMaskPort()},
-         {outPort("mask", "蒙版", PortType::Mask, "椭圆蒙版序列。")},
+         {outPortRole("mask", "蒙版", PortType::Mask, "mask", "椭圆蒙版序列。")},
          maskParams(false, false)},
         {QStringLiteral("rectangle"), QStringLiteral("矩形蒙版"),
          QStringLiteral("遮罩"), QStringLiteral("Fusion Rectangle 矩形遮罩。"),
          QColor(0x48, 0x76, 0x9b), QStringLiteral("rectangleMask"),
          {effectMaskPort()},
-         {outPort("mask", "蒙版", PortType::Mask, "矩形蒙版序列。")},
+         {outPortRole("mask", "蒙版", PortType::Mask, "mask", "矩形蒙版序列。")},
          maskParams(false, true)},
-        {QStringLiteral("cleanplate"), QStringLiteral("Clean Plate 幕布底板"),
-         QStringLiteral("抠像"), QStringLiteral("生成绿/蓝幕参考底板序列。"),
+        {QStringLiteral("cleanplate"),
+         QStringLiteral("清洁板（Clean Plate）"),
+         QStringLiteral("抠像"),
+         QStringLiteral("Fusion Clean Plate：生成只有幕布的参考底板，"
+                        "输出接 DK 抠像的品红清洁板口（和 DK 并联，"
+                        "素材同时进两边）。"),
          QColor(0x2d, 0x7c, 0x70), QStringLiteral("cleanPlate"),
-         {inPort("image", "素材", PortType::Image, "background", false,
-                 "橙口：绿幕或蓝幕素材。"),
-          inPort("garbage_mask", "垃圾蒙版", PortType::Mask, "foreground",
-                 true, "绿口：底板计算前排除的区域。"),
+         {inPort("image", "素材（Input）", PortType::Image,
+                 "background", false,
+                 "橙口：绿幕或蓝幕素材，和 DK 的素材口接同一路。"),
+          inPort("garbage_mask", "垃圾蒙版（Garbage Matte）",
+                 PortType::Mask, "garbage", true,
+                 "灰口（可选）：白=排除区，该区不算幕布、强制"
+                 "填补（如话筒杆、标记点）。"),
           effectMaskPort()},
-         {outPort("image", "参考底板", PortType::Image,
-                  "供后续 Delta Keyer 使用的参考底板。")},
-         cleanPlateParams()},
+         {outPortRole("image", "清洁板", PortType::Image, "reference",
+                      "品红口：参考底板，接 DK 抠像的清洁板口。")},
+         cleanPlateParams(), cleanPlateTabs()},
+        {QStringLiteral("deltaKeyer"),
+         QStringLiteral("DK 抠像（Delta Keyer）"),
+         QStringLiteral("抠像"),
+         QStringLiteral("Fusion Delta Keyer 颜色差分抠像：吸幕布色"
+                        "出 alpha，接清洁板逐像素参考更准。"),
+         QColor(0x1f, 0x8a, 0x5b), QStringLiteral("deltaKeyer"),
+         {inPort("image", "素材（Input）", PortType::Image,
+                 "background", false,
+                 "橙口：要抠的绿幕/蓝幕素材。"),
+          inPort("garbage_mask", "垃圾蒙版（Garbage Matte）",
+                 PortType::Mask, "garbage", true,
+                 "灰口（可选）：白=强制透明（挡话筒、标记）。"),
+          inPort("solid_mask", "实心蒙版（Solid Matte）",
+                 PortType::Mask, "solid", true,
+                 "白口（可选）：白=强制不透明（保住被吃掉的"
+                 "前景块）。"),
+          inPort("clean_plate", "清洁板（Clean Plate）",
+                 PortType::Image, "reference", true,
+                 "品红口（可选，推荐）：接清洁板节点的输出，"
+                 "逐像素幕布参考，幕布不均匀也抠得净。"),
+          effectMaskPort()},
+         {outPortRole("fg", "前景 fg", PortType::Fg, "foreground",
+                  "抠好的前景（带 alpha）。"),
+          outPortRole("alpha", "Alpha", PortType::Alpha, "alpha",
+                  "抠像 alpha。")},
+         deltaKeyerParams(), deltaKeyerTabs()},
         {QStringLiteral("erodeDilate"),
          QStringLiteral("边缘收缩/扩张"),
          QStringLiteral("抠像"),
          QStringLiteral("Fusion Erode Dilate 式边缘收缩/扩张："
                         "fg/alpha 分路，实边/虚边/Both 三个 Amount。"),
          QColor(0x2a, 0x6e, 0x8c), QStringLiteral("erodeDilate"),
-         {inPort("fg", "前景 fg", PortType::Fg, "background", true,
-                 "橙口（可选）：前景序列，只跟 Amount（Both）和 "
+         {inPort("fg", "前景 fg", PortType::Fg, "foreground", true,
+                 "绿口（可选）：前景序列，只跟 Amount（Both）和 "
                  "RGB 开关走。不接就不出 fg。"),
-          inPort("alpha", "Alpha", PortType::Alpha, "foreground", true,
-                 "绿口（可选）：alpha 序列，三个 Amount 顺序叠加。"
+          inPort("alpha", "Alpha", PortType::Alpha, "alpha", true,
+                 "青口（可选）：alpha 序列，三个 Amount 顺序叠加。"
                  "不接就不出 alpha。fg/alpha 至少接一条。"),
           inPort("strength", "强度图", PortType::Mask, "strength", true,
                  "黄口（可选）：黑白/灰度图，逐像素缩放三个 "
@@ -1392,9 +1876,9 @@ inline const QVector<NodeTypeDef> &nodeTypeRegistry()
                  "混合，不双边）。fg 只跟 Both，强度对 fg 的 Both "
                  "同样生效。不接 = 全白全量。"),
           effectMaskPort()},
-         {outPort("fg", "前景 fg", PortType::Fg,
+         {outPortRole("fg", "前景 fg", PortType::Fg, "foreground",
                   "处理后的前景序列（只在接了 fg 时产出）。"),
-          outPort("alpha", "Alpha", PortType::Alpha,
+          outPortRole("alpha", "Alpha", PortType::Alpha, "alpha",
                   "处理后的 alpha 序列（只在接了 alpha 时产出）。")},
          erodeDilateParams()},
         {QStringLiteral("copycatTrain"),
@@ -1408,12 +1892,12 @@ inline const QVector<NodeTypeDef> &nodeTypeRegistry()
                  "background", false,
                  "橙口：要学的素材序列（Input）。"),
           inPort("ground_truth", "正确答案（Ground Truth）",
-                 PortType::Alpha, "foreground", false,
-                 "绿口：修好的标准 alpha 序列（Ground Truth），"
+                 PortType::Alpha, "alpha", false,
+                 "青口：修好的标准 alpha 序列（Ground Truth），"
                  "和素材同段同尺寸；样本帧从这两路取。"),
           inPort("preview", "预览（Preview）", PortType::Image,
                  "reference", true,
-                 "紫口（可选）：三联预览图取材的参考序列，"
+                 "品红口（可选）：三联预览图取材的参考序列，"
                  "不接就用样本帧本身。")},
          {},
          copycatTrainParams(), copycatTrainTabs()},
@@ -1428,9 +1912,9 @@ inline const QVector<NodeTypeDef> &nodeTypeRegistry()
                  "background", false,
                  "橙口：要推理的素材序列（Input）。"),
           effectMaskPort()},
-         {outPort("fg", "前景 fg", PortType::Fg,
+         {outPortRole("fg", "前景 fg", PortType::Fg, "foreground",
                   "原图直通前景（RGB 不变，alpha 换成推理结果）。"),
-          outPort("alpha", "Alpha", PortType::Alpha,
+          outPortRole("alpha", "Alpha", PortType::Alpha, "alpha",
                   "推理出的 alpha 序列。")},
          copycatInferenceParams()},
     };

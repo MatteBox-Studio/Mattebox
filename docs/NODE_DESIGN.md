@@ -117,7 +117,7 @@ Fusion 9.0.2 的节点语义 + WiKey 字典窗口的画布交互（节点样式�
 
 多端口原则（CC 2026-12-12 补充）：节点可有多个输入端口，每个端口
 连不同素材/上游结果；端口有名字、用途 tooltip、Fusion 颜色
-（橙=主输入/背景、绿=前景、蓝=Effect Mask、紫=Match 参考），
+（2026-12-20 按角色 9 色：橙主图/绿前景/青 Alpha/紫普通蒙版/蓝空心效果蒙版/灰垃圾/白实心/品红参考图/黄强度图；可选空心、必选实心；连线跟目标口色），
 连线时看清连哪个口。端口数量/类型/名字/颜色/tooltip 全部定义在
 注册表 `node_types.h` 里，画布代码不写死；加新节点只改注册表。
 端口类型校验在图模型：蒙版口不能乱连，连错中文提示，不静默接错
@@ -133,11 +133,11 @@ Fusion 9.0.2 的节点语义 + WiKey 字典窗口的画布交互（节点样式�
 | id | 中文名 | 分类 | 输入口（几个、吃什么） | 输出口 | 桥方法 |
 |---|---|---|---|---|---|
 | loader | 导入素材 | 输入 | 1 个：effect_mask 效果蒙版（蓝，可选，Fusion Loader 式） | image 图像 / alpha（2 个） | loaderNode |
-| select | 粗选跟踪 | 抠像 | 3 个：image 素材（橙）+ mask 初始蒙版（绿，可选）+ effect_mask（蓝，可选） | mask 蒙版（1 个） | sam2Track |
-| matte | 抠像 | 抠像 | 3 个：image 素材（橙）+ mask 粗选蒙版（绿）+ effect_mask（蓝，可选） | fg 前景 / alpha（2 个） | matanyone2Matte |
-| corridorkey | CorridorKey 抠像 | 抠像 | 3 个：image 素材（橙）+ mask 粗蒙版提示 AlphaHint（绿）+ effect_mask（蓝，可选，连了先中文拦） | fg 前景（已去溢色）/ alpha（已去小岛，2 个） | corridorKeyMatte |
-| refine | 精修 | 抠像 | 3 个：image 素材（橙）+ mask 蒙版（绿）双主输入 + effect_mask（蓝，可选） | fg 前景 / alpha（2 个） | vitmatteRefine |
-| export | 导出 | 输出 | 2 个：fg 前景（橙）+ alpha（绿）双输入 | image 图像（1 个） | export |
+| select | 粗选跟踪 | 抠像 | 3 个：image 素材（橙）+ mask 初始蒙版（紫，可选）+ effect_mask（蓝，可选） | mask 蒙版（1 个） | sam2Track |
+| matte | 抠像 | 抠像 | 3 个：image 素材（橙）+ mask 粗选蒙版（紫，可选）+ effect_mask（蓝，可选） | fg 前景 / alpha（2 个） | matanyone2Matte |
+| corridorkey | CorridorKey 抠像 | 抠像 | 3 个：image 素材（橙）+ mask 粗蒙版提示 AlphaHint（紫，可选）+ effect_mask（蓝，可选，连了先中文拦） | fg 前景（已去溢色）/ alpha（已去小岛，2 个） | corridorKeyMatte |
+| refine | 精修 | 抠像 | 3 个：image 素材（橙）+ mask 蒙版（紫，可选） + effect_mask（蓝，可选） | fg 前景 / alpha（2 个） | vitmatteRefine |
+| export | 导出 | 输出 | 2 个：fg 前景（绿）+ alpha（青）双输入 | image 图像（1 个） | export |
 | colorCorrector | 调色 | 色彩 | 4 个：image（橙）+ match_reference Match 参考（紫，可选）+ effect_mask（蓝，可选）+ match_mask Match 蒙版（蓝，可选），照 Fusion ColorCorrector，效果蒙版排最后 | image（1 个） | colorCorrector |
 | ocioColorSpace | OCIO 色彩转换 | 色彩 | 2 个：image（橙）+ effect_mask（蓝，可选） | image（1 个） | ocioColorSpace |
 | gamut | 色域/转线性 | 色彩 | 2 个：image（橙）+ effect_mask（蓝，可选） | image（1 个） | gamut |
@@ -146,9 +146,10 @@ Fusion 9.0.2 的节点语义 + WiKey 字典窗口的画布交互（节点样式�
 | polygon | 多边形蒙版 | 遮罩 | 1 个：effect_mask（蓝，可选，按 Paint Mode 组合） | mask（1 个） | polygonMask |
 | ellipse | 椭圆蒙版 | 遮罩 | 1 个：effect_mask（蓝，可选，按 Paint Mode 组合） | mask（1 个） | ellipseMask |
 | rectangle | 矩形蒙版 | 遮罩 | 1 个：effect_mask（蓝，可选，按 Paint Mode 组合） | mask（1 个） | rectangleMask |
-| cleanplate | Clean Plate 幕布底板 | 抠像 | 3 个：image 素材（橙）+ garbage_mask（绿，可选）+ effect_mask（蓝，可选） | image 参考底板（1 个） | cleanPlate |
-| erodeDilate | 边缘收缩/扩张 | 抠像 | 4 个：fg 前景（橙，可选）+ alpha（绿，可选）+ strength 强度图（黄，可选，逐像素缩放三 Amount 位移）+ effect_mask（蓝，可选）；fg/alpha 分路至少接一条 | fg / alpha（接哪条出哪条） | erodeDilate |
-| copycatTrain | 样本训练（CopyCat） | 抠像 | 3 个：image 素材 Input（橙）+ ground_truth 正确答案 alpha（绿）+ preview 预览（紫，可选）；样本帧在时间线标记（sample_frames 参数），照 Nuke CopyCat 参数/页签/三按钮 | 无图像输出，产物 .mbcat 模型文件+三联预览图 | copycatTrain |
+| cleanplate | 清洁板（Clean Plate） | 抠像 | 3 个：image 素材（橙）+ garbage_mask 垃圾蒙版（灰，可选）+ effect_mask（蓝，可选）；查看器吸管/框选吸色，照 Fusion Clean Plate | image 清洁板（品红口，接 DK） | cleanPlate |
+| deltaKeyer | DK 抠像（Delta Keyer） | 抠像 | 5 个：image 素材（橙）+ garbage_mask 垃圾蒙版（灰，可选）+ solid_mask 实心蒙版（白，可选）+ clean_plate 清洁板（品红，可选）+ effect_mask（蓝，可选）；照 Fusion Delta Keyer 五输入 | fg / alpha | deltaKeyer |
+| erodeDilate | 边缘收缩/扩张 | 抠像 | 4 个：fg 前景（绿，可选）+ alpha（青，可选）+ strength 强度图（黄，可选，逐像素缩放三 Amount 位移）+ effect_mask（蓝，可选）；fg/alpha 分路至少接一条 | fg / alpha（接哪条出哪条） | erodeDilate |
+| copycatTrain | 样本训练（CopyCat） | 抠像 | 3 个：image 素材 Input（橙）+ ground_truth 正确答案 alpha（青）+ preview 预览（品红，可选）；样本帧在时间线标记（sample_frames 参数），照 Nuke CopyCat 参数/页签/三按钮 | 无图像输出，产物 .mbcat 模型文件+三联预览图 | copycatTrain |
 | copycatInference | 样本推理（Inference） | 抠像 | 2 个：image 素材 Input（橙）+ effect_mask（蓝，可选）；Model File 选 .mbcat，Channels RGB→Alpha 只读，单帧自动算上屏 | fg（原图直通）/ alpha | copycatInference |
 
 精修节点模型下拉（`vitmatte` 模块，只列已安装且已接入的）支持：
@@ -172,7 +173,7 @@ Polygon 没有“打开已闭合形状”状态（蒙版始终按闭合轮廓填
 填充规则 fill_method 支持 alternate（交替）和 non_zero（非零绕数）。
 此节点暂不提供逐帧形状动画。
 
-用户自备蒙版用导入节点导，image 输出接绿口当蒙版（兼容规则允许
+用户自备蒙版用导入节点导，image 输出接紫口当蒙版（兼容规则允许
 图像喂蒙版口，取亮度）。
 
 ### 参数 schema（注册表 node_types.h 为准，这里只列来源）
@@ -364,7 +365,7 @@ Polygon 没有“打开已闭合形状”状态（蒙版始终按闭合轮廓填
 | 自动插入 | 选中加新节点插其后；拖工具到线插入 | 落连线自动插入；拖节点碰线插入 | 图模型 insertNodeOnConnection |
 | 对齐吸附 | Line Up/Arrange to Grid | 自动对齐<10、居中<60、网格24 | settings + 画布 |
 | 框 | Underlay 几何归属、Alt+点击只选框 | 包围盒+18、甩动出框、空框删 | FrameBox + 画布几何 |
-| 端口色 | 橙背景/绿前景/蓝 Effect Mask | 圆口单线方口多线 | 两者合并（颜色+单多线） |
+| 端口色 | 按角色 9 色（橙主图/绿前景/青 Alpha/紫蒙版/蓝效果/灰垃圾/白实心/品红参考/黄强度） | 圆口单线方口多线 | 两者合并（颜色+单多线） |
 | 状态色 | 黄 active/蓝 selected/绿源/红失败 | — | NodeState + 画布 |
 | 连线样式 | 贝塞尔 | 贝塞尔+渐变+端头+悬停圆点 | 照 WiKey 数值 |
 | 断线 | Delete | 拉中点90/拉端点32/双击/甩节点 | 照 WiKey |

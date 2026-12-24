@@ -18,8 +18,8 @@ from datetime import datetime
 from pathlib import Path
 
 # ====== 每次编译完只改这两行：编译时间 + 这次改了什么 ======
-LATEST_BUILD = '2026-12-19 21:41'
-LATEST_CHANGE = ('节点端口等边三角贴边：输入等边三角边长16整体在节点外、尖抵边框指向内部，输出方块边长12整体在节点外侧、内边贴边框不骑线；颜色分类型、描边统一，连线接到端口外侧，命中/悬停跟随新几何。其余 v4 定稿不变。')
+LATEST_BUILD = '2026-12-24 15:17'
+LATEST_CHANGE = ('抠像节点新增「MAM2 原版（Matting Anything 2）」：官方权重+MatteBox自研驱动，与mam2近似管线并存；官方参数中英名、默认=官方，unknown_band可试0/6')
 # =
 
 # 会被编进 MatteBox.exe 的东西：源码、界面资源、内嵌的发布说明/配置。

@@ -22,6 +22,18 @@ from __future__ import annotations
 
 import errno
 import json
+import os as _os
+
+# OpenCV 的 OpenEXR 编解码默认禁用，且设置必须在首次 import cv2
+# 之前生效。matte_nodes 等模块在桥启动时就 import cv2，所以
+# 这里在任何业务模块导入前先打开，否则 EXR 素材读不出来。
+_os.environ.setdefault("OPENCV_IO_ENABLE_OPENEXR", "1")
+import os as _os
+
+# OpenCV 的 OpenEXR 编解码默认禁用，且设置必须在首次 import cv2
+# 之前生效。matte_nodes 等模块在桥启动时就 import cv2，所以
+# 这里在任何业务模块导入前先打开，否则 EXR 素材读不出来。
+_os.environ.setdefault("OPENCV_IO_ENABLE_OPENEXR", "1")
 import queue
 import os
 import sys
@@ -66,6 +78,7 @@ from merge_nodes import do_merge
 from matte_nodes import (
     do_clean_plate, do_ellipse_mask, do_polygon_mask, do_rectangle_mask,
 )
+from delta_keyer import do_delta_keyer
 from node_outputs import normalize_result
 from roto_nodes import (
     do_roto_brush, do_roto_freeze, do_roto_preview,
@@ -73,6 +86,7 @@ from roto_nodes import (
 )
 from project_io import do_load_project, do_save_project
 from model_nodes import do_model_node
+from corridorkey_auto import do_corridor_key_auto
 import exporters
 from exporters import list_exr_compressions  # noqa: E402
 from download_manager import DownloadManager, installed_bytes
@@ -166,6 +180,7 @@ def do_get_model_status(params):
         out.append({
             "id": model["id"], "module": model["module"], "name": model["name"],
             "family": model.get("family", model["module"]),
+            "nodes": model.get("nodes") or [],
             "file": model["file"], "size_mb": model.get("size_mb"),
             "remark": model["remark"], "license": model["license"],
             "url": model.get("url"), "mirror_url": model.get("mirror_url"),
@@ -382,7 +397,7 @@ from source_sequence import inspect_sequence
 NODE_PREVIEW_METHODS = frozenset({
     "colorCorrector", "ocioColorSpace", "gamut", "colorSpace",
     "merge", "polygonMask", "ellipseMask", "rectangleMask",
-    "cleanPlate", "erodeDilate", "corridorKeyMatte",
+    "cleanPlate", "deltaKeyer", "erodeDilate", "corridorKeyMatte",
     "matanyone2Matte", "vitmatteRefine", "modelNode", "loaderFrame",
     # 样本推理单帧自动算上屏（CC 单帧规矩）；样本训练是长任务，
     # 不许借预览通道跑。
@@ -497,6 +512,7 @@ METHODS = {
     "ellipseMask": do_ellipse_mask,
     "rectangleMask": do_rectangle_mask,
     "cleanPlate": do_clean_plate,
+    "deltaKeyer": do_delta_keyer,
     "modelNode": do_model_node,
     # Roto 画笔：单帧预览（只读通道）/ 分段传播 / 冻结与解冻。
     "rotoBrushPreview": do_roto_preview,
@@ -507,6 +523,8 @@ METHODS = {
     "rotoBrushUnfreeze": do_roto_unfreeze,
     "erodeDilate": do_erode_dilate,
     # 样本学习（CopyCat 式）：训练长任务 / 推理逐帧 / 只读信息查询。
+    # CorridorKey 自动档具体值查询（面板显示，只读）。
+    "corridorKeyAuto": do_corridor_key_auto,
     "copycatTrain": do_copycat_train,
     "copycatInference": do_copycat_inference,
     "copycatInfo": do_copycat_info,
@@ -531,7 +549,7 @@ READONLY_METHODS = {"ping", "listModules", "getModelStatus", "getDefaults",
                     # nodePreview 自己有一把预览锁、内部串行；有长任务
                     # 在跑时 do_node_preview 直接回 TASK_ALREADY_RUNNING，
                     # 放只读通道不占长任务位、也不挡停止/存工程。
-                    "nodePreview", "copycatInfo",
+                    "nodePreview", "copycatInfo", "corridorKeyAuto",
                     "sourceFrame", "openSource", "inspectSequence"}
 # 控制请求（暂停/继续/停止/保存工程等）：互相之间要保序（先暂停
 # 后继续、连点保存→另存为不能乱序）。以前每请求一线程+一把锁，

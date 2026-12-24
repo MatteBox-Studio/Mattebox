@@ -13,7 +13,10 @@
 // applyRefined 把精修帧合并进上游 alpha 序列，和老精修页同一套桥方法。
 
 #include "graph_model.h"
+#include "progress_display.h"
+#include "../controls/task_schedule.h"
 
+#include <QElapsedTimer>
 #include <QHash>
 #include <QImage>
 #include <QJsonObject>
@@ -149,6 +152,16 @@ private:
     void onPauseFinished(bool ok, const QJsonObject &payload);
     void onStopFinished(bool ok, const QJsonObject &payload);
     void setRunning(const QString &nodeId);
+    // 状态栏耗时：运行中「已用 + 预计剩余」，跑完「总耗时」。
+    qint64 runElapsedMs() const;
+    QString timingSuffix(double percent) const;
+    QString totalTimingSuffix() const;
+    // 进度心跳（2026-12-23）：桥事件稀疏时状态栏已用/百分比
+    // 一节一跳。UI 本地 1 秒定时器重发最近一条进度状态：已用
+    // 每秒走、预计剩余每秒重算、百分比在真实点之间平滑推进
+    // （封顶不越过推断的下一真实里程碑，见 progress_display.h）。
+    void onProgressHeartbeat();
+    void emitProgressStatus(double displayPercent);
 
     GraphModel *m_model = nullptr;
     MatteboxBridgeClient *m_bridge = nullptr;
@@ -166,6 +179,22 @@ private:
     QString m_exportingNodeId; // 独立导出中：回包只报状态不写 outputs
     int m_outputOrigin = 0;
     double m_inputFps = 0;
+    QElapsedTimer m_runTimer;
+    qint64 m_pausedAccumMs = 0;
+    qint64 m_pauseStartMs = -1;
+    // 进度心跳状态：最近一条桥进度事件的文案上下文，心跳按它重发。
+    UiSchedule *m_progressHeartbeat = nullptr; // shared lifecycle owner (task_schedule.h)
+    progress_display::ProgressInterpolator m_progressInterp;
+    enum class ProgressKind { Initial, Generic, Waiting, Tracking };
+    ProgressKind m_progressKind = ProgressKind::Initial;
+    QString m_progressPrefix; // Initial：整句前缀（正在跑/正在导出…）
+    QString m_progressStage;  // Generic：桥 stage 文案（可空）
+    QString m_progressWaiting; // Waiting：等待补帧说明
+    int m_progressFrame = 0;
+    int m_progressTotal = 0;
+    int m_progressSourceFrame = 0;
+    bool m_progressReverse = false;
+    bool m_progressHasPercent = false;
     int m_timelineIn = 0;
     int m_timelineOut = -1;
     bool m_timelineHasRange = false;

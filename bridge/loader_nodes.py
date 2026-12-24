@@ -50,7 +50,8 @@ LOADER_KEYS = ("trim_in", "trim_out", "global_in", "global_out",
                "hold_first", "hold_last", "loop", "reverse",
                "missing_frames", "make_alpha_solid", "invert_alpha",
                "post_multiply", "remove_curve", "source_space",
-               "source_gamma", "pixel_aspect", "depth")
+               "source_gamma", "pixel_aspect", "depth",
+               "input_color_space")
 
 
 def has_loader_params(params):
@@ -61,7 +62,8 @@ def has_loader_params(params):
                 "loop": False, "reverse": False,
                 "missing_frames": "fail", "make_alpha_solid": False,
                 "invert_alpha": False, "post_multiply": False,
-                "remove_curve": False, "pixel_aspect": 1.0, "depth": 8}
+                "remove_curve": False, "pixel_aspect": 1.0, "depth": 8,
+                "input_color_space": "auto"}
     nested = params.get("node_params")
     if nested is not None and not isinstance(nested, dict):
         raise BridgeError(
@@ -107,6 +109,8 @@ def parse_loader_params(params):
         "missing_frames": p.get("missing_frames", "fail"),
         "source_space": p.get("source_space", "srgb"),
         "source_gamma": p.get("source_gamma", ""),
+        "input_color_space": str(
+            p.get("input_color_space", "auto") or "auto").lower(),
     }
     if out["missing_frames"] not in MISSING_MODES:
         raise BridgeError("PARAM_INVALID",
@@ -137,6 +141,11 @@ def parse_loader_params(params):
             "定格首尾帧太多：首 %d + 尾 %d，超过总帧数上限 %d 帧。"
             "检查 Hold First/Last 是不是填错了。"
             % (out["hold_first"], out["hold_last"], MAX_TOTAL_FRAMES))
+    if out["input_color_space"] not in ("auto", "linear", "srgb"):
+        raise BridgeError(
+            "PARAM_INVALID",
+            "输入色彩空间只能是 auto（自动）/ linear（线性）/ "
+            "srgb，收到的是：%s" % out["input_color_space"])
     if out["depth"] not in (8, 16, 32):
         raise BridgeError("PARAM_INVALID",
                           "位深只能是 8 / 16 / 32，收到的是：%d" % out["depth"])
@@ -391,6 +400,15 @@ def _resolve_missing(sequence, source_files, lp):
 def _verify_frame(path):
     """验一帧完整性（真解码一遍）：坏帧不能无变换直接 copyfile
     直通假成功，下游才炸。返回尺寸。"""
+    if str(path).lower().endswith(".exr"):
+        from exr_io import read_exr_rgba
+        try:
+            rgba = read_exr_rgba(path)
+        except ValueError as e:
+            raise BridgeError(
+                "SEQUENCE_FRAME_CORRUPT",
+                "这帧 EXR 读不出来：%s\n%s" % (path, e))
+        return rgba.shape[1], rgba.shape[0]
     try:
         from PIL import Image
         with Image.open(path) as img:
@@ -421,6 +439,21 @@ def _transform_frame(src, dest, lp, black_size, verified=False):
         _alpha = 255 if (lp["make_alpha_solid"] or lp["invert_alpha"]) else 0
         Image.new("RGBA", (width, height), (0, 0, 0, _alpha)).save(dest, compress_level=1)
         return 0.0
+    if str(src).lower().endswith(".exr"):
+        # EXR 走 cv2 浮点读入 + 色彩处理写 PNG；PIL 读不了 EXR。
+        from exr_io import detect_color_space, parse_exr_header, read_exr_rgba
+        try:
+            rgba = read_exr_rgba(src).astype(np.float64)
+        except ValueError as e:
+            raise BridgeError(
+                "SEQUENCE_FRAME_CORRUPT",
+                "这帧 EXR 读不出来：%s\n%s" % (src, e))
+        resolved = lp["input_color_space"]
+        if resolved == "auto":
+            resolved = detect_color_space(parse_exr_header(src))[0]
+        image, clipped = transform_rgba(rgba, lp, input_space=resolved)
+        image.save(dest, compress_level=1)
+        return clipped
     if not needs_pixels:
         if not verified:
             _verify_frame(src)
@@ -462,12 +495,22 @@ def _transform_frame(src, dest, lp, black_size, verified=False):
     return clipped
 
 
-def process_channels(rgba, lp, mask=None):
+def process_channels(rgba, lp, mask=None, input_space=None):
     rgb, alpha = rgba[..., :3], rgba[..., 3]
+    # 输入色彩：linear 素材转 sRGB 显示/喂模型；sRGB 原样，
+    # 不重复转曲线。auto 没解析出结果时按 sRGB（无标记默认）。
+    resolved = input_space or lp.get("input_color_space", "auto")
+    if resolved == "auto":
+        resolved = "srgb"
     if lp["remove_curve"]:
-        curve = lp["source_gamma"] or color_math.SPACES[
-            color_math.canonical_space(lp["source_space"])]["curve"]
+        if resolved == "linear" and not lp["source_gamma"]:
+            curve = "linear"
+        else:
+            curve = lp["source_gamma"] or color_math.SPACES[
+                color_math.canonical_space(lp["source_space"])]["curve"]
         rgb = color_math.curve_to_linear(rgb, curve)
+    elif resolved == "linear":
+        rgb = color_math.linear_to_curve(rgb, "srgb")
     if lp["invert_alpha"]:
         alpha = 1.0 - alpha
     if lp["make_alpha_solid"]:
@@ -481,9 +524,9 @@ def process_channels(rgba, lp, mask=None):
     return rgb, alpha
 
 
-def transform_rgba(rgba, lp):
+def transform_rgba(rgba, lp, input_space=None):
     from PIL import Image
-    rgb, alpha = process_channels(rgba, lp)
+    rgb, alpha = process_channels(rgba, lp, input_space=input_space)
     clipped = float(np.mean((rgb > 1.0) | (rgb < 0.0))) if rgb.size else 0.0
     data = np.clip(np.round(rgb * 255.0), 0, 255).astype(np.uint8)
     a = np.clip(np.round(alpha * 255.0), 0, 255).astype(np.uint8)

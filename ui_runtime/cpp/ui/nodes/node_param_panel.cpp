@@ -65,7 +65,8 @@ QString modelModuleFor(const QString &typeId, const QString &key = QString())
         return QStringLiteral("corridorkey");
     if (typeId == QStringLiteral("refine"))
         return QStringLiteral("vitmatte");
-    if (typeId == QStringLiteral("autoMatte"))
+    if (typeId == QStringLiteral("autoMatte")
+        || typeId == QStringLiteral("refFrame"))
         return QStringLiteral("automatting");
     if (typeId == QStringLiteral("inpaint"))
         return QStringLiteral("inpaint");
@@ -178,6 +179,19 @@ NodeParamPanel::NodeParamPanel(GraphModel *model, QWidget *parent)
     rebuild();
 }
 
+void NodeParamPanel::setResultInfo(const QString &nodeId,
+                                   const QString &dir, qint64 bytes)
+{
+    if (nodeId != m_nodeId)
+        return;
+    if (m_resultDir == dir && m_resultBytes == bytes)
+        return;
+    m_resultDir = dir;
+    m_resultBytes = bytes;
+    if (!m_building)
+        rebuild();
+}
+
 void NodeParamPanel::showNode(const QString &nodeId)
 {
     if (m_nodeId == nodeId && m_content)
@@ -201,6 +215,17 @@ void NodeParamPanel::setCopycatInfo(const QJsonObject &info)
     const NodeInstance *node = m_model ? m_model->node(m_nodeId) : nullptr;
     if (node && (node->typeId == QStringLiteral("copycatTrain")
                  || node->typeId == QStringLiteral("copycatInference")))
+        rebuild();
+}
+
+void NodeParamPanel::setCorridorKeyAuto(const QString &nodeId,
+                                        const QJsonObject &info)
+{
+    if (nodeId == m_ckAutoNodeId && info == m_ckAutoInfo)
+        return;
+    m_ckAutoNodeId = nodeId;
+    m_ckAutoInfo = info;
+    if (nodeId == m_nodeId && !m_building)
         rebuild();
 }
 
@@ -538,6 +563,44 @@ void NodeParamPanel::rebuild()
         layout->addWidget(box);
     }
 
+    if (node->typeId == QStringLiteral("refine")) {
+        const QString savedModel =
+            node->params.value(QStringLiteral("model")).toString();
+        QString migration;
+        if (savedModel == QStringLiteral("mematte_vits"))
+            migration = QStringLiteral(
+                "这个旧工程精修里选的是 MEMatte ViT-S：它已挪到粗选"
+                "跟踪节点。软件不会静默换模型——请在精修模型下拉改选 "
+                "ViTMatte-B，或去粗选跟踪节点选 MEMatte ViT-S。"
+                "没改之前点开始会明确报错。");
+        else if (savedModel == QStringLiteral("birefnet")
+                 || savedModel == QStringLiteral("birefnet_hf")
+                 || savedModel == QStringLiteral("birefnet_hr_matting")
+                 || savedModel == QStringLiteral("lucida")
+                 || savedModel == QStringLiteral("auto_birefnet")
+                 || savedModel == QStringLiteral("auto_birefnet_hr")
+                 || savedModel == QStringLiteral("auto_lucida"))
+            migration = QStringLiteral(
+                "这个旧工程精修里选的单图模型已挪到「参考单帧抠图」"
+                "节点。软件不会静默换模型——请新建参考单帧抠图节点选"
+                "它，或在精修模型下拉改选 ViTMatte-B / PixelMatte "
+                "PRX-7B。没改之前点开始会明确报错。");
+        else if (!savedModel.isEmpty()
+                 && savedModel != QStringLiteral("vitmatte_base_hf")
+                 && savedModel != QStringLiteral("pixelmatte_prx7b"))
+            migration = QStringLiteral(
+                "这个旧工程精修里选的模型（%1）已不再提供。软件不会"
+                "静默换模型——请在精修模型下拉改选 ViTMatte-B 或 "
+                "PixelMatte PRX-7B。没改之前点开始会明确报错。")
+                            .arg(savedModel);
+        if (!migration.isEmpty()) {
+            QVBoxLayout *card = nullptr;
+            auto *box = PageShared::makeParamCard(
+                QStringLiteral("模型迁移提示"), content, &card);
+            card->addWidget(PageShared::makeHintLabel(migration, box));
+            layout->addWidget(box);
+        }
+    }
     buildCopycatCards(*node, tabIndex, content, layout);
     if (node->typeId != QStringLiteral("copycatTrain")) {
         // 每节点独立导出入口（硬要求：每个节点都能单独导出文件）。
@@ -556,7 +619,16 @@ void NodeParamPanel::rebuild()
                 : QStringLiteral("这个节点还没有结果：先跑完它，"
                                  "这里就能单独导出它的文件。"),
             box));
+        if (m_resultBytes >= 0 && !m_resultDir.isEmpty()) {
+            const double mb = m_resultBytes / 1048576.0;
+            card->addWidget(PageShared::makeHintLabel(
+                QStringLiteral("结果目录占用 %1 MB：%2")
+                    .arg(mb, 0, 'f', mb >= 100 ? 0 : 1)
+                    .arg(m_resultDir),
+                box));
+        }
         const QString exportNodeId = node->id;
+        auto *row = new QHBoxLayout;
         auto *action = new QAction(QStringLiteral("导出本节点结果"), box);
         auto *button = new ActionButton(
             action, QString(), 0, box, ActionButton::Appearance::Outline);
@@ -572,7 +644,17 @@ void NodeParamPanel::rebuild()
                     }
                     emit exportNodeRequested(exportNodeId);
                 });
-        card->addWidget(button);
+        row->addWidget(button);
+        auto *openAction = new QAction(QStringLiteral("打开结果路径"), box);
+        auto *openButton = new ActionButton(
+            openAction, QString(), 0, box,
+            ActionButton::Appearance::Outline);
+        connect(openButton, &ActionButton::clicked, this,
+                [this, exportNodeId] {
+                    emit openNodeResultRequested(exportNodeId);
+                });
+        row->addWidget(openButton);
+        card->addLayout(row);
         layout->addWidget(box);
     }
     layout->addStretch();
@@ -605,6 +687,84 @@ QWidget *NodeParamPanel::buildParamControl(const NodeInstance &node,
     const QString key = def.key;
     QWidget *control = nullptr;
 
+    if (key == QStringLiteral("bg_r")
+        && (node.typeId == QStringLiteral("cleanplate")
+            || node.typeId == QStringLiteral("deltaKeyer"))) {
+        // 背景色色块：吸管/框选吸到的颜色一眼可见，RGB 数值
+        // 只作读数和微调（Fusion Background Color 同款位置）。
+        const QColor bg(
+            qBound(0, node.params.value(QStringLiteral("bg_r")).toInt(),
+                   255),
+            qBound(0, node.params.value(QStringLiteral("bg_g")).toInt(),
+                   255),
+            qBound(0, node.params.value(QStringLiteral("bg_b")).toInt(),
+                   255));
+        auto *row = new QHBoxLayout;
+        auto *action = new QAction(card->parentWidget());
+        auto *swatch = new ActionButton(
+            action, QString(), 28, card->parentWidget(),
+            ActionButton::Appearance::Plain,
+            ActionButton::Density::Compact);
+        swatch->setColorSwatch(bg);
+        swatch->setIconOnly(true);
+        swatch->setEnabled(false);
+        row->addWidget(swatch);
+        row->addWidget(PageShared::makeHintLabel(
+            QStringLiteral("当前背景色 RGB %1/%2/%3——左侧吸管点"
+                           "绿幕、或框选拖住干净绿幕自动填，"
+                           "下面三条滑杆只作微调。")
+                .arg(bg.red())
+                .arg(bg.green())
+                .arg(bg.blue()),
+            card->parentWidget()),
+            1);
+        card->addLayout(row);
+    }
+
+    if (key == QStringLiteral("range_width")
+        && (node.typeId == QStringLiteral("cleanplate")
+            || node.typeId == QStringLiteral("deltaKeyer"))) {
+        // 重置范围（Reset Ranges，M7）：清空框选累积的色度
+        // 范围，回到只用背景色单点；框错一次不用删节点重来。
+        const bool sampled = node.params.value(
+            QStringLiteral("range_sampled")).toBool();
+        auto *resetAction = new QAction(
+            sampled ? QStringLiteral("重置范围（Reset Ranges）")
+                    : QStringLiteral("重置范围（还没框选累积）"),
+            card->parentWidget());
+        auto *resetButton = new ActionButton(
+            resetAction, QString(), 0, card->parentWidget(),
+            ActionButton::Appearance::Outline);
+        resetButton->setEnabled(sampled);
+        resetButton->setToolTip(QStringLiteral(
+            "清空框选累积的色度范围。之后在查看器框选幕布会"
+            "重新累积（多次框不同明暗的幕布）。"));
+        connect(resetButton, &ActionButton::clicked, this,
+                [this, nodeId] {
+                    if (m_building || m_locked || !m_model)
+                        return;
+                    m_model->beginUndoGroup();
+                    for (const char *k :
+                         {"range_min_r", "range_min_g", "range_min_b",
+                          "range_max_r", "range_max_g", "range_max_b"})
+                        m_model->setParam(nodeId,
+                                          QString::fromLatin1(k), 0.0);
+                    m_model->setParam(
+                        nodeId, QStringLiteral("range_sampled"), false);
+                    m_model->endUndoGroup();
+                    m_model->markDirtyFrom(nodeId);
+                    emit paramEdited(nodeId);
+                    emit statusMessage(
+                        QStringLiteral("色度范围已重置：重新框选"
+                                       "幕布累积范围。"),
+                        false);
+                    QMetaObject::invokeMethod(
+                        this, &NodeParamPanel::refresh,
+                        Qt::QueuedConnection);
+                });
+        card->addWidget(resetButton);
+    }
+
     if (node.typeId == "select") {
         const bool textModel = supportsTextPrompt(node.params);
         if (key == "text_confidence" && !textModel) return nullptr;
@@ -619,7 +779,12 @@ QWidget *NodeParamPanel::buildParamControl(const NodeInstance &node,
         bool missing = false;
         for (const auto &entry : m_models) {
             const auto m = entry.toObject();
-            if (m.value(QStringLiteral("module")).toString() != QStringLiteral("sam2"))
+            bool inSelect = m.value(QStringLiteral("module")).toString()
+                == QStringLiteral("sam2");
+            for (const QJsonValue &n :
+                 m.value(QStringLiteral("nodes")).toArray())
+                inSelect = inSelect || n.toString() == QStringLiteral("select");
+            if (!inSelect)
                 continue;
             const auto id = m.value(QStringLiteral("id")).toString();
             const bool supported = m.value(QStringLiteral("supported")).toBool();
@@ -749,7 +914,9 @@ QWidget *NodeParamPanel::buildParamControl(const NodeInstance &node,
         auto *combo = new OptionSelect(card->parentWidget());
         const QString current = value.toString();
         const int installed = PageShared::fillInstalledModels(
-            combo, m_models, modelModule, current);
+            combo, m_models, modelModule, current,
+            key == QStringLiteral("refine_model")
+                ? QStringLiteral("rotoBrush") : node.typeId);
         ActionButton *hintButton = nullptr;
         QWidget *hint =
             PageShared::makeModelHint(card->parentWidget(), &hintButton);
@@ -766,9 +933,19 @@ QWidget *NodeParamPanel::buildParamControl(const NodeInstance &node,
                 card->parentWidget()));
         }
         connect(combo, &QComboBox::currentIndexChanged, this,
-                [this, combo, key](int index) {
-                    if (index >= 0)
-                        applyParam(key, combo->itemData(index).toString());
+                [this, combo, key, nodeId](int index) {
+                    if (index < 0)
+                        return;
+                    applyParam(key, combo->itemData(index).toString());
+                    // 精修切模型可能联动外扩默认值，面板要刷新
+                    // 滑条才看得见新值（手动值不覆盖的逻辑在
+                    // GraphModel::setParam）。
+                    const auto *node = m_model->node(nodeId);
+                    if (node && node->typeId == QStringLiteral("refine")
+                        && key == QStringLiteral("model"))
+                        QMetaObject::invokeMethod(
+                            this, [this] { rebuild(); },
+                            Qt::QueuedConnection);
                 });
         control = combo;
     } else if (def.type == ParamType::Bool) {
@@ -786,8 +963,25 @@ QWidget *NodeParamPanel::buildParamControl(const NodeInstance &node,
         control = sw;
     } else if (def.type == ParamType::Enum) {
         auto *combo = new OptionSelect(card->parentWidget());
-        for (const auto &option : def.options)
-            combo->addItem(option.second, option.first);
+        for (const auto &option : def.options) {
+            QString label = option.second;
+            // CorridorKey 自动档显示具体值（桥解析，与运行同源）：
+            // 只换 auto 项文案，手动项原样；还没查到时保持
+            // 「自动（按显存选，默认）」不编数字。
+            if (node.typeId == QStringLiteral("corridorkey")
+                && (key == QStringLiteral("time_awareness")
+                    || key == QStringLiteral("low_gpu_memory"))
+                && option.first == QStringLiteral("auto")
+                && m_ckAutoNodeId == node.id) {
+                const QString resolved = m_ckAutoInfo.value(
+                    key == QStringLiteral("time_awareness")
+                        ? QStringLiteral("time_label")
+                        : QStringLiteral("low_label")).toString();
+                if (!resolved.isEmpty())
+                    label = resolved;
+            }
+            combo->addItem(label, option.first);
+        }
         const int index = combo->findData(value.toString());
         // 非法枚举值（工程手改/旧版本）显示为空（-1），不
         // 假装是第一项；用户选一项就改回合法值。

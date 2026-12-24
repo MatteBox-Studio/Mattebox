@@ -208,9 +208,13 @@ def _run_refine_jobs(jobs, params, refine_path, family, width, height):
 def _refine_model(params):
     sam2_live.release()
     require_module("vitmatte")
+    if params.get("refine_model") == "mematte_vits":
+        raise BridgeError(
+            "MODEL_UNSUPPORTED",
+            "MEMatte ViT-S 已挪到粗选跟踪节点，Roto 精修请改选 ViTMatte。")
     require_model_for_node(
         params["refine_model"], "vitmatte",
-        "Roto 画笔的精修模型只能选 vitmatte 模块里的 ViTMatte / MEMatte / BiRefNet 系。")
+        "Roto 画笔的精修模型只能选 vitmatte 模块里的 ViTMatte / BiRefNet 系；MEMatte ViT-S 在粗选跟踪节点。")
     model_obj, path = require_model(params["refine_model"])
     return model_obj, path
 

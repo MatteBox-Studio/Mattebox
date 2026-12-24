@@ -367,5 +367,21 @@ class TestNodeSequences(unittest.TestCase):
             self.assertIn("alpha", result["outputs"])
 
 
+
+class TestValidateContract(unittest.TestCase):
+    def test_connected_main_route_upstream_not_done_not_swallowed(self):
+        # 2026-12-22 Hashimoto 实测：fg/alpha 线连着、上游精修
+        # 还没跑，界面误报「两个口都没接」。根因是可选口校验
+        # 把连着未跑的上游当没连吞掉。契约：erodeDilate 的
+        # fg/alpha 主路连了就不能吞，必须报上游没跑。
+        runner = os.path.join(
+            os.path.dirname(HERE), "ui_runtime", "cpp", "ui",
+            "nodes", "node_runner.cpp")
+        with open(runner, encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertIn("mainRoute", src)
+        self.assertIn('QStringLiteral("erodeDilate")', src)
+        self.assertIn("port.optional && !mainRoute", src)
+
 if __name__ == "__main__":
     unittest.main()

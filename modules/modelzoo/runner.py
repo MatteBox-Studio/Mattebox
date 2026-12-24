@@ -7,7 +7,7 @@
 输出 stdout 最后一行 JSON：{"ok": true, "fg": [...], "alpha": [...]}
 或擦除类 {"ok": true, "image": [...]}。进度走 stderr PROGRESS 行。
 各模型实现住同目录子模块（ck2_runner / rvm_bmv2 / lama_powerpaint /
-pixel_sd / sam2mat_matanyone_e / mam2_approx），BiRefNet 系自动去背
+pixelmatte / sam2mat_matanyone_e / mam2_approx），BiRefNet 系自动去背
 复用 modules/vitmatte/model_backends（全灰 trimap = 不约束整图软 alpha）。
 """
 from __future__ import annotations
@@ -86,14 +86,14 @@ _DISPATCH = {
     "bmv2_resnet50": ("rvm_bmv2", "run"),
     "lama": ("lama_powerpaint", "run"),
     "powerpaint_v2_1": ("lama_powerpaint", "run"),
-    "pixelmatte_prx7b": ("pixel_sd", "run"),
-    "sdmatte": ("pixel_sd", "run"),
-    "sdmatte_plus": ("pixel_sd", "run"),
+    "pixelmatte_prx7b": ("pixelmatte", "run"),
+    "pixelmatte_hidream8b": ("pixelmatte", "run"),
     "matanyone_e": ("sam2mat_matanyone_e", "run"),
     "sam2matting_tiny": ("sam2mat_matanyone_e", "run"),
     "sam2matting_base_plus": ("sam2mat_matanyone_e", "run"),
     "sam2matting_sam3": ("sam2mat_matanyone_e", "run"),
     "mam2_approx": ("mam2_approx", "run"),
+    "mam2_original": ("mam2_original", "run"),
 }
 _BIREFNET_AUTO = {"auto_birefnet", "auto_birefnet_hr", "auto_lucida",
                   "birefnet_hf", "birefnet_hr_matting", "lucida"}

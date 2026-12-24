@@ -782,8 +782,11 @@ void NodeCanvas::showSearchAddNode()
         }
         int matched = 0;
         for (const NodeTypeDef &def : nodeTypeRegistry()) {
-            if (!filter.isEmpty() && !def.name.contains(filter)
+            if (!filter.isEmpty()
+                && !def.name.contains(filter, Qt::CaseInsensitive)
                 && !def.id.contains(filter, Qt::CaseInsensitive)
+                && !def.description.contains(filter,
+                                             Qt::CaseInsensitive)
                 && !def.category.contains(filter))
                 continue;
             ++matched;
@@ -821,8 +824,10 @@ void NodeCanvas::showSearchAddNode()
     connect(input, &QLineEdit::returnPressed, card, [this, card, input] {
         const QString filter = input->text();
         for (const NodeTypeDef &def : nodeTypeRegistry()) {
-            if (filter.isEmpty() || def.name.contains(filter)
+            if (filter.isEmpty()
+                || def.name.contains(filter, Qt::CaseInsensitive)
                 || def.id.contains(filter, Qt::CaseInsensitive)
+                || def.description.contains(filter, Qt::CaseInsensitive)
                 || def.category.contains(filter)) {
                 card->close();
                 if (m_selection.size() == 1)

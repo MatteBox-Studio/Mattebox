@@ -202,22 +202,10 @@ QPointF portHitPoint(const PortPlacement &placement, bool input)
 
 PortVisual portVisual(const PortDef &port, bool input)
 {
-    QColor color(0xf0, 0x8c, 0x2e); // 素材/前景橙
-    bool hollow = false;
-    if (port.role == QStringLiteral("effectMask")) {
-        color = QColor(0x2f, 0x81, 0xf7); // 效果蒙版蓝（空心）
-        hollow = true;
-    } else if (port.role == QStringLiteral("reference")) {
-        color = QColor(0x9e, 0x6b, 0xd8); // 预览/参考紫
-    } else if (port.role == QStringLiteral("strength")) {
-        color = QColor(0xd8, 0xa0, 0x21); // 强度图黄
-    } else if (port.type == PortType::Alpha) {
-        color = QColor(0x3f, 0xb9, 0x50); // Alpha/正确答案绿
-    } else if (port.type == PortType::Mask) {
-        color = QColor(0x2f, 0x81, 0xf7); // 蒙版蓝
-    }
+    // 颜色按角色（2026-12-20 定稿 9 色，唯一来源
+    // portRoleColor）；可选口空心、必选口实心，形状分进出。
     return {input ? PortShape::Triangle : PortShape::Square,
-            color, hollow};
+            portRoleColor(port.role), port.optional};
 }
 
 QColor nodeCategoryColor(const NodeTypeDef &type)

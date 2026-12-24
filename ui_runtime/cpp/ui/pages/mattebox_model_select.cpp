@@ -5,6 +5,7 @@
 #include "mattebox_page_utils.h"
 #include "../controls/action_button.h"
 #include "../controls/option_select.h"
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QLabel>
 #include <QVBoxLayout>
@@ -14,7 +15,8 @@ namespace PageShared {
 
 
 int fillInstalledModels(OptionSelect *combo, const QJsonArray &models,
-                        const QString &module, const QString &savedId) {
+                        const QString &module, const QString &savedId,
+                        const QString &nodeType) {
     // CC 2026-12-10 确认：下拉只列已下载的模型。没装的、跑不了的
     // （supported==false）一律不列——以前列出来还标“（未下载）”，
     // 用户选了才报错，是假可选。现在一个都没装就返回 0，页面显示
@@ -28,6 +30,16 @@ int fillInstalledModels(OptionSelect *combo, const QJsonArray &models,
         const QJsonObject m = v.toObject();
         if (m.value(QStringLiteral("module")).toString() != module) {
             continue;
+        }
+        // 节点归属（nodes 非空只在这些节点出现）：MEMatte ViT-S
+        // 归粗选跟踪，精修/Roto 下拉里不再出现。
+        const QJsonArray nodes = m.value(QStringLiteral("nodes")).toArray();
+        if (!nodes.isEmpty()) {
+            bool allowed = false;
+            for (const QJsonValue &n : nodes)
+                allowed = allowed || n.toString() == nodeType;
+            if (!allowed)
+                continue;
         }
         if (!m.value(QStringLiteral("supported")).toBool(true)) {
             continue;

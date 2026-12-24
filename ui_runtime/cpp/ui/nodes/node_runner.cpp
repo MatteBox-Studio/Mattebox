@@ -33,6 +33,14 @@ const QStringList &bridgeParamBlocklist()
     return keys;
 }
 
+// 几H几M几S（2026-12-23 Hashimoto：04:28 这种看不明白）。
+// 统一走 progress_display 纯逻辑，已用/预计剩余/总耗时同一格式。
+QString formatDuration(qint64 ms)
+{
+    return QString::fromStdString(
+        progress_display::formatDurationMs(ms));
+}
+
 QString stateText(NodeState state)
 {
     switch (state) {
@@ -186,6 +194,10 @@ NodeRunner::NodeRunner(GraphModel *model, MatteboxBridgeClient *bridge,
             &NodeRunner::onPauseFinished);
     connect(m_bridge, &MatteboxBridgeClient::stopFinished, this,
             &NodeRunner::onStopFinished);
+    // 进度心跳：运行中每秒重发状态，已用持续走、百分比平滑推进，
+    // 不等桥的稀疏事件（见 onProgressHeartbeat）。
+    m_progressHeartbeat = new UiSchedule(
+        this, [this] { onProgressHeartbeat(); }, true);
 }
 
 void NodeRunner::setProjectBaseDir(const QString &dir)
@@ -386,7 +398,17 @@ QString NodeRunner::validateInputs(
         if (from->state != NodeState::Done || up.files.isEmpty()) {
             // 可选口连着还没跑的上游：当没连处理（桥自动生成
             // 蒙版/hint），不逼用户先跑上游或断线。
-            if (port.optional) { inputs->insert(port.id, Upstream()); continue; }
+            // 例外（2026-12-22 Hashimoto 实测）：边缘收缩/扩张的
+            // fg/alpha 是主输入、只是二选一才标可选。连了却把
+            // 连线吞掉，下游会误报「两个口都没接」，明明线在。
+            // 这两口连了就必须等上游结果，报错点名上游没跑。
+            const bool mainRoute = node.typeId == QStringLiteral("erodeDilate")
+                && (port.id == QStringLiteral("fg")
+                    || port.id == QStringLiteral("alpha"));
+            if (port.optional && !mainRoute) {
+                inputs->insert(port.id, Upstream());
+                continue;
+            }
             return QStringLiteral(
                        "上游「%1」%2：「%3」的「%4」口要它的结果，"
                        "先点「%1」上的开始跑完它，再跑这个节点。")
@@ -501,12 +523,14 @@ bool NodeRunner::buildParams(const NodeInstance &node,
     const bool sequenceNode =
         exporting || node.typeId == "matte" || node.typeId == "corridorkey"
         || node.typeId == "cleanplate"
+        || node.typeId == "deltaKeyer"
         || node.typeId == "rotoBrush"
         || node.typeId == "select" || node.typeId == "merge"
         || node.typeId == "refine"
         || node.typeId == "colorCorrector" || node.typeId == "colorSpace"
         || node.typeId == "gamut" || node.typeId == "ocioColorSpace"
-        || node.typeId == "autoMatte" || node.typeId == "inpaint"
+        || node.typeId == "autoMatte" || node.typeId == "refFrame"
+        || node.typeId == "inpaint"
         || node.typeId == "erodeDilate"
         || node.typeId == "copycatInference";
     if (sequenceNode) {
@@ -584,12 +608,23 @@ bool NodeRunner::buildParams(const NodeInstance &node,
                 p[QStringLiteral("video_height")] = first.height();
             }
         }
-        // 节点开始用最近的打点帧，查看器跟踪栏可指定播放头为起点。
+        // 跟踪起点必须是打点帧：播放头停在无提示帧时吸附到最近
+        // 打点帧（SAM3.1 从无提示帧传播会报 No existing output，
+        // 不该靠用户记着挪指针）。±1 步进靠旧结果种子，保留播放头。
         p[QStringLiteral("prompts")] = promptsToJson(prompts);
         int start = prompts.first().frame;
         for (const auto &entry : prompts)
             if (entry.frame == p.value("frame_idx").toInt(-1)) start = entry.frame;
-        start = m_trackOptions.value("track_start").toInt(start);
+        const int requested =
+            m_trackOptions.value("track_start").toInt(start);
+        if (m_trackOptions.value("track_step").toBool()) {
+            start = requested;
+        } else {
+            start = prompts.first().frame;
+            for (const auto &entry : prompts)
+                if (qAbs(entry.frame - requested) < qAbs(start - requested))
+                    start = entry.frame;
+        }
         p["frame_idx"] = start;
         p["track_start"] = start;
         p["track_step"] = m_trackOptions.value("track_step").toBool();
@@ -694,6 +729,23 @@ bool NodeRunner::buildParams(const NodeInstance &node,
         const QString refinedDir =
             QDir(outDir).filePath(QStringLiteral("refined"));
         QDir().mkpath(refinedDir);
+        // 精修模式：全序列逐帧（默认）/ 只修关键帧。旧工程只有
+        // apply_to_sequence：true 按全序列修（修硬边根因），
+        // false 按只修关键帧。预览恒单帧。
+        QString refineMode = p.value(QStringLiteral("refine_mode"))
+                                 .toString(QStringLiteral("sequence"));
+        if (!p.contains(QStringLiteral("refine_mode"))
+            && p.contains(QStringLiteral("apply_to_sequence"))
+            && !p.value(QStringLiteral("apply_to_sequence")).toBool(true))
+            refineMode = QStringLiteral("keyframe");
+        if (preview)
+            refineMode = QStringLiteral("keyframe");
+        p[QStringLiteral("refine_mode")] = refineMode;
+        if (refineMode == QStringLiteral("sequence")) {
+            p[QStringLiteral("image_pattern")] = image.pattern;
+            p[QStringLiteral("mask_pattern")] =
+                mask.connected ? mask.pattern : QString();
+        }
         p[QStringLiteral("image")] = image.files.value(imageFrame);
         p[QStringLiteral("source_frame")] = frame;
         p[QStringLiteral("mask")] = mask.connected
@@ -727,16 +779,41 @@ bool NodeRunner::buildParams(const NodeInstance &node,
         if (QFileInfo::exists(overlay))
             p[QStringLiteral("trimap_overlay")] = overlay;
         // 第二步合并要用的上下文。
+        // 只修关键帧的合并底：优先抠像节点的软 alpha，绝不用
+        // 粗选硬 mask 当底（2026-12-20 硬边根因）。图里没有
+        // 抠像结果时才退回蒙版输入，并在状态里明说。
+        QString mergeBase = mask.connected ? mask.pattern : image.pattern;
+        QString mergeBaseName = mask.connected
+            ? QStringLiteral("蒙版输入") : QStringLiteral("素材");
+        if (m_model) {
+            for (const NodeInstance &other : m_model->nodes()) {
+                if (other.typeId != QStringLiteral("matte"))
+                    continue;
+                const QJsonObject entry = other.outputs
+                    .value(QStringLiteral("alpha")).toObject();
+                const QString dir =
+                    entry.value(QStringLiteral("dir")).toString();
+                const QString pattern =
+                    entry.value(QStringLiteral("pattern")).toString();
+                if (!pattern.isEmpty()) {
+                    mergeBase = dir.isEmpty()
+                        || pattern.contains(QLatin1Char('/'))
+                        ? pattern : QDir(dir).filePath(pattern);
+                    mergeBaseName = other.name + QStringLiteral("的软 Alpha");
+                    break;
+                }
+            }
+        }
         m_refineContext = QJsonObject{
-            {QStringLiteral("alpha_pattern"),
-             mask.connected ? mask.pattern : image.pattern},
+            {QStringLiteral("alpha_pattern"), mergeBase},
+            {QStringLiteral("merge_base_name"), mergeBaseName},
+            {QStringLiteral("refine_mode"), refineMode},
             {QStringLiteral("fg_pattern"), image.pattern},
             {QStringLiteral("refined_dir"), refinedDir},
             {QStringLiteral("out_dir"), outDir},
             {QStringLiteral("apply"),
-             !preview && mask.connected
-                 && p.value(QStringLiteral("apply_to_sequence")).toBool(true)
-                 && mask.count() > 1},
+             !preview && refineMode == QStringLiteral("keyframe")
+                 && mask.connected && mask.count() > 1},
             {"input_origin", mask.connected ? mask.origin : image.origin},
             {"input_count", mask.connected ? mask.count() : image.count()},
             {"start_frame", p.value("start_frame").toInt(0)},
@@ -745,11 +822,13 @@ bool NodeRunner::buildParams(const NodeInstance &node,
             {QStringLiteral("image_file"), image.files.value(imageFrame)},
             {QStringLiteral("sources"), sources},
         };
-        if (!m_refineContext.value("apply").toBool())
+        if (!m_refineContext.value("apply").toBool()
+            && refineMode != QStringLiteral("sequence"))
             m_outputOrigin = globalFrame;
         p.remove(QStringLiteral("frame"));
         p.remove(QStringLiteral("apply_to_sequence"));
     } else if (node.typeId == QStringLiteral("autoMatte")
+               || node.typeId == QStringLiteral("refFrame")
                || node.typeId == QStringLiteral("inpaint")) {
         if (input("effect_mask").connected)
             return unsupported(QStringLiteral("效果蒙版口"));
@@ -865,8 +944,29 @@ bool NodeRunner::buildParams(const NodeInstance &node,
     } else if (node.typeId == QStringLiteral("cleanplate")) {
         const Upstream image = input("image");
         p[QStringLiteral("image_pattern")] = image.pattern;
+        // 单帧预览窗口只有当前帧，Hold 定格帧在窗口外：把上游
+        // 原片源给桥按源取定格帧（M3，GUI 实测补）。
+        if (preview
+            && p.value(QStringLiteral("time_mode")).toString()
+                   == QStringLiteral("hold_frame")
+            && !image.source().isEmpty())
+            p[QStringLiteral("hold_source")] = image.source();
         if (input("garbage_mask").connected)
             p[QStringLiteral("garbage_pattern")] = input("garbage_mask").pattern;
+        if (input("effect_mask").connected)
+            p[QStringLiteral("effect_mask_pattern")] =
+                input("effect_mask").pattern;
+    } else if (node.typeId == QStringLiteral("deltaKeyer")) {
+        p[QStringLiteral("image_pattern")] = input("image").pattern;
+        if (input("clean_plate").connected)
+            p[QStringLiteral("clean_plate_pattern")] =
+                input("clean_plate").pattern;
+        if (input("garbage_mask").connected)
+            p[QStringLiteral("garbage_pattern")] =
+                input("garbage_mask").pattern;
+        if (input("solid_mask").connected)
+            p[QStringLiteral("solid_pattern")] =
+                input("solid_mask").pattern;
         if (input("effect_mask").connected)
             p[QStringLiteral("effect_mask_pattern")] =
                 input("effect_mask").pattern;
@@ -1012,9 +1112,55 @@ bool NodeRunner::buildPreviewRequest(
     return ok;
 }
 
+qint64 NodeRunner::runElapsedMs() const
+{
+    if (!m_runTimer.isValid())
+        return 0;
+    qint64 elapsed = m_runTimer.elapsed() - m_pausedAccumMs;
+    if (m_pauseStartMs >= 0)
+        elapsed -= m_runTimer.elapsed() - m_pauseStartMs;
+    return qMax<qint64>(0, elapsed);
+}
+
+QString NodeRunner::timingSuffix(double percent) const
+{
+    const qint64 elapsed = runElapsedMs();
+    if (percent >= 100.0)
+        return QStringLiteral(" · 已用 %1 · 收尾中")
+            .arg(formatDuration(elapsed));
+    if (percent > 0.5 && percent < 100.0) {
+        const qint64 eta = qint64(elapsed * (100.0 - percent) / percent);
+        return QStringLiteral(" · 已用 %1 · 预计剩余 %2")
+            .arg(formatDuration(elapsed), formatDuration(eta));
+    }
+    return QStringLiteral(" · 已用 %1").arg(formatDuration(elapsed));
+}
+
+QString NodeRunner::totalTimingSuffix() const
+{
+    return QStringLiteral(" · 总耗时 %1")
+        .arg(formatDuration(runElapsedMs()));
+}
+
 void NodeRunner::setRunning(const QString &nodeId)
 {
     const bool was = isRunning();
+    if (!was && !nodeId.isEmpty()) {
+        m_runTimer.start();
+        m_pausedAccumMs = 0;
+        m_pauseStartMs = -1;
+        m_progressInterp.reset();
+        m_progressKind = ProgressKind::Initial;
+        m_progressPrefix.clear();
+        m_progressStage.clear();
+        m_progressWaiting.clear();
+        m_progressFrame = 0;
+        m_progressTotal = 0;
+        m_progressHasPercent = false;
+        m_progressHeartbeat->start(1000);
+    }
+    if (nodeId.isEmpty())
+        m_progressHeartbeat->stop();
     m_runningNodeId = nodeId;
     // 任务结束（跑完/失败/取消）必须清暂停标志：连点暂停时
     // 任务可能在暂停确认回来前就跑完，标志残留会让界面以为
@@ -1023,6 +1169,67 @@ void NodeRunner::setRunning(const QString &nodeId)
         m_paused = false;
     if (was != isRunning())
         emit runningChanged(isRunning());
+}
+
+// 按最近一条进度上下文拼状态栏文案。displayPercent 是显示值
+// （真实事件时=真实值，心跳时=插值值）；整数百分比向下取整，
+// 插值逼近里程碑不提前显示到下一格。已用/预计剩余在
+// timingSuffix 里按当前时刻现算，心跳每秒重发即每秒更新。
+void NodeRunner::emitProgressStatus(double displayPercent)
+{
+    const NodeInstance *node = m_model ? m_model->node(m_runningNodeId)
+                                       : nullptr;
+    if (!node)
+        return;
+    const int shown = progress_display::displayPercentInt(displayPercent);
+    QString text;
+    switch (m_progressKind) {
+    case ProgressKind::Initial:
+        text = m_progressPrefix.isEmpty()
+            ? QStringLiteral("正在跑「%1」…").arg(node->name)
+            : m_progressPrefix;
+        break;
+    case ProgressKind::Waiting:
+        text = tr("正在等待补帧，%1。可在节点上取消。")
+                   .arg(m_progressWaiting);
+        break;
+    case ProgressKind::Tracking:
+        text = QStringLiteral(
+                   "%1跟踪 · 原片第 %2 帧 · 已完成 %3 / %4（%5%）")
+                   .arg(m_progressReverse ? QStringLiteral("向后")
+                                          : QStringLiteral("向前"))
+                   .arg(m_progressSourceFrame + m_outputOrigin)
+                   .arg(m_progressFrame)
+                   .arg(m_progressTotal)
+                   .arg(shown);
+        break;
+    case ProgressKind::Generic:
+        text = m_progressStage.isEmpty()
+            ? QStringLiteral("正在跑「%1」…第 %2 / %3 帧（%4%）")
+                  .arg(node->name)
+                  .arg(m_progressFrame)
+                  .arg(m_progressTotal)
+                  .arg(shown)
+            : QStringLiteral("正在跑「%1」…%2（%3%）")
+                  .arg(node->name, m_progressStage)
+                  .arg(shown);
+        break;
+    }
+    emit statusMessage(
+        text + timingSuffix(m_progressHasPercent ? displayPercent : -1),
+        false);
+}
+
+void NodeRunner::onProgressHeartbeat()
+{
+    if (!isRunning() || m_paused)
+        return; // 暂停时已用冻结，不覆盖暂停文案
+    const double display = m_progressHasPercent
+        ? m_progressInterp.displayAt(runElapsedMs())
+        : -1;
+    if (display >= 0)
+        m_model->setNodeProgress(m_runningNodeId, display);
+    emitProgressStatus(display);
 }
 
 void NodeRunner::runTracking(const QString &id, int frame, const QString &direction, bool step)
@@ -1114,10 +1321,9 @@ void NodeRunner::exportNodeOutputs(const QString &nodeId)
     m_paused = false;
     m_cancelRequested = false;
     setRunning(nodeId);
-    emit statusMessage(
-        QStringLiteral("正在导出「%1」的当前结果到 %2 …")
-            .arg(node->name, outDir),
-        false);
+    m_progressPrefix = QStringLiteral("正在导出「%1」的当前结果到 %2 …")
+                           .arg(node->name, outDir);
+    emit statusMessage(m_progressPrefix, false);
     sendStage(QStringLiteral("export"), params, 3600000);
 }
 
@@ -1186,8 +1392,8 @@ void NodeRunner::runNode(const QString &nodeId)
     setRunning(nodeId);
     m_model->setNodeState(nodeId, NodeState::Running);
     m_model->setNodeProgress(nodeId, 0);
-    emit statusMessage(
-        QStringLiteral("正在跑「%1」…").arg(node->name), false);
+    m_progressPrefix = QStringLiteral("正在跑「%1」…").arg(node->name);
+    emit statusMessage(m_progressPrefix, false);
     const bool waiting = node->typeId == "loader" && params.value("missing_frames").toString() == "wait";
     sendStage(method, params, waiting ? 0 : 3600000);
 }
@@ -1256,36 +1462,38 @@ void NodeRunner::onBridgeEvent(const QString &name,
         return;
     const double percent =
         data.value(QStringLiteral("percent")).toDouble(-1);
-    if (percent >= 0)
-        m_model->setNodeProgress(m_runningNodeId, percent);
     const int frame = data.value(QStringLiteral("frame")).toInt(0);
     const int total = data.value(QStringLiteral("total")).toInt(0);
+    // 真实事件锚定插值器并对齐显示；心跳在事件之间平滑推进。
+    if (percent >= 0) {
+        m_progressHasPercent = true;
+        m_progressInterp.observe(percent, runElapsedMs(), frame, total);
+        m_model->setNodeProgress(m_runningNodeId,
+                                 qBound(0.0, percent, 100.0));
+    }
+    m_progressFrame = frame;
+    m_progressTotal = total;
     if (data.contains("waiting")) {
-        emit statusMessage(tr("正在等待补帧，%1。可在节点上取消。").arg(data.value("waiting").toString()), false);
+        m_progressKind = ProgressKind::Waiting;
+        m_progressWaiting = data.value("waiting").toString();
+        emitProgressStatus(percent);
         return;
     }
     if (data.contains("source_frame")) {
         const int source = data.value("source_frame").toInt();
         emit trackedFrame(source, data.value("mask").toString());
-        emit statusMessage(QStringLiteral("%1跟踪 · 原片第 %2 帧 · 已完成 %3 / %4（%5%）")
-            .arg(data.value("reverse").toBool() ? QStringLiteral("向后") : QStringLiteral("向前"))
-            .arg(source + m_outputOrigin).arg(frame).arg(total).arg(qRound(percent)), false);
+        m_progressKind = ProgressKind::Tracking;
+        m_progressSourceFrame = source;
+        m_progressReverse = data.value("reverse").toBool();
+        emitProgressStatus(percent);
         return;
     }
     const NodeInstance *node = m_model->node(m_runningNodeId);
-    const QString stage = data.value(QStringLiteral("stage")).toString();
-    if (node && total > 1)
-        emit statusMessage(
-            stage.isEmpty()
-                ? QStringLiteral("正在跑「%1」…第 %2 / %3 帧（%4%）")
-                      .arg(node->name)
-                      .arg(frame)
-                      .arg(total)
-                      .arg(qRound(qBound(0.0, percent, 100.0)))
-                : QStringLiteral("正在跑「%1」…%2（%3%）")
-                      .arg(node->name, stage)
-                      .arg(qRound(qBound(0.0, percent, 100.0))),
-            false);
+    if (node && (total > 1 || percent >= 0)) {
+        m_progressKind = ProgressKind::Generic;
+        m_progressStage = data.value(QStringLiteral("stage")).toString();
+        emitProgressStatus(percent);
+    }
 }
 
 void NodeRunner::onPauseFinished(bool ok, const QJsonObject &payload)
@@ -1298,9 +1506,15 @@ void NodeRunner::onPauseFinished(bool ok, const QJsonObject &payload)
         payload.value(QStringLiteral("message")).toString());
     if (ok && state == QStringLiteral("paused")) {
         m_paused = true;
+        if (m_pauseStartMs < 0 && m_runTimer.isValid())
+            m_pauseStartMs = m_runTimer.elapsed();
         m_model->setNodeState(m_runningNodeId, NodeState::Paused);
     } else if (ok && state == QStringLiteral("running")) {
         m_paused = false;
+        if (m_pauseStartMs >= 0 && m_runTimer.isValid()) {
+            m_pausedAccumMs += m_runTimer.elapsed() - m_pauseStartMs;
+            m_pauseStartMs = -1;
+        }
         m_model->setNodeState(m_runningNodeId, NodeState::Running);
     }
     if (!message.isEmpty())
@@ -1413,8 +1627,12 @@ void NodeRunner::onRequestFinished(int id, bool ok,
         if (!m_refineContext.value(QStringLiteral("sources")).toObject().isEmpty())
             params[QStringLiteral("sources")] = m_refineContext.value(QStringLiteral("sources"));
         emit statusMessage(
-            QStringLiteral("「%1」关键帧修完，正在合并到全序列…")
-                .arg(node->name),
+            QStringLiteral("「%1」只修关键帧模式：关键帧修完，正在合并"
+                           "1 帧到%2…")
+                .arg(node->name,
+                     m_refineContext.value(QStringLiteral("merge_base_name"))
+                         .toString(QStringLiteral("上游 Alpha")))
+                + timingSuffix(99),
             false);
         sendStage(QStringLiteral("applyRefined"), params, 600000);
         return;
@@ -1436,7 +1654,15 @@ void NodeRunner::finishRun(bool ok, const QJsonObject &payload)
         built[QStringLiteral("out_dir")] = nodeOutDir(nodeId);
         QStringList alphaFiles;
         QStringList fgFiles;
-        if (m_stage == 2) {
+        const QJsonArray payloadAlpha =
+            payload.value(QStringLiteral("alpha")).toArray();
+        if (payloadAlpha.size() > 1) {
+            for (const QJsonValue &v : payloadAlpha)
+                alphaFiles.append(v.toString());
+            for (const QJsonValue &v :
+                 payload.value(QStringLiteral("fg")).toArray())
+                fgFiles.append(v.toString());
+        } else if (m_stage == 2) {
             alphaFiles = expandPattern(
                 payload.value(QStringLiteral("alpha_pattern")).toString());
             const QString fgPattern =
@@ -1534,14 +1760,24 @@ void NodeRunner::finishRun(bool ok, const QJsonObject &payload)
     m_model->setNodeState(nodeId, NodeState::Done);
     QString warning = PageShared::displayText(
         payload.value(QStringLiteral("warning")).toString());
+    if (warning.isEmpty()) {
+        // 桥回 warnings 数组（坏板/视图/重叠等警告）：拼起来
+        // 上状态栏，别静默吞掉（第二轮 S8）。
+        QStringList warnings;
+        for (const QJsonValue &item :
+             payload.value(QStringLiteral("warnings")).toArray())
+            warnings.append(PageShared::displayText(item.toString()));
+        warning = warnings.join(QStringLiteral(" "));
+    }
     if (warning.isEmpty()) // 稀疏导入等桥 message 也要上状态栏
         warning = PageShared::displayText(
             payload.value(QStringLiteral("message")).toString());
     const bool rotoFrozen = node && node->typeId == "rotoBrush"
         && payload.value(QStringLiteral("frozen")).toBool();
+    const QString totalTiming = totalTimingSuffix();
     setRunning(QString());
     emit statusMessage(
-        rotoFrozen
+        (rotoFrozen
             ? QStringLiteral("「%1」已冻结整段（%2 帧）：Alpha 缓存到磁盘，"
                              "播放/导出直接读缓存；改笔触或解冻后缓存失效。")
                   .arg(node ? node->name : nodeId)
@@ -1554,7 +1790,8 @@ void NodeRunner::finishRun(bool ok, const QJsonObject &payload)
                   .arg(outputs.value(QStringLiteral("frame_count"))
                            .toInt())
             : QStringLiteral("「%1」跑完了。注意：%2")
-                  .arg(node ? node->name : nodeId, warning),
+                  .arg(node ? node->name : nodeId, warning))
+            + totalTiming,
         false);
     emit nodeRunFinished(nodeId, true);
 }

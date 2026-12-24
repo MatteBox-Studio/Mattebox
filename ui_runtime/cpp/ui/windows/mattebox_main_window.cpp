@@ -154,10 +154,13 @@ void MatteBoxMainWindow::buildMenus()
         "saveProject", withShortcut(tr("保存工程"), "save"),
         tr("保存节点图/参数/结果状态。Ctrl+S"));
     auto *saveAsAction = menuAction("saveProjectAs", tr("另存为…"));
+    auto *cleanAction = menuAction(
+        "cleanIntermediate", tr("清理中间结果…"),
+        tr("列各节点中间结果大小，勾选后进回收站；工程与最终导出保留。"));
     auto *quitApp = menuAction("quitApp", tr("退出"));
     menus->addMenu("file", tr("文件"),
                    {newProjectAction, openProjectAction,
-                    saveProjectAction, saveAsAction, quitApp});
+                    saveProjectAction, saveAsAction, cleanAction, quitApp});
     connect(newProjectAction, &QAction::triggered, this,
             &MatteBoxMainWindow::newProject);
     connect(openProjectAction, &QAction::triggered, this,
@@ -166,6 +169,8 @@ void MatteBoxMainWindow::buildMenus()
             [this] { saveProject(false); });
     connect(saveAsAction, &QAction::triggered, this,
             [this] { saveProject(true); });
+    connect(cleanAction, &QAction::triggered, this,
+            [this] { m_workspace->cleanIntermediateResults(); });
     connect(quitApp, &QAction::triggered, this, &QWidget::close);
 
     // 编辑：节点图撤销/重做 + 快捷键设置。

@@ -86,7 +86,84 @@ def _morph(mask, kernel, erode):
     return out
 
 
-def make_trimap(mask, threshold=0.5, core_erode=10, outer_dilate=10):
+def mask_mode(mask):
+    """输入蒙版是硬边还是软边：灰度像素占比 + 灰阶数判定。
+
+    硬边 mask 只有 0/255（至多抗锯齿一两档灰）；软 alpha 有
+    成片中间灰。返回 (mode, grey_ratio)，mode 为 hard/soft。"""
+    arr = np.asarray(mask)
+    if arr.dtype != np.uint8:
+        a = np.clip(arr.astype(np.float64), 0.0, 1.0) * 255.0
+    else:
+        a = arr.astype(np.float64)
+    grey = (a > 5) & (a < 250)
+    ratio = float(grey.mean()) if a.size else 0.0
+    levels = len(np.unique(a[grey].astype(np.int32))) if grey.any() else 0
+    return ("soft" if ratio > 0.0005 and levels > 8 else "hard", ratio)
+
+
+def screen_pockets(binary, rgb, max_half_width=10):
+    """被蒙版填实的幕布色窄缝（胳膊夹缝那条绿）。
+
+    判据：原图绿幕色连通域同时伸到蒙版外（真背景）和蒙版内
+    （被填实的一截），且蒙版内那截是窄条（半宽 <= max_half_width）。
+    绿衣服整块在蒙版内、不与外绿幕连通，不误伤。
+    返回 bool 数组。没有 cv2 时回全 False（不假装检出）。"""
+    try:
+        import cv2
+    except ImportError:
+        cv2 = None
+    out = np.zeros(binary.shape, dtype=bool)
+    if rgb is None:
+        return out
+    img = np.asarray(rgb).astype(np.int32)
+    if img.ndim != 3 or img.shape[:2] != binary.shape:
+        return out
+    green = ((img[:, :, 1] > img[:, :, 0] + 20)
+             & (img[:, :, 1] > img[:, :, 2] + 20)).astype(np.uint8)
+    if cv2 is not None:
+        count, labels = cv2.connectedComponents(green, connectivity=8)
+    else:
+        try:
+            from scipy import ndimage
+        except ImportError:
+            return out
+        labels, count = ndimage.label(
+            green, structure=np.ones((3, 3), dtype=int))
+        count += 1
+    inside_mask = binary > 0
+    for label in range(1, count):
+        comp = labels == label
+        inside = comp & inside_mask
+        if not inside.any():
+            continue
+        if int((comp & ~inside_mask).sum()) == 0:
+            continue  # 整块在蒙版内：绿衣服之类，不动
+        # 窄条判据：蒙版内那截的最大内接半径小，长条也算窄缝；
+        # 大片绿幕被误选进来时半径大，不在这里处理（那是粗选错了）。
+        if cv2 is not None:
+            dist = cv2.distanceTransform(
+                inside.astype(np.uint8), cv2.DIST_L2, 5)
+            half_width = float(dist.max())
+        else:
+            from scipy import ndimage
+            half_width = float(
+                ndimage.distance_transform_edt(inside).max())
+        if half_width > max_half_width:
+            continue
+        out |= inside
+    return out
+
+
+def make_trimap(mask, threshold=0.5, core_erode=10, outer_dilate=10,
+                soft_fg=0.95, soft_bg=0.05, rgb=None):
+    trimap, _info = make_trimap_info(
+        mask, threshold, core_erode, outer_dilate, soft_fg, soft_bg, rgb)
+    return trimap
+
+
+def make_trimap_info(mask, threshold=0.5, core_erode=10, outer_dilate=10,
+                     soft_fg=0.95, soft_bg=0.05, rgb=None):
     """mask：0-1 浮点或 0-255 uint8 的粗 mask。返回 uint8 trimap。
     参数先验：NaN 阈值以前炸英文 ValueError、负数腐蚀被静默当
     不做、10^6 的核在 Pillow 兜底里循环十几万次把界面卡死、
@@ -108,20 +185,40 @@ def make_trimap(mask, threshold=0.5, core_erode=10, outer_dilate=10):
                 or int(_v) != _v or not 0 <= int(_v) <= 512):
             raise ValueError("%s 只能是 0 到 512 之间的整数，收到的是：%r"
                              % (_name, _v))
-    if mask.dtype != np.uint8:
-        binary = (mask >= threshold).astype(np.uint8) * 255
+    for _name, _v in (("soft_fg", soft_fg), ("soft_bg", soft_bg)):
+        if isinstance(_v, bool) or not isinstance(_v, (int, float)) \
+                or _v != _v or not 0.0 <= float(_v) <= 1.0:
+            raise ValueError("%s 只能在 0 到 1 之间，收到的是：%r"
+                             % (_name, _v))
+    if float(soft_bg) >= float(soft_fg):
+        raise ValueError("软边背景阈值 soft_bg 必须小于前景阈值 soft_fg。")
+    alpha = (mask.astype(np.float64) / 255.0 if mask.dtype == np.uint8
+             else np.clip(mask.astype(np.float64), 0.0, 1.0))
+    mode, grey_ratio = mask_mode(mask)
+    if mode == "soft":
+        # 软边：灰度本身就是虚边信息，按阈值分三区，不再二值化
+        # 猜未知带。确定前景再轻腐蚀 2px 断窄桥（夹缝填实处
+        # alpha 往往偏低，落进未知带交给模型按颜色判）。
+        binary = (alpha >= threshold).astype(np.uint8) * 255
+        core = (alpha >= float(soft_fg)).astype(np.uint8) * 255
+        core = _morph(core, min(int(core_erode), 2), erode=True)
+        dilated = (alpha > float(soft_bg)).astype(np.uint8) * 255
     else:
-        # uint8 和 float 同口径：mask/255 >= threshold。
-        # 以前 int(threshold*255) 截断，0.5 时 127 也算前景，
-        # 比 float 路径差一档。
-        binary = (mask.astype(np.float64) / 255.0
-                  >= threshold).astype(np.uint8) * 255
-    core = _morph(binary, int(core_erode), erode=True)
-    dilated = _morph(binary, int(outer_dilate), erode=False)
+        # 硬边原路：二值化 + 腐蚀/膨胀出未知带，旧工程不回归。
+        binary = (alpha >= threshold).astype(np.uint8) * 255
+        core = _morph(binary, int(core_erode), erode=True)
+        dilated = _morph(binary, int(outer_dilate), erode=False)
     trimap = np.full(binary.shape, 128, dtype=np.uint8)
     trimap[core > 0] = 255
     trimap[dilated == 0] = 0
-    return trimap
+    pockets = screen_pockets(binary, rgb)
+    pocket_px = int(pockets.sum())
+    if pocket_px:
+        # 幕布色口袋强制确定背景，绿楔子不进确定前景。
+        trimap[pockets] = 0
+    info = {"mode": mode, "grey_ratio": grey_ratio,
+            "pocket_px": pocket_px}
+    return trimap, info
 
 
 def apply_overlay(trimap, overlay):

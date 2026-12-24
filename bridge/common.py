@@ -55,8 +55,17 @@ DEFAULTS = {
     },
     "corridorkey": {
         "model": "corridorkey_green", "despill_strength": 0.5,
-        "auto_despeckle": True, "despeckle_size": 400,
+        "auto_despeckle": False, "despeckle_size": 400,  # 2026-12-23 新节点默认关（细结构会被误吃）；旧工程已存值不改
         "image_size": 2048, "input_is_linear": False,
+        # 2026-12-23 参数补全：默认值=补全前实际行为，旧工程
+        # 缺这些键时语义不变。
+        "time_awareness": "auto", "low_gpu_memory": "auto",
+        "internal_resolution": "1", "use_alpha_hint": True,
+        "hint_frames": "all", "hint_reference_frame": 0,
+        "hint_quality": 0.95, "internal_hint_strength": 0.95,
+        "carry_hint": True, "despill_color": "auto",
+        "output_mode": "straight", "linearize_output": False,
+        "original_passthrough": False,
     },
     "vitmatte": {
         "model": "vitmatte_base_hf", "threshold": 0.5,
@@ -312,7 +321,7 @@ def _emit(obj):
 _RUNNABLE_FILES = {
     # ViTMatte 小/大版 .pth、MEMatte ViT-S 的 mam2_matter.pth 都能跑。
     "vitmatte": {"vitmatte_s_dis.pth", "vitmatte_b_dis.pth", "mam2_matter.pth",
-                 "sdmatte.pth", "sdmatte_plus.pth"},
+                 },
     "corridorkey": {"corridorkey_v1.0.safetensors",
                     "corridorkeyblue_1.0.safetensors",
                     "corridorkey_v2.safetensors"},
@@ -575,6 +584,8 @@ KNOWN_NODE_PARAM_KEYS = {
     "histogram_mode", "hold_first", "hold_last", "image",
     "image_pattern", "image_size", "in_frame", "input_dir",
     "input_files", "input_is_linear", "input_name", "input_origin",
+    "input_color_space",
+    "input_color_space",
     "input_origins", "input_pattern", "invert_alpha", "invert_effect_mask",
     "labels", "level_black", "level_gamma", "level_out_high",
     "level_out_low", "level_white", "look", "loop", "make_alpha_solid",
@@ -582,6 +593,7 @@ KNOWN_NODE_PARAM_KEYS = {
     "missing_frames", "model", "model_id", "node_id",
     "non_overlap_masks", "obj_id", "offset_x", "offset_y",
     "operator", "out", "out_dir", "out_frame", "outer_dilate",
+    "outer_dilate_manual",
     "output_curve", "output_space", "path", "pixel_aspect",
     "points", "post_multiply", "pre_divide", "prefix",
     "preview_mp4", "proxy", "range_highlight_start",
@@ -621,6 +633,34 @@ KNOWN_NODE_PARAM_KEYS |= {
     "preview_present_frames",
     "loss_smoothness", "loss_log_scale", "loss_show_original",
     "keep_checkpoints"}
+KNOWN_NODE_PARAM_KEYS |= {
+    # 清洁板（Clean Plate）与 DK（Delta Keyer）参数（2026-12-20）。
+    "bg_r", "bg_g", "bg_b", "lock_picking", "threshold_low",
+    "threshold_high", "range_width", "grow_edges", "crop_left",
+    "crop_bottom", "crop_right", "crop_top", "hold_frame",
+    "view_mode", "clean_plate_pattern", "solid_pattern",
+    "solid_invert", "balance", "pre_blur", "pre_matte_enable",
+    "pre_threshold_low", "pre_threshold_high", "pre_soft_range",
+    "pre_erode", "matte_threshold_low", "matte_threshold_high",
+    "clean_background", "clean_foreground", "restore_fringe",
+    "erode_dilate", "matte_blur", "spill_amount", "spill_balance",
+    "replace_mode",
+    # 第二轮（2026-12-20）：Ranges 累积、Pre-Matte Blur、
+    # Replace Color、Solid 优先级/补色。
+    "range_sampled", "range_min_r", "range_min_g", "range_min_b",
+    "range_max_r", "range_max_g", "range_max_b", "pre_matte_blur",
+    "replace_r", "replace_g", "replace_b", "solid_priority",
+    "solid_replace_enable", "solid_replace_r", "solid_replace_g",
+    "solid_replace_b", "hold_source"}
+
+
+KNOWN_NODE_PARAM_KEYS |= {
+    # CorridorKey 参数补全（2026-12-23）。
+    "time_awareness", "low_gpu_memory", "internal_resolution",
+    "use_alpha_hint", "hint_frames", "hint_reference_frame",
+    "hint_quality", "internal_hint_strength", "carry_hint",
+    "despill_color", "output_mode", "linearize_output",
+    "original_passthrough"}
 
 
 def unknown_node_params_warning(merged):

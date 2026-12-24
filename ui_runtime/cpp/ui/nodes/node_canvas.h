@@ -103,6 +103,10 @@ public:
     void cancelPlacement();
     bool isPlacing() const { return !m_placementType.isEmpty(); }
     void deleteSelection();
+    bool hasSelectedConnection() const
+    {
+        return !m_selectedConnectionId.isEmpty();
+    }
     void copySelection();
     void cutSelection();
     void pasteAtMouse();

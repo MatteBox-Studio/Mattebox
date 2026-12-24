@@ -40,10 +40,19 @@ public:
     // 原地重建当前节点参数（保留滚动位置）：外部改了参数
     // （时间线同步导出入/出点、任务结束）时刷新显示。
     void refresh();
+    // 工作区喂当前节点结果目录+占用（面板显示大小）。
+    void setResultInfo(const QString &nodeId, const QString &dir,
+                       qint64 bytes);
     void setPromptFrame(int frame);
     void setRotoSelectedStroke(const QString &strokeId);
     // 样本学习只读信息（桥 copycatInfo：GPU/模型元数据/runs）。
     void setCopycatInfo(const QJsonObject &info);
+    // CorridorKey 自动档具体值（桥 corridorKeyAuto 解析结果）：
+    // 时间感知/低显存选自动时下拉项显示「自动（当前 8 帧）」
+    // 「自动（当前开启）」，手动档不显示。工作区在选中/改参/
+    // 素材变化时查询喂进来。
+    void setCorridorKeyAuto(const QString &nodeId,
+                            const QJsonObject &info);
     // 拖训练节点到推理模型路径框的落点判定（2026-12-19）：
     // 当前面板正显示样本推理节点、且全局坐标落在它的模型
     // 文件路径框内时返回该推理节点 id，否则空。画布松手时
@@ -70,6 +79,8 @@ signals:
     void rotoStrokeUndoRequested(const QString &nodeId);
     // 每节点独立导出：导出该节点当前结果，不依赖下游导出节点。
     void exportNodeRequested(const QString &nodeId);
+    // 「打开结果路径」：工作区用资源管理器打开该节点结果目录。
+    void openNodeResultRequested(const QString &nodeId);
     // 样本学习动作（工作区有时间线/图/执行器，面板只发信号）。
     void copycatMarkSampleRequested(const QString &nodeId);
     void copycatJumpSampleRequested(const QString &nodeId, int frame);
@@ -116,6 +127,10 @@ private:
     QString m_lastBuiltNodeId; // 上次重建的节点（滚动保留判断）
     QString m_rotoSelectedStroke; // Roto 笔触卡片里选中的那一笔
     QJsonObject m_copycatInfo; // copycatInfo 查询结果（GPU/模型/runs）
+    QString m_ckAutoNodeId;    // 自动档解析对应的节点
+    QJsonObject m_ckAutoInfo;  // corridorKeyAuto 查询结果
+    QString m_resultDir;
+    qint64 m_resultBytes = -1;
 };
 
 } // namespace mattebox::nodes

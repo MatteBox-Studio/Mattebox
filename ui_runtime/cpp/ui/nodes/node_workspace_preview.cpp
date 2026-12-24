@@ -1458,6 +1458,19 @@ void NodeWorkspace::onNodePreviewFinished(int id, bool ok,
         failNodePreviewChain(storeProblem);
         return;
     }
+    // 桥 warnings（坏板/非 Final 视图等）上状态栏（S8）：
+    // 单帧预览是调参主路径，警告不能只在全段跑时才出现。
+    {
+        QStringList warnings;
+        for (const QJsonValue &item :
+             payload.value(QStringLiteral("warnings")).toArray())
+            warnings.append(item.toString());
+        if (!warnings.isEmpty() && node)
+            showStatus(QStringLiteral("「%1」%2")
+                           .arg(node->name,
+                                warnings.join(QStringLiteral(" "))),
+                       true);
+    }
     ++m_nodePreviewComputed;
     sendNextNodePreviewStep();
 }

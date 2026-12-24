@@ -14,7 +14,7 @@ from models_catalog import MODELS, by_id, by_module, recommended_id
 
 class TestCatalog(unittest.TestCase):
     def test_count(self):
-        self.assertEqual(len(MODELS), 41)
+        self.assertEqual(len(MODELS), 40)  # 2026-12-22 +PixelMatte HiDream-8B FP8
 
     def test_fields(self):
         for m in MODELS:
@@ -24,7 +24,7 @@ class TestCatalog(unittest.TestCase):
             # mematte_vitb 只有 Google Drive；videomama 是文件夹下载；
             # 目录型权重（dir=True）是整目录拷贝，应用内没有单文件直链。
             # birefnet 单文件版已找到官方 GitHub release 直链，不再手动。
-            if m["id"] not in ("mematte_vitb", "videomama", "corridorkey_v2", "matanyone_e", "sam2matting_tiny", "sam2matting_base_plus", "sam2matting_sam3", "mam2_approx", "auto_rvm", "bmv2_mobilenetv2", "bmv2_resnet50", "sdmatte", "sdmatte_plus", "lama", "inspyrenet") and not m.get("dir"):  # 2026-12-18 新接模型权重为本地整包，无单文件直链
+            if m["id"] not in ("mematte_vitb", "videomama", "corridorkey_v2", "matanyone_e", "sam2matting_tiny", "sam2matting_base_plus", "sam2matting_sam3", "mam2_approx", "auto_rvm", "bmv2_mobilenetv2", "bmv2_resnet50", "lama", "inspyrenet") and not m.get("dir"):  # 2026-12-18 新接模型权重为本地整包，无单文件直链
                 self.assertTrue(m.get("url"), f"{m['id']} 缺下载地址")
                 self.assertTrue(m["url"].startswith("http"),
                                 f"{m['id']} 的下载地址不是 http(s)：{m['url']}")
@@ -58,7 +58,7 @@ class TestCatalog(unittest.TestCase):
     def test_by_module(self):
         self.assertEqual(len(by_module("sam2")), 7)
         self.assertEqual(len(by_module("matanyone2")), 8)
-        self.assertEqual(len(by_module("vitmatte")), 12)
+        self.assertEqual(len(by_module("vitmatte")), 11)  # 2026-12-22 +HiDream
         self.assertEqual(len(by_module("rvm")), 2)
         self.assertEqual(len(by_module("corridorkey")), 3)
 

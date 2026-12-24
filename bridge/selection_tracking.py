@@ -139,9 +139,26 @@ def track(params, count, run):
             '打点帧（第 %d 帧）不在时间线入点/出点范围（第 %d–%d 帧）内：'
             '把播放头移到范围内再打点/跟踪，或调整入点、出点。'
             % (start, window_lo, window_hi))
+    prompts = params['prompts']
+    if not step:
+        # 整段/单向重跑的起点必须是打点帧：播放头停在无提示帧时
+        # SAM3.1 从该帧传播会报 No existing output。自动吸附到
+        # 窗口内最近的打点帧，SAM2.1/SAM3.1 行为一致；±1 步进
+        # 是靠旧结果种子逐帧走的，起点保持播放头不动。
+        prompt_frames = sorted({p['frame'] for p in prompts
+                                if window_lo <= p['frame'] <= window_hi})
+        if not prompt_frames:
+            raise BridgeError(
+                'PARAM_INVALID',
+                '入点/出点范围内没有打点帧（第 %d–%d 帧）：把播放头'
+                '移到打点帧，或调整入点、出点再跟踪。'
+                % (window_lo, window_hi))
+        if start not in prompt_frames:
+            start = min(prompt_frames, key=lambda f: (abs(f - start), f))
+            lo = start if direction == 'forward' else window_lo
+            hi = start if direction == 'backward' else window_hi
     lo = max(lo, window_lo)
     hi = min(hi, window_hi)
-    prompts = params['prompts']
     old = _previous(params)
     objects = sorted({p['obj_id'] for p in prompts})
     seed_masks = seeds(params, start)
@@ -157,12 +174,23 @@ def track(params, count, run):
     window_seeds = [p for p in seed_masks
                     if window_lo <= p['frame'] <= window_hi]
     payload = dict(params, out_dir=folder, track_bounds=[lo, hi],
+                   track_start=start, frame_idx=start,
                    prompts=window_prompts, seed_masks=window_seeds)
     payload.pop('previous_track', None)
     payload['base_track'] = base_track(params, seed_masks)
     if payload['base_track']:
         # 只有每一帧都有旧版时才可只传播新增部分。缺帧时仍需生成完整目标。
         payload['base_track']['detail_only'] = set(range(lo, hi + 1)) <= set(old['frames'])
+        if payload['base_track']['detail_only']:
+            # detail_only 只贴补点帧作条件帧：传播起点必须落在补点帧，
+            # 否则从原打点帧传播会报 No existing output（2026-12-20
+            # 27 帧打点跑通、0 帧补点再跑全帧实测）。区间不变。
+            added = sorted({s['frame'] for s in window_seeds
+                            if s.get('add_points')})
+            if added and start not in added:
+                start = min(added, key=lambda f: (abs(f - start), f))
+                payload['track_start'] = start
+                payload['frame_idx'] = start
     stopped = None
     try:
         result = run(payload, range(lo, hi + 1))
@@ -221,5 +249,17 @@ def track(params, count, run):
     if stopped:
         _set_partial(outputs=outputs)
         raise stopped
+    # 旧版本自动清理：新版完整发布后，删掉上一版 track 目录
+    # （只删本节点 out_dir 下的 track-*，冻结/引用中的不碰：
+    # additions 引用旧目录时保留）。
+    if complete and old.get('dir') and old['dir'] != folder:
+        old_dir = Path(old['dir'])
+        additions = outputs['tracking'].get('additions') or []
+        referenced = any(str(old_dir) in str(a.get('path', ''))
+                         for a in additions)
+        if (not referenced and old_dir.parent == root
+                and old_dir.name.startswith('track-')
+                and old_dir.is_dir()):
+            shutil.rmtree(old_dir, ignore_errors=True)
     result.update(outputs=outputs, masks=files, frames=len(available))
     return result

@@ -26,7 +26,7 @@ import time
 import urllib.error
 import urllib.request
 
-from process_tools import _pid_alive
+from process_tools import pid_file_holder, write_pid_file
 
 CHUNK = 1024 * 64  # 64 KiB 一块：慢速滴流时进度别长时间停在 0
 # 同一个 .part 的写锁（跨任务对象）：取消后立刻重下会建新任务，
@@ -95,6 +95,9 @@ def _check_dir_installed(model, dest):
     if layout is None:
         return False, "不认识的目录型模型家族：%s" % model.get("family")
     required, weight_names = layout
+    if model.get("weight_file"):
+        # single-file FP8 weights in a dir (HiDream): no config.json
+        required, weight_names = (), (model["weight_file"],)
     missing = [name for name in required
                if not os.path.isfile(os.path.join(dest, name))]
     if missing:
@@ -530,15 +533,9 @@ class DownloadTask:
         try:
             fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         except FileExistsError:
-            pid = 0
-            try:
-                with open(lock, "r") as lf:
-                    pid = int(lf.read().strip() or 0)
-            except (OSError, ValueError):
-                pass
-            # 存活探测走 process_tools：Windows 上 os.kill(pid,0)
-            # 是发 Ctrl+C 不是探测，会误杀另一个 MatteBox。
-            alive = _pid_alive(pid)
+            # 身份核对走 process_tools：pid 被复用算残留锁自动清。
+            pid = pid_file_holder(lock)
+            alive = bool(pid)
             if alive and pid == os.getpid():
                 # R20：取消一个下载、立刻点同一个模型重下，旧线程还没
                 # 退出（卡在读数据上，最长 60 秒超时），锁还在自己
@@ -566,11 +563,8 @@ class DownloadTask:
                 except OSError:
                     fd = None  # 锁又被抢了：没锁也继续下
                 if fd is not None:
-                    try:
-                        os.write(fd, str(os.getpid()).encode())
-                    except OSError:
-                        pass
                     os.close(fd)
+                    write_pid_file(lock, os.getpid(), "download")
                     have_lock = True
                 try:
                     self._run_inner_locked()
@@ -584,8 +578,8 @@ class DownloadTask:
             if alive:
                 self.status = "error"
                 self.error = (
-                    "另一个 MatteBox（进程 %d）正在下载这个模型，等它下完；"
-                    "如果那个进程已经没了，删掉 %s 再试。" % (pid, lock))
+                    "另一个 MatteBox（进程 %d）正在下载这个模型，"
+                    "等它下完再试。" % pid)
                 self._report()
                 return
             try:
@@ -599,11 +593,8 @@ class DownloadTask:
         except OSError:
             fd = None  # 锁建不出来：没锁也继续下
         if fd is not None:
-            try:
-                os.write(fd, str(os.getpid()).encode())
-            except OSError:
-                pass
             os.close(fd)
+            write_pid_file(lock, os.getpid(), "download")
             have_lock = True
         try:
             self._run_inner_locked()

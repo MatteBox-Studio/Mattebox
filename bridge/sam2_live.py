@@ -98,7 +98,8 @@ class _Session:
             pass
 
     # ---- 请求 -------------------------------------------------------
-    def request(self, payload, timeout, what):
+    def request(self, payload, timeout, what, on_event=None,
+                stop_check=None):
         with self._lock:
             if self._closed:
                 raise BridgeError("PREVIEW_FAILED", "预览会话已经关了，重试一次。")
@@ -126,8 +127,12 @@ class _Session:
                         "再点一次试试；一直不回就去模型管理换小一档模型。"
                         % (what, int(timeout)))
                 try:
-                    message = self._lines.get(timeout=remaining)
+                    message = self._lines.get(timeout=min(remaining, 0.5))
                 except queue.Empty:
+                    if stop_check is not None and stop_check():
+                        self._closed = True
+                        self._kill()
+                        raise BridgeError("TASK_STOPPED", "已停止。")
                     continue
                 if message is _EOF:
                     self._closed = True
@@ -137,6 +142,10 @@ class _Session:
                         % (what, self._stderr_tail()))
                 if message.get("id") != payload["id"]:
                     continue  # 上一轮超时的迟到回包，丢掉
+                if message.get("event"):
+                    if on_event is not None:
+                        on_event(message)
+                    continue
                 if not message.get("ok"):
                     raise BridgeError(
                         "PREVIEW_FAILED",
@@ -222,11 +231,13 @@ def preview(params):
                 _emit({'event': 'previewPhase', 'data': {'node_id': params['node_id'],
                        'frame': params['frame_idx'], 'phase': name}})
 
-        if _session is None or _session._closed or _session.key != _params_key(params):
+        resident = not (_session is None or _session._closed
+                        or _session.key != _params_key(params))
+        if not resident:
             phase('loading')
         session = _start(params)
-        phase('computing')
-        return session.request(
+        phase('resident' if resident else 'computing')
+        result = session.request(
             {"cmd": "preview",
              "seed_masks": params.get("seed_masks"),
              "base_track": params.get("base_track"),
@@ -242,6 +253,37 @@ def preview(params):
              "precision": params.get("precision") or "bfloat16",
              "mask_path": params["mask_path"]},
             _PREVIEW_TIMEOUT, "当前帧预览")
+        result["session_resident"] = resident
+        return result
+
+
+def session_proc():
+    """常驻会话进程（暂停/停止注册用）；没有回 None。"""
+    return _session.proc if _session is not None else None
+
+
+def track(params, on_event=None, stop_check=None, phase=None):
+    """整段跟踪走常驻会话：同模型不重加载权重（2026-12-20）。
+    phase(name) 报 loading/resident；on_event 收 progress/phase 事件。
+    停止时杀掉会话进程（下次预览重加载），回 TASK_STOPPED。"""
+    params = dict(params)
+    if params.get('video_source'):
+        params['frame_dir'] = ''  # 与预览同一会话键口径
+    with _lock:
+        resident = not (_session is None or _session._closed
+                        or _session.key != _params_key(params))
+        if phase is not None:
+            phase('resident' if resident else 'loading')
+        started = time.perf_counter()
+        session = _start(params)
+        load_s = round(time.perf_counter() - started, 2)
+        result = session.request(
+            {"cmd": "track", "payload": params},
+            3600.0, "粗选跟踪", on_event=on_event,
+            stop_check=stop_check)
+        result["session_resident"] = resident
+        result["load_seconds"] = 0.0 if resident else load_s
+        return result
 
 
 def roto(params):

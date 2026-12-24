@@ -16,7 +16,12 @@
 #include <QAbstractSpinBox>
 #include <QApplication>
 #include <QDesktopServices>
+#include "../controls/check_box.h"
 #include <QDir>
+#include <QDirIterator>
+#include <QFile>
+#include <QLabel>
+#include <QVBoxLayout>
 #include "../controls/app_dialog.h"
 #include <QFileInfo>
 #include <QJsonArray>
@@ -24,6 +29,8 @@
 #include <QLineEdit>
 #include <QShortcut>
 #include <QUrl>
+#include <algorithm>
+#include <cmath>
 
 namespace mattebox::nodes {
 namespace {
@@ -214,6 +221,24 @@ void NodeWorkspace::setupToolsForNode(const NodeInstance *node)
             tool("roto-clear", "trash", QStringLiteral("清除笔触"),
                  QStringLiteral("清空这个节点的全部笔触（可撤销 Ctrl+Z）。"),
                  QString(), true, false),
+            tool("hand", "hand", QStringLiteral("手形"),
+                 QStringLiteral("拖动平移画面（只在固定缩放时有效）。")),
+            tool("zoom", "zoom", QStringLiteral("放大镜"),
+                 QStringLiteral("左键放大一档，右键缩小一档。")),
+        };
+    } else if (type == QStringLiteral("cleanplate")
+               || type == QStringLiteral("deltaKeyer")) {
+        // Fusion 吸色：吸管点绿幕、或框选拖住一块干净绿幕，
+        // 颜色自动进背景色参数，当前帧立刻重算看效果。
+        tools = {
+            tool("eyedropper", "eyedropper", QStringLiteral("吸管吸色"),
+                 QStringLiteral("在查看器点一下绿幕（避开人、反光和"
+                                "边缘），幕布颜色自动填进背景色，"
+                                "当前帧立刻出效果。")),
+            tool("marquee", "marquee", QStringLiteral("框选吸色"),
+                 QStringLiteral("拖框住一块干净绿幕松手，框内平均"
+                                "颜色填进背景色。幕布不均匀时框选"
+                                "比点选稳。")),
             tool("hand", "hand", QStringLiteral("手形"),
                  QStringLiteral("拖动平移画面（只在固定缩放时有效）。")),
             tool("zoom", "zoom", QStringLiteral("放大镜"),
@@ -711,11 +736,200 @@ void NodeWorkspace::onPointClicked(const QPoint &pos, bool foreground)
                             : QString()));
 }
 
+bool NodeWorkspace::applySampleColor(const QColor &color,
+                                     const QString &how,
+                                     const QVector<double> &rangeLo,
+                                     const QVector<double> &rangeHi)
+{
+    const NodeInstance *node = m_model.node(m_selectedNodeId);
+    if (!node
+        || (node->typeId != QStringLiteral("cleanplate")
+            && node->typeId != QStringLiteral("deltaKeyer")))
+        return false;
+    if (!color.isValid()) {
+        showStatus(QStringLiteral("没吸到颜色：先连上素材、等画面"
+                                  "出来，再点绿幕吸色。"),
+                   true);
+        return true;
+    }
+    if (node->params.value(QStringLiteral("lock_picking")).toBool()) {
+        showStatus(QStringLiteral(
+                       "取样已锁定（Lock Color Picking 开着），背景色"
+                       "没改。想重新吸色先关掉参数里的锁定。"),
+                   true);
+        return true;
+    }
+    m_model.beginUndoGroup();
+    m_model.setParam(m_selectedNodeId, QStringLiteral("bg_r"),
+                     color.red());
+    m_model.setParam(m_selectedNodeId, QStringLiteral("bg_g"),
+                     color.green());
+    m_model.setParam(m_selectedNodeId, QStringLiteral("bg_b"),
+                     color.blue());
+    if (rangeLo.size() == 3 && rangeHi.size() == 3) {
+        // 框选色度范围累积（M7）：和已有范围取并集，多次框
+        // 不同明暗的幕布把范围撑大；Reset 按钮清空。
+        const bool had = node->params.value(
+            QStringLiteral("range_sampled")).toBool();
+        const char *loKeys[3] = {"range_min_r", "range_min_g",
+                                 "range_min_b"};
+        const char *hiKeys[3] = {"range_max_r", "range_max_g",
+                                 "range_max_b"};
+        for (int c = 0; c < 3; ++c) {
+            double lo = rangeLo.at(c), hi = rangeHi.at(c);
+            if (had) {
+                lo = qMin(lo, node->params.value(
+                                  QString::fromLatin1(loKeys[c]))
+                                  .toDouble(lo));
+                hi = qMax(hi, node->params.value(
+                                  QString::fromLatin1(hiKeys[c]))
+                                  .toDouble(hi));
+            }
+            m_model.setParam(m_selectedNodeId,
+                             QString::fromLatin1(loKeys[c]), lo);
+            m_model.setParam(m_selectedNodeId,
+                             QString::fromLatin1(hiKeys[c]), hi);
+        }
+        m_model.setParam(m_selectedNodeId,
+                         QStringLiteral("range_sampled"), true);
+    }
+    m_model.endUndoGroup();
+    m_model.markDirtyFrom(m_selectedNodeId);
+    m_paramPanel->refresh();
+    emit graphEdited();
+    scheduleNodePreview();
+    QString message = QStringLiteral(
+        "%1吸到幕布色 RGB %2/%3/%4，已填进背景色，当前帧正在重算。")
+        .arg(how).arg(color.red()).arg(color.green()).arg(color.blue());
+    // 太灰当场提示（S4）：不用等跑 DK 才报错。
+    const int channels[3] = {color.red(), color.green(), color.blue()};
+    const int screen = channels[1] >= channels[0]
+            && channels[1] >= channels[2] ? 1
+        : channels[0] >= channels[2] ? 0 : 2;
+    const int dominance = channels[screen]
+        - (channels[(screen + 1) % 3] + channels[(screen + 2) % 3]) / 2;
+    if (dominance < 8)
+        message += QStringLiteral(
+            " 注意：这个颜色太灰（主导通道只高 %1/255），多半"
+            "吸到了主体/灰边，换一块干净幕布重吸。").arg(dominance);
+    // 两节点 bg 不一致提示（S4）：清洁板与 DK 各吸各的，
+    // 差太多主通道/标尺会打架。
+    for (const NodeInstance &other : m_model.nodes()) {
+        if (other.id == m_selectedNodeId
+            || (other.typeId != QStringLiteral("cleanplate")
+                && other.typeId != QStringLiteral("deltaKeyer")))
+            continue;
+        const int dr = other.params.value(QStringLiteral("bg_r"))
+                           .toInt() - color.red();
+        const int dg = other.params.value(QStringLiteral("bg_g"))
+                           .toInt() - color.green();
+        const int db = other.params.value(QStringLiteral("bg_b"))
+                           .toInt() - color.blue();
+        if (dr * dr + dg * dg + db * db > 60 * 60)
+            message += QStringLiteral(
+                " 注意：「%1」的背景色和刚吸的差很多，两边要在"
+                "同一块幕布上吸色，不然标尺打架。").arg(other.name);
+        break;
+    }
+    showStatus(message, dominance < 8);
+    return true;
+}
+
+void NodeWorkspace::onEyedropperPicked(const QColor &color,
+                                       const QPoint &pos)
+{
+    if (guardRunning(QStringLiteral("吸色")))
+        return;
+    if (applySampleColor(color, QStringLiteral("吸管")))
+        return;
+    showStatus(QStringLiteral("取色 (%1, %2)：RGB %3/%4/%5")
+                   .arg(pos.x())
+                   .arg(pos.y())
+                   .arg(color.red())
+                   .arg(color.green())
+                   .arg(color.blue()));
+}
+
 bool NodeWorkspace::onMarqueeSelected(const QRect &rectIn)
 {
     if (guardRunning(QStringLiteral("框选")))
         return false;
     const NodeInstance *node = m_model.node(m_selectedNodeId);
+    if (node
+        && (node->typeId == QStringLiteral("cleanplate")
+            || node->typeId == QStringLiteral("deltaKeyer"))) {
+        // 框选吸色：框内像素平均色（Fusion 拖选采样）。用当前帧
+        // 原片算，不拿结果图冒充。
+        const QRect rect = rectIn.normalized().intersected(
+            m_viewerSourceImage.rect());
+        if (rect.width() <= 1 || rect.height() <= 1
+            || m_viewerSourceImage.isNull()) {
+            showStatus(QStringLiteral("框太小或画面还没出来：按住"
+                                      "拖框住一块干净绿幕再松手。"),
+                       true);
+            return false;
+        }
+        const QImage img = m_viewerSourceImage.convertToFormat(
+            QImage::Format_RGB32);
+        // 中位数取样（S4）：框里混进主体像素时均值被拉偏，
+        // 中位数不怕；同时统计色散和色度范围（5–95 百分位），
+        // 范围累积进节点供 Ranges/Pre-Matte 用（M7）。
+        QVector<int> reds, greens, blues;
+        QVector<double> chromaR, chromaG, chromaB;
+        const int stepX = qMax(1, rect.width() / 128);
+        const int stepY = qMax(1, rect.height() / 128);
+        for (int y = rect.top(); y <= rect.bottom(); y += stepY) {
+            const QRgb *line =
+                reinterpret_cast<const QRgb *>(img.constScanLine(y));
+            for (int x = rect.left(); x <= rect.right(); x += stepX) {
+                const int r = qRed(line[x]), g = qGreen(line[x]),
+                          b = qBlue(line[x]);
+                reds.append(r); greens.append(g); blues.append(b);
+                const double sum = qMax(1, r + g + b);
+                chromaR.append(r / sum);
+                chromaG.append(g / sum);
+                chromaB.append(b / sum);
+            }
+        }
+        if (reds.isEmpty())
+            return false;
+        auto median = [](QVector<int> values) {
+            std::sort(values.begin(), values.end());
+            return values.at(values.size() / 2);
+        };
+        auto percentile = [](QVector<double> values, double q) {
+            std::sort(values.begin(), values.end());
+            const int index = qBound(
+                0, int(q * (values.size() - 1) + 0.5),
+                int(values.size()) - 1);
+            return values.at(index);
+        };
+        const int medR = median(reds), medG = median(greens),
+                  medB = median(blues);
+        double varSum = 0;
+        for (int i = 0; i < reds.size(); ++i) {
+            const double dr = reds.at(i) - medR;
+            const double dg = greens.at(i) - medG;
+            const double db = blues.at(i) - medB;
+            varSum += dr * dr + dg * dg + db * db;
+        }
+        const int dispersion = int(std::sqrt(varSum / reds.size()));
+        const QVector<double> rangeLo = {
+            percentile(chromaR, 0.05), percentile(chromaG, 0.05),
+            percentile(chromaB, 0.05)};
+        const QVector<double> rangeHi = {
+            percentile(chromaR, 0.95), percentile(chromaG, 0.95),
+            percentile(chromaB, 0.95)};
+        return applySampleColor(
+            QColor(medR, medG, medB),
+            QStringLiteral("框选（色散 ±%1%2）")
+                .arg(dispersion)
+                .arg(dispersion > 45
+                         ? QStringLiteral("，框里可能混了主体/"
+                                          "阴影，框干净幕布更准")
+                         : QString()),
+            rangeLo, rangeHi);
+    }
     if (!node || node->typeId != QStringLiteral("select"))
         return false;
     const QRect rect = rectIn.normalized();
@@ -986,6 +1200,128 @@ bool NodeWorkspace::handleRotoKeyEvent(QKeyEvent *key)
         return true;
     }
     return false;
+}
+
+
+namespace {
+qint64 dirSizeBytes(const QString &dir)
+{
+    qint64 total = 0;
+    QDirIterator it(dir, QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        it.next();
+        total += it.fileInfo().size();
+    }
+    return total;
+}
+QString sizeText(qint64 bytes)
+{
+    const double mb = bytes / 1048576.0;
+    if (mb >= 1024)
+        return QStringLiteral("%1 GB").arg(mb / 1024, 0, 'f', 2);
+    return QStringLiteral("%1 MB").arg(mb, 0, 'f', mb >= 100 ? 0 : 1);
+}
+} // namespace
+
+void NodeWorkspace::refreshResultInfo(const QString &nodeId)
+{
+    if (nodeId.isEmpty() || !m_paramPanel)
+        return;
+    const QString dir = m_runner->nodeOutDir(nodeId);
+    m_paramPanel->setResultInfo(nodeId, dir, dirSizeBytes(dir));
+}
+
+void NodeWorkspace::openNodeResultDir(const QString &nodeId)
+{
+    const NodeInstance *node = m_model.node(nodeId);
+    const QString dir = m_runner->nodeOutDir(nodeId);
+    QDir().mkpath(dir);
+    if (!QDesktopServices::openUrl(QUrl::fromLocalFile(dir)))
+        showStatus(QStringLiteral("打开结果路径失败：%1").arg(dir), true);
+    else
+        showStatus(QStringLiteral("已打开「%1」的结果路径：%2")
+                       .arg(node ? node->name : nodeId, dir));
+    refreshResultInfo(nodeId);
+}
+
+void NodeWorkspace::cleanIntermediateResults()
+{
+    if (m_runner->isRunning()) {
+        showStatus(QStringLiteral("有任务正在跑，等它结束再清理中间结果。"),
+                   true);
+        return;
+    }
+    struct Item { QString nodeId; QString label; QString dir; qint64 bytes; };
+    QVector<Item> items;
+    qint64 total = 0;
+    for (const NodeInstance &node : m_model.nodes()) {
+        if (node.typeId == QStringLiteral("export"))
+            continue; // 最终导出不进清理列表
+        const QString dir = m_runner->nodeOutDir(node.id);
+        const QString preview = m_runner->previewOutDir(node.id);
+        const qint64 bytes = dirSizeBytes(dir) + dirSizeBytes(preview);
+        if (bytes <= 0)
+            continue;
+        items.append({node.id, node.name, dir, bytes});
+        total += bytes;
+    }
+    if (items.isEmpty()) {
+        showStatus(QStringLiteral("没有可清理的中间结果。"));
+        return;
+    }
+    auto *body = new QWidget(this);
+    auto *layout = new QVBoxLayout(body);
+    layout->addWidget(new QLabel(
+        QStringLiteral("勾选要清理的节点中间结果（合计 %1）。"
+                       "删除进回收站；工程文件和最终导出不动；"
+                       "清掉的节点会标为需要重跑。")
+            .arg(sizeText(total)), body));
+    QVector<CheckBox *> checks;
+    for (const Item &item : items) {
+        auto *check = new CheckBox(
+            QStringLiteral("%1 · %2 · %3")
+                .arg(item.label, sizeText(item.bytes), item.dir), body);
+        check->setChecked(true);
+        layout->addWidget(check);
+        checks.append(check);
+    }
+    AppDialog::form(this, QStringLiteral("清理中间结果"), body,
+                    QStringLiteral("清理勾选的"),
+                    [this, items, checks] {
+        QStringList cleaned;
+        qint64 freed = 0;
+        for (int i = 0; i < items.size(); ++i) {
+            if (!checks.at(i)->isChecked())
+                continue;
+            const Item &item = items.at(i);
+            bool ok = true;
+            for (const QString &dir :
+                 {item.dir, m_runner->previewOutDir(item.nodeId)}) {
+                if (!QDir(dir).exists())
+                    continue;
+                QFile file(dir);
+                if (!file.moveToTrash())
+                    ok = false;
+            }
+            if (ok) {
+                cleaned.append(item.label);
+                freed += item.bytes;
+                m_model.setNodeOutputs(item.nodeId, {});
+                m_model.setNodeState(
+                    item.nodeId, NodeState::Dirty,
+                    QStringLiteral("中间结果已清理，需要重跑。"));
+            }
+        }
+        emit graphEdited();
+        refreshResultInfo(m_selectedNodeId);
+        refreshViewer();
+        showStatus(cleaned.isEmpty()
+            ? QStringLiteral("没有清理任何中间结果。")
+            : QStringLiteral("已清理 %1 个节点的中间结果（%2，进回收站），"
+                             "这些节点需要重跑。")
+                  .arg(cleaned.size()).arg(sizeText(freed)));
+        return true;
+    });
 }
 
 } // namespace mattebox::nodes

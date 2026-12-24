@@ -60,6 +60,15 @@ def open_source(params, allow_wait=False):
             reader.image(0)
         finally:
             reader.close()
+    if source.get('resolved_color_space'):
+        result_color = (
+            'EXR 色彩：%s识别为 %s，当前按 %s 处理%s。' % (
+                '文件标记' if source.get('color_space_marked') else '无标记默认',
+                'linear（线性）' if source['detected_color_space'] == 'linear' else 'sRGB',
+                'linear 转 sRGB' if source['resolved_color_space'] == 'linear' else 'sRGB 原样',
+                '（手动选择）' if lp['input_color_space'] != 'auto' else ''))
+    else:
+        result_color = ''
     sparse = bool(source.get('sparse'))
     present = [start + i for i in source.get('present_frames', [])]
     entry = dict(source=source, frame_count=total, sparse=sparse,
@@ -69,9 +78,14 @@ def open_source(params, allow_wait=False):
                    alpha=dict(entry, source=dict(source, channel='alpha')))
     result = dict(frame_count=total, fps=source['fps'],
                   duration=total/source['fps'], outputs=outputs,
-                  sparse=sparse, present_frames=present)
+                  sparse=sparse, present_frames=present,
+                  detected_color_space=source.get('detected_color_space'),
+                  resolved_color_space=source.get('resolved_color_space'),
+                  color_space_marked=source.get('color_space_marked'))
+    if result_color:
+        result['message'] = result_color
     if sparse:
-        result['message'] = (
+        result['message'] = (result_color + ' ' if result_color else '') + (
             '稀疏序列：实际 %d 帧（第 %s 帧），共 %d 帧范围，'
             '中间缺帧是无样本，没有用黑帧补。接到样本训练的 '
             'Ground Truth 会自动按这些帧号标记样本，直接点'
@@ -207,7 +221,9 @@ class Reader:
         if self.source['width'] != width:
             import cv2
             rgba = cv2.resize(rgba, (self.source['width'], height), interpolation=cv2.INTER_LANCZOS4)
-        rgb, alpha = process_channels(rgba, lp, self._mask(number))
+        rgb, alpha = process_channels(
+            rgba, lp, self._mask(number),
+            input_space=self.source.get('resolved_color_space'))
         rgba = np.dstack((rgb, alpha)).astype(np.float32, copy=False)
         if depth == 32:
             return rgba
@@ -339,8 +355,10 @@ def materialize_source_frame(params):
     return {'outputs': {
         'node_id': node_id, 'out_dir': out_dir,
         'frame_count': 1, 'origin': origin + frame,
+        # source 带回：下游清洁板 Hold 单帧预览要按源取定格帧。
         'image': {'dir': out_dir, 'pattern': 'frame_%04d.png',
-                  'files': [files['image']], 'frame_count': 1},
+                  'files': [files['image']], 'frame_count': 1,
+                  'source': source},
         'alpha': {'dir': out_dir, 'pattern': 'alpha_%04d.png',
                   'files': [files['alpha']], 'frame_count': 1}}}
 

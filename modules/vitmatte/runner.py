@@ -72,6 +72,8 @@ def _common_params(payload):
             "blur_radius": int(payload.get("blur_radius", 0)),
             "shrink_expand": int(payload.get("shrink_expand", 0)),
             "despill": bool(payload.get("despill", False)),
+            "soft_fg": float(payload.get("soft_fg", 0.95)),
+            "soft_bg": float(payload.get("soft_bg", 0.05)),
             "all_grey_trimap": bool(payload.get("_all_grey_trimap", False)),
         }
     except (TypeError, ValueError):
@@ -79,6 +81,8 @@ def _common_params(payload):
              "feather / blur_radius / shrink_expand 里有不是数字的。")
     if not 0.0 <= params["threshold"] <= 1.0:
         fail("trimap 阈值只能在 0 到 1 之间，收到的是：%s" % params["threshold"])
+    if not 0.0 <= params["soft_bg"] < params["soft_fg"] <= 1.0:
+        fail("软边阈值要满足 0 <= soft_bg < soft_fg <= 1。")
     if not (0 <= params["core_erode"] <= 64
             and 0 <= params["outer_dilate"] <= 64
             and 0 <= params["feather"] <= 64
@@ -96,7 +100,7 @@ def _common_params(payload):
 
 def _refine_one(session, params, item):
     """一帧：读图+粗 mask → trimap（叠画笔遮罩）→ 推理 → 后处理存盘。"""
-    from trimap import apply_overlay, make_trimap, trimap_band_width
+    from trimap import apply_overlay, make_trimap_info, trimap_band_width
     import numpy as np
     from PIL import Image
     image = item.get("image", "")
@@ -122,6 +126,7 @@ def _refine_one(session, params, item):
         # 没连粗蒙版：整图未知带，模型自己算全图 alpha（质量不如
         # 有粗蒙版约束，桥已回 warning 明说）。
         trimap = np.full((img.size[1], img.size[0]), 128, dtype=np.uint8)
+        trimap_info = {"mode": "none", "grey_ratio": 0.0, "pocket_px": 0}
     else:
         with Image.open(mask) as _mask_img:
             if _mask_img.size != img.size:
@@ -130,9 +135,12 @@ def _refine_one(session, params, item):
                      % (_mask_img.size[0], _mask_img.size[1],
                         img.size[0], img.size[1]))
             mask_arr = np.asarray(_mask_img.convert("L"))
-        trimap = make_trimap(mask_arr, threshold=params["threshold"],
-                             core_erode=params["core_erode"],
-                             outer_dilate=params["outer_dilate"])
+        trimap, trimap_info = make_trimap_info(
+            mask_arr, threshold=params["threshold"],
+            core_erode=params["core_erode"],
+            outer_dilate=params["outer_dilate"],
+            soft_fg=params["soft_fg"], soft_bg=params["soft_bg"],
+            rgb=np.asarray(img))
     # 画笔画过的遮罩（白=前景、黑=背景、灰=未知带、透明=没画过）：
     # 有就叠到 trimap 上，画笔的判断优先于自动腐蚀/膨胀。
     overlay_path = item.get("trimap_overlay", "") or ""
@@ -172,7 +180,9 @@ def _refine_one(session, params, item):
     result = {"ok": True, "alpha": out,
               "trimap_band": trimap_band_width(params["core_erode"],
                                                params["outer_dilate"]),
-              "infer_ms": round(session.last_infer_ms, 1)}
+              "infer_ms": round(session.last_infer_ms, 1),
+              "mask_mode": trimap_info["mode"],
+              "pocket_px": trimap_info["pocket_px"]}
     if params["despill"]:
         # 去溢色改的是前景 RGB，不是 alpha：单独写一张去溢色后的
         # 关键帧，和 alpha 放一起，界面可以对照看。
@@ -217,7 +227,12 @@ def main():
                                 params["model_family"])
     except ModelError as e:
         fail(str(e))
-    results = [_refine_one(session, params, item) for item in items]
+    results = []
+    for _i, item in enumerate(items):
+        results.append(_refine_one(session, params, item))
+        # 桥靠 stderr 的 PROGRESS 行转 taskProgress（状态栏百分比）。
+        print("PROGRESS %d %d refine" % (_i + 1, len(items)),
+              file=sys.stderr, flush=True)
     if batch:
         print(json.dumps({
             "ok": True, "batch": results,

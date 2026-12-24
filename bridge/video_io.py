@@ -15,7 +15,7 @@ from common import (
     BridgeError, _as_float, _as_int, _check_str, _expand_pattern, log,
     module_dir, require_model, require_module,
 )
-from process_tools import _pid_alive, _remove_quiet
+from process_tools import _remove_quiet, pid_file_holder, write_pid_file
 from task_control import _check_stop, _run_interruptible, _set_partial
 
 _SEQ_SUFFIXES = (".png", ".jpg", ".jpeg")
@@ -39,18 +39,12 @@ def _acquire_frame_dir_lock(frame_dir):
             fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             break
         except FileExistsError:
-            pid = 0
-            try:
-                with open(lock, "r") as lf:
-                    pid = int(lf.read().strip() or 0)
-            except (OSError, ValueError):
-                pass
-            if _pid_alive(pid):
+            pid = pid_file_holder(lock)
+            if pid:
                 raise BridgeError(
                     "IMPORT_IN_PROGRESS",
-                    "另一个 MatteBox（进程 %d）正在导入这个素材，等它导完"
-                    "再试；如果那个进程已经没了，删掉 %s 再试。"
-                    % (pid, lock))
+                    "另一个 MatteBox（进程 %d）正在导入这个素材，"
+                    "等它导完再试。" % pid)
             try:
                 os.remove(lock)
             except OSError:
@@ -58,13 +52,9 @@ def _acquire_frame_dir_lock(frame_dir):
     else:
         raise BridgeError(
             "IMPORT_IN_PROGRESS",
-            "另一个 MatteBox 正在导入这个素材，等它导完再试；"
-            "如果那个进程已经没了，删掉 %s 再试。" % lock)
-    try:
-        os.write(fd, str(os.getpid()).encode())
-    except OSError:
-        pass
+            "另一个 MatteBox 正在导入这个素材，等它导完再试。")
     os.close(fd)
+    write_pid_file(lock, os.getpid(), "import")
     return lock
 
 

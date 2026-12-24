@@ -94,8 +94,13 @@ void NodeWorkspace::setupTrackingBar()
             [this](const QString &name, const QJsonObject &data) {
         if (name != "previewPhase" || data.value("node_id").toString() != m_previewNodeId
             || data.value("frame").toInt(-1) != m_previewRequestFrame) return;
-        showStatus(data.value("phase").toString() == "loading" ? tr("正在加载模型…")
-            : tr("正在计算第 %1 帧选区…").arg(m_previewRequestFrame + m_timeline->origin()));
+        const QString phase = data.value("phase").toString();
+        showStatus(phase == "loading" ? tr("正在加载模型…")
+            : phase == "resident"
+                ? tr("模型已在显存，直接计算第 %1 帧选区…")
+                      .arg(m_previewRequestFrame + m_timeline->origin())
+                : tr("正在计算第 %1 帧选区…")
+                      .arg(m_previewRequestFrame + m_timeline->origin()));
     });
 }
 
@@ -152,12 +157,16 @@ void NodeWorkspace::updateTracking()
     destination("next", next);
     destination("reference", reference);
     for (const auto &f : track.value("frames").toArray()) tracked.append(f.toInt());
-    const bool ready = !running && frame >= 0 && frame < count && !prompts.isEmpty()
-        && (marks.contains(frame) || tracked.contains(frame));
+    // 整段/单向重跑不要求播放头停在打点帧：起点会自动吸附最近
+    // 打点帧（换模型后旧 track 失效、非打点帧按钮全灰就是这么来
+    // 的）。±1 步进靠当前帧已有选区往外走一帧，仍要求打点/已有。
+    const bool ready = !running && frame >= 0 && frame < count && !prompts.isEmpty();
+    const bool readyStep = ready && (marks.contains(frame) || tracked.contains(frame));
     for (const auto &key : {"forward", "backward", "nextFrame", "prevFrame", "both"}) {
         const bool backward = key == QStringLiteral("backward") || key == QStringLiteral("prevFrame");
+        const bool step = key == QStringLiteral("nextFrame") || key == QStringLiteral("prevFrame");
         const bool canMove = key == QStringLiteral("both") || (backward ? frame > 0 : frame+1 < count);
-        m_trackActions.value(key)->setEnabled(ready && canMove);
+        m_trackActions.value(key)->setEnabled((step ? readyStep : ready) && canMove);
     }
     m_trackActions.value("stop")->setEnabled(m_runner->runningNodeId() == node->id);
     m_trackActions.value("undo")->setEnabled(!running && m_model.canUndo());

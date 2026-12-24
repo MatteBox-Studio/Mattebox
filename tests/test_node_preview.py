@@ -48,7 +48,7 @@ class TestNodePreviewRegistration(unittest.TestCase):
         self.assertEqual(mattebox_bridge.NODE_PREVIEW_METHODS, frozenset({
             "colorCorrector", "ocioColorSpace", "gamut", "colorSpace",
             "merge", "polygonMask", "ellipseMask", "rectangleMask",
-            "cleanPlate", "erodeDilate", "corridorKeyMatte",
+            "cleanPlate", "deltaKeyer", "erodeDilate", "corridorKeyMatte",
             "matanyone2Matte", "vitmatteRefine", "modelNode",
             "loaderFrame", "copycatInference",
         }))

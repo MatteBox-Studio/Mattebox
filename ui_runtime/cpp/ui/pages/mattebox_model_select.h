@@ -17,7 +17,8 @@ namespace PageShared {
 // 页面要显示“未安装模型，去模型管理下载”的提示（makeModelHint），
 // 而不是把未下载的模型列出来当可选条目。
 int fillInstalledModels(OptionSelect *combo, const QJsonArray &models,
-                        const QString &module, const QString &savedId);
+                        const QString &module, const QString &savedId,
+                        const QString &nodeType = QString());
 // 没装模型时的提示行（文字 + “打开模型管理”按钮，
 // 按钮不是模型条目，点它发信号让主窗口打开模型管理弹窗）。
 QWidget *makeModelHint(QWidget *parent, ActionButton **buttonOut);

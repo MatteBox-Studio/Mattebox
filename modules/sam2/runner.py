@@ -48,6 +48,21 @@ def fail(message):
     sys.exit(1)
 
 
+def _failure_message(exc):
+    """把 runner 异常翻成人话：已知原因说真实原因，不拿显存/权重
+    损坏这种通用猜测误导用户（SAM3.1 起点无提示就曾被这么报）。"""
+    text = str(exc)
+    if "No existing output found for frame" in text:
+        return ("粗选跟踪失败：跟踪起点那帧没有打点提示也没有已有"
+                "结果，模型无从传播（%s）。把播放头移到打点/关键帧"
+                "再重跑；新版界面会自动吸附到最近打点帧。" % text)
+    lowered = text.lower()
+    if "out of memory" in lowered or "cuda error" in lowered:
+        return ("粗选跟踪失败：显存不够（%s）。换小一档模型或"
+                "降分辨率再试。" % text)
+    return "粗选跟踪失败：%s" % text
+
+
 def _progress(done, total, frame, reverse):
     # 进度走 stderr 的 PROGRESS 行，桥实时转成 taskProgress：
     # stdout 只留最后一行 JSON，别混进度进去。
@@ -241,8 +256,7 @@ def main():
     except engine.EngineError as e:
         fail(str(e))
     except Exception as e:  # noqa: BLE001 - 英文堆栈用户看不懂
-        fail("粗选跟踪失败：%s\n常见原因：显存不够（换小一档模型/"
-             "降分辨率）、权重下坏了（删掉重下）。" % e)
+        fail(_failure_message(e))
 
     missing = [i for i in order if i not in written]
     if missing:
@@ -261,5 +275,4 @@ if __name__ == "__main__":
     except SystemExit:
         raise
     except Exception as e:  # noqa: BLE001 - 英文堆栈用户看不懂，包中文
-        fail("SAM2 跟踪跑失败了：%s\n常见原因：显存不够（换小一档模型/"
-             "降分辨率）、权重下坏了（删掉重下）。" % e)
+        fail(_failure_message(e))
